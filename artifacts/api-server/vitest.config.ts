@@ -5,7 +5,7 @@ export default defineConfig({
     globals: true,
     environment: "node",
     include: ["src/tests/**/*.test.ts"],
-    // Allow top-level await (the project uses ESM)
+    setupFiles: ["src/tests/setup.ts"],
     pool: "forks",
   },
 });
