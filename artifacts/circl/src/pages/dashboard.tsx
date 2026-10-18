@@ -116,9 +116,9 @@ export default function Dashboard() {
             <CardTitle className="font-display">Recent Matches</CardTitle>
           </CardHeader>
           <CardContent>
-            {stats.recentMatches.length > 0 ? (
+            {(stats.recentMatches ?? []).length > 0 ? (
               <div className="flex flex-wrap gap-4">
-                {stats.recentMatches.map((user) => (
+                {(stats.recentMatches ?? []).map((user) => (
                   <Link key={user.id} href={`/profile/${user.id}`}>
                     <div className="flex flex-col items-center gap-2 group cursor-pointer">
                       <UserAvatar
@@ -148,10 +148,10 @@ export default function Dashboard() {
             <CardTitle className="font-display">Activity by Category</CardTitle>
           </CardHeader>
           <CardContent>
-            {stats.activityByCategory.length > 0 ? (
+            {(stats.activityByCategory ?? []).length > 0 ? (
               <div className="space-y-4">
-                {stats.activityByCategory.map((activity, i) => {
-                  const maxCount = Math.max(...stats.activityByCategory.map((a) => a.count));
+                {(stats.activityByCategory ?? []).map((activity, i) => {
+                  const maxCount = Math.max(1, ...(stats.activityByCategory ?? []).map((a) => a.count));
                   const percentage = Math.round((activity.count / maxCount) * 100);
 
                   return (

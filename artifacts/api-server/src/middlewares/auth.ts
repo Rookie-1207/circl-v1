@@ -67,11 +67,11 @@ function normalizeSupabaseUrl(): string {
 }
 
 function getExpectedIssuer(): string {
-  return process.env["SUPABASE_JWT_ISSUER"]?.trim() ?? `${normalizeSupabaseUrl()}/auth/v1`;
+  return process.env["SUPABASE_JWT_ISSUER"]?.trim() || `${normalizeSupabaseUrl()}/auth/v1`;
 }
 
 function getExpectedAudience(): string {
-  return process.env["SUPABASE_JWT_AUDIENCE"]?.trim() ?? DEFAULT_AUDIENCE;
+  return process.env["SUPABASE_JWT_AUDIENCE"]?.trim() || DEFAULT_AUDIENCE;
 }
 
 function base64UrlDecode(input: string): Buffer {
@@ -226,10 +226,15 @@ function assertClaims(payload: SupabaseJwtPayload): asserts payload is SupabaseJ
     throw new Error("JWT issuer is invalid");
   }
 
-  const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-  if (!audiences.includes(expectedAudience)) {
-    throw new Error("JWT audience is invalid");
-  }
+ const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+
+if (!audiences.includes(expectedAudience)) {
+  logger.warn(
+    { audiences, expectedAudience },
+    "JWT audience mismatch",
+  );
+  throw new Error("JWT audience is invalid");
+}
 
   if (!payload.exp || payload.exp < now - CLOCK_TOLERANCE_SECONDS) {
     throw new Error("JWT is expired");

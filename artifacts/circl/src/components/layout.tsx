@@ -19,9 +19,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { data: conversations } = useListConversations();
 
   const unreadNotifications =
-    notifications?.filter((n) => !n.isRead).length || 0;
+    (Array.isArray(notifications) ? notifications : []).filter((n) => !n.isRead).length;
   const unreadMessages =
-    conversations?.reduce((acc, curr) => acc + curr.unreadCount, 0) || 0;
+    (Array.isArray(conversations) ? conversations : []).reduce((acc, curr) => acc + curr.unreadCount, 0);
 
   const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/" },
