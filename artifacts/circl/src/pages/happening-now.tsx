@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
@@ -58,6 +59,7 @@ interface Activity {
   status: ActivityStatus;
   isIndoor?: boolean | null;
   host: ActivityHost;
+  isHost: boolean;
   distanceKm?: number | null;
   userParticipantStatus: ParticipantStatus;
   createdAt: string;
@@ -270,6 +272,8 @@ function JoinButton({
   const status = activity.userParticipantStatus;
   const isFull = activity.participantCount >= activity.maxParticipants;
 
+  if (status === 'rejected') return <Badge variant="outline">Declined</Badge>;
+
   if (status === 'accepted') {
     return (
       <Badge className="gap-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0 px-3 py-1.5">
@@ -307,14 +311,80 @@ function JoinButton({
   );
 }
 
+interface RosterEntry {
+  id: number;
+  name: string;
+}
+
+function ActivityRoster({ activity, close }: { activity: Activity; close: () => void }) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [saving, setSaving] = useState(false);
+  const path = `/api/activities/${activity.id}`;
+  const detail = useQuery<Activity & { roster: RosterEntry[]; requests: RosterEntry[] }>({
+    queryKey: ['activity-roster', user?.id, activity.id],
+    queryFn: () => apiFetch(path),
+    refetchInterval: 10000,
+    gcTime: 0,
+  });
+
+  async function decide(id: number, status: 'accepted' | 'rejected') {
+    setSaving(true);
+    try {
+      await apiFetch(`${path}/participants/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+      toast({ title: status === 'accepted' ? 'Player approved' : 'Request declined' });
+    } catch (error) {
+      toast({ title: (error as Error).message, variant: 'destructive' });
+    } finally {
+      await detail.refetch();
+      setSaving(false);
+    }
+  }
+
+  const session = detail.data;
+  return (
+    <Sheet open onOpenChange={open => { if (!open) close(); }}>
+      <SheetContent className="overflow-y-auto">
+        <SheetHeader><SheetTitle>{activity.title}</SheetTitle></SheetHeader>
+        <p className="mt-2 text-sm text-muted-foreground">{activity.location} · {formatScheduled(activity.scheduledAt)}</p>
+        {detail.isLoading && <p role="status">Loading players…</p>}
+        {detail.isError && <Button variant="outline" onClick={() => detail.refetch()}>Retry loading players</Button>}
+        {session && <>
+          <section className="mt-6 space-y-3">
+            <h3 className="font-semibold">Players · {session.participantCount}/{session.maxParticipants}</h3>
+            <p>{session.host.name} · Host</p>
+            {session.roster.map(member => <p key={member.id}>{member.name}</p>)}
+            {session.participantCount === 0 && <p className="text-sm text-muted-foreground">No players confirmed yet.</p>}
+          </section>
+          {session.isHost && <section className="mt-8 space-y-3">
+            <h3 className="font-semibold">Join requests · {session.requests.length}</h3>
+            {session.requests.length === 0 && <p className="text-sm text-muted-foreground">New requests will appear here.</p>}
+            {session.requests.map(request => <div key={request.id} className="space-y-2 rounded-xl border p-3">
+              <p className="font-medium">{request.name}</p>
+              <div className="flex gap-2">
+                <Button size="sm" disabled={saving || session.participantCount >= session.maxParticipants}
+                  onClick={() => decide(request.id, 'accepted')}>Approve</Button>
+                <Button size="sm" variant="outline" disabled={saving}
+                  onClick={() => decide(request.id, 'rejected')}>Decline</Button>
+              </div>
+            </div>)}
+          </section>}
+        </>}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 function ActivityCard({
   activity,
   onJoin,
   index,
+  openRoster,
 }: {
   activity: Activity;
   onJoin: (id: number) => Promise<void>;
   index: number;
+  openRoster: () => void;
 }) {
   const spotsLeft = activity.maxParticipants - activity.participantCount;
 
@@ -375,7 +445,9 @@ function ActivityCard({
             by {activity.host.name.split(' ')[0]}
           </span>
         </div>
-        <JoinButton activity={activity} onJoin={onJoin} />
+        {activity.isHost || activity.userParticipantStatus === 'accepted'
+          ? <Button variant="outline" size="sm" onClick={openRoster}>{activity.isHost ? 'Manage requests' : 'View players'}</Button>
+          : <JoinButton activity={activity} onJoin={onJoin} />}
       </div>
     </motion.div>
   );
@@ -633,6 +705,7 @@ function CreateActivitySheet({
 export default function HappeningNow() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedDate, setSelectedDate] = useState('all');
+  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -729,11 +802,17 @@ export default function HappeningNow() {
                 activity={activity}
                 onJoin={handleJoin}
                 index={i}
+                openRoster={() => setSelectedActivity(activity)}
               />
             ))}
           </div>
         </AnimatePresence>
       )}
+
+      {selectedActivity && <ActivityRoster activity={selectedActivity} close={() => {
+        setSelectedActivity(null);
+        refetch();
+      }} />}
 
       {/* FAB */}
       <motion.button

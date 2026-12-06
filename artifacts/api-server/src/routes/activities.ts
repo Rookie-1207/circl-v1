@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and, or, desc, gte, lte, inArray } from "drizzle-orm";
+import { eq, and, or, desc, count, gte, lte, inArray } from "drizzle-orm";
 import {
   db,
   activitiesTable,
@@ -9,7 +9,7 @@ import {
 } from "@workspace/db";
 import { z } from "zod";
 import { formatUserProfile } from "../lib/userProfile";
-import { areUsersBlocked } from "../lib/blocks";
+import { areUsersBlocked, getBlockedUserIds } from "../lib/blocks";
 
 const router: IRouter = Router();
 
@@ -77,7 +77,7 @@ function formatActivity(
     visibility: activity.visibility,
     status: activity.status,
     isIndoor: activity.isIndoor ?? null,
-    host,
+    host: { id: host.id, name: host.name, avatarUrl: host.avatarUrl },
     distanceKm,
     userParticipantStatus,
     createdAt: activity.createdAt.toISOString(),
@@ -120,7 +120,7 @@ router.get("/activities", async (req, res): Promise<void> => {
 
   const conditions = [
     gte(activitiesTable.scheduledAt, fromDate),
-    eq(activitiesTable.status, "open"),
+    inArray(activitiesTable.status, ["open", "full"]),
     ...(toDate ? [lte(activitiesTable.scheduledAt, toDate)] : []),
     ...(category
       ? [eq(activitiesTable.category, category.toLowerCase())]
@@ -210,14 +210,17 @@ router.get("/activities", async (req, res): Promise<void> => {
         userStatusMap.get(a.id) ?? null,
         distanceKm,
       ),
+      isHost: a.hostUserId === currentUserId,
       _scheduledAt: a.scheduledAt,
       _distance: distanceKm,
     };
   });
 
   // Enforce visibility: hide connections_only activities from non-connected users
+  const blocked = await getBlockedUserIds(currentUserId);
   results = results.filter(
-    (r) => r.visibility === "public" || connectedUserIds.has(r.host?.id ?? -1),
+    (r) => !blocked.has(r.host.id) && (r.visibility === "public" || connectedUserIds.has(r.host.id)) &&
+      (r.status === "open" || r.isHost || r.userParticipantStatus !== null),
   );
 
   // Filter open spots
@@ -245,6 +248,29 @@ router.get("/activities", async (req, res): Promise<void> => {
   );
 });
 
+async function canViewActivity(currentUserId: number, activity: typeof activitiesTable.$inferSelect) {
+  if (await areUsersBlocked(currentUserId, activity.hostUserId)) return false;
+  // Enforce connections_only visibility: only the host and their connections can see it
+  if (activity.visibility === "connections_only" && activity.hostUserId !== currentUserId) {
+    const [connection] = await db
+      .select({ id: connectionsTable.id })
+      .from(connectionsTable)
+      .where(
+        and(
+          or(
+            and(eq(connectionsTable.fromUserId, currentUserId), eq(connectionsTable.toUserId, activity.hostUserId)),
+            and(eq(connectionsTable.fromUserId, activity.hostUserId), eq(connectionsTable.toUserId, currentUserId)),
+          ),
+          eq(connectionsTable.status, "accepted"),
+        ),
+      )
+      .limit(1);
+
+    return Boolean(connection);
+  }
+  return true;
+}
+
 // GET /activities/:id
 router.get("/activities/:id", async (req, res): Promise<void> => {
   const currentUserId = req.auth.userId;
@@ -264,32 +290,9 @@ router.get("/activities/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  // Block check — treat activities hosted by blocked users as not found
-  if (await areUsersBlocked(currentUserId, activity.hostUserId)) {
+  if (!(await canViewActivity(currentUserId, activity))) {
     res.status(404).json({ error: "Activity not found" });
     return;
-  }
-
-  // Enforce connections_only visibility: only the host and their connections can see it
-  if (activity.visibility === "connections_only" && activity.hostUserId !== currentUserId) {
-    const [connection] = await db
-      .select({ id: connectionsTable.id })
-      .from(connectionsTable)
-      .where(
-        and(
-          or(
-            and(eq(connectionsTable.fromUserId, currentUserId), eq(connectionsTable.toUserId, activity.hostUserId)),
-            and(eq(connectionsTable.fromUserId, activity.hostUserId), eq(connectionsTable.toUserId, currentUserId)),
-          ),
-          eq(connectionsTable.status, "accepted"),
-        ),
-      )
-      .limit(1);
-
-    if (!connection) {
-      res.status(404).json({ error: "Activity not found" });
-      return;
-    }
   }
 
   const [host] = await db
@@ -297,25 +300,24 @@ router.get("/activities/:id", async (req, res): Promise<void> => {
     .from(usersTable)
     .where(eq(usersTable.id, activity.hostUserId));
 
-  const participants = await db
-    .select()
-    .from(activityParticipantsTable)
-    .where(eq(activityParticipantsTable.activityId, id));
-
-  const acceptedCount = participants.filter((p) => p.status === "accepted").length;
-  const userParticipant = participants.find(
-    (p) => p.userId === req.auth.userId,
-  );
-
-  res.json(
-    formatActivity(
-      activity,
-      formatUserProfile(host!),
-      acceptedCount,
-      userParticipant?.status ?? null,
-      null,
-    ),
-  );
+  const participants = await db.select({
+    id: activityParticipantsTable.id, userId: usersTable.id,
+    name: usersTable.name, status: activityParticipantsTable.status,
+  }).from(activityParticipantsTable)
+    .innerJoin(usersTable, eq(usersTable.id, activityParticipantsTable.userId))
+    .where(eq(activityParticipantsTable.activityId, id))
+    .orderBy(activityParticipantsTable.id);
+  const accepted = participants.filter(p => p.status === "accepted");
+  const mine = participants.find(p => p.userId === currentUserId);
+  const isHost = currentUserId === activity.hostUserId;
+  const blocked = await getBlockedUserIds(currentUserId);
+  const visible = participants.filter(p => !blocked.has(p.userId));
+  res.json({
+    ...formatActivity(activity, formatUserProfile(host!), accepted.length, mine?.status ?? null, null),
+    isHost,
+    roster: isHost || mine?.status === "accepted" ? visible.filter(p => p.status === "accepted") : [],
+    requests: isHost ? visible.filter(p => p.status === "pending") : [],
+  });
 });
 
 // POST /activities
@@ -382,9 +384,8 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
     return;
   }
 
-  // Block check — prevent joining activities hosted by/for blocked users
-  if (await areUsersBlocked(currentUserId, activity.hostUserId)) {
-    res.status(403).json({ error: "You cannot join this activity" });
+  if (!(await canViewActivity(currentUserId, activity))) {
+    res.status(404).json({ error: "Activity not found" });
     return;
   }
 
@@ -439,54 +440,38 @@ router.patch(
       return;
     }
 
-    // Must be host
-    const [activity] = await db
-      .select()
-      .from(activitiesTable)
-      .where(eq(activitiesTable.id, activityId));
-
-    if (!activity || activity.hostUserId !== currentUserId) {
-      res.status(403).json({ error: "Forbidden" });
-      return;
-    }
-
-    const [updated] = await db
-      .update(activityParticipantsTable)
-      .set({ status: parsed.data.status })
-      .where(
-        and(
-          eq(activityParticipantsTable.id, participantId),
-          eq(activityParticipantsTable.activityId, activityId),
-        ),
-      )
-      .returning();
-
-    if (!updated) {
-      res.status(404).json({ error: "Participant not found" });
-      return;
-    }
-
-    // Auto-update activity status to full if max reached
-    if (parsed.data.status === "accepted") {
-      const accepted = await db
-        .select()
-        .from(activityParticipantsTable)
-        .where(
-          and(
-            eq(activityParticipantsTable.activityId, activityId),
-            eq(activityParticipantsTable.status, "accepted"),
-          ),
-        );
-
-      if (accepted.length >= activity.maxParticipants) {
-        await db
-          .update(activitiesTable)
-          .set({ status: "full" })
-          .where(eq(activitiesTable.id, activityId));
+    const decision = parsed.data.status;
+    const result = await db.transaction(async tx => {
+      // Serialize decisions for this activity before counting its remaining seats.
+      const [activity] = await tx.select().from(activitiesTable)
+        .where(eq(activitiesTable.id, activityId)).for("update");
+      if (!activity || activity.hostUserId !== currentUserId) {
+        return { code: 403, body: { error: "Only the host can manage requests" } };
       }
-    }
-
-    res.json({ status: updated.status });
+      const [member] = await tx.select().from(activityParticipantsTable).where(and(
+        eq(activityParticipantsTable.id, participantId), eq(activityParticipantsTable.activityId, activityId),
+      ));
+      if (!member) return { code: 404, body: { error: "Request not found" } };
+      if (member.status === decision) return { code: 200, body: { status: decision } };
+      if (!["open", "full"].includes(activity.status) || activity.scheduledAt <= new Date()) {
+        return { code: 409, body: { error: "This session is closed" } };
+      }
+      if (decision === "accepted" && await areUsersBlocked(currentUserId, member.userId, tx)) {
+        return { code: 409, body: { error: "Request unavailable" } };
+      }
+      const [seats] = await tx.select({ used: count() }).from(activityParticipantsTable).where(and(
+        eq(activityParticipantsTable.activityId, activityId), eq(activityParticipantsTable.status, "accepted"),
+      ));
+      if (decision === "accepted" && seats.used >= activity.maxParticipants) {
+        return { code: 409, body: { error: "This session is full" } };
+      }
+      await tx.update(activityParticipantsTable).set({ status: decision }).where(eq(activityParticipantsTable.id, member.id));
+      const used = seats.used + Number(decision === "accepted") - Number(member.status === "accepted");
+      await tx.update(activitiesTable).set({ status: used >= activity.maxParticipants ? "full" : "open" })
+        .where(eq(activitiesTable.id, activityId));
+      return { code: 200, body: { status: decision } };
+    });
+    res.status(result.code).json(result.body);
   },
 );
 

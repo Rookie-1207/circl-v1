@@ -5,8 +5,8 @@ import { db, userBlocksTable } from "@workspace/db";
  * Returns true if either user has blocked the other.
  * Used to enforce bidirectional block visibility across all features.
  */
-export async function areUsersBlocked(userId1: number, userId2: number): Promise<boolean> {
-  const [block] = await db
+export async function areUsersBlocked(userId1: number, userId2: number, database: Pick<typeof db, "select"> = db): Promise<boolean> {
+  const [block] = await database
     .select({ id: userBlocksTable.id })
     .from(userBlocksTable)
     .where(
