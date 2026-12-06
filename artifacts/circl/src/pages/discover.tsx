@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   useDiscoverUsers,
+  useGetMyProfile,
   useCreateConnection,
   getListConnectionsQueryKey,
 } from "@workspace/api-client-react";
@@ -36,6 +37,7 @@ export default function Discover() {
   const { data: results, isLoading, isError, refetch } = useDiscoverUsers(
     Object.keys(queryParams).length > 0 ? queryParams : undefined,
   );
+  const { data: profile } = useGetMyProfile();
   const createConnection = useCreateConnection();
 
   const categories = useMemo(() => {
@@ -99,12 +101,6 @@ export default function Discover() {
     );
   };
 
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return "bg-green-500/10 text-green-600 border-green-500/20";
-    if (score >= 50) return "bg-amber-500/10 text-amber-600 border-amber-500/20";
-    return "bg-red-500/10 text-red-600 border-red-500/20";
-  };
-
   // Filter out users already acted on (optimistic removal)
   const visibleResults = results?.filter((r) => !actedIds.has(r.user.id));
 
@@ -164,6 +160,14 @@ export default function Discover() {
       ) : visibleResults && visibleResults.length > 0 ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {visibleResults.map((result, index) => {
+            const sharedSignals = [
+              { label: "Shared activities", values: result.user.lookingFor, mine: profile?.lookingFor },
+              { label: "Shared availability", values: result.user.availability, mine: profile?.availability },
+              { label: "Shared interests", values: result.user.interests, mine: profile?.interests },
+            ].map(({ label, values, mine }) => ({
+              label,
+              shared: values.filter(value => mine?.includes(value)).slice(0, 3),
+            })).filter(({ shared }) => shared.length > 0);
             const isPending = pendingIds.has(result.user.id);
             return (
               <Card
@@ -177,9 +181,7 @@ export default function Discover() {
                     <div className="-mt-12">
                       <UserAvatar user={result.user} className="h-24 w-24 border-4 border-card shadow-sm" showOnlineStatus />
                     </div>
-                    <Badge variant="outline" className={cn("font-mono font-bold px-2 py-0.5", getScoreColor(result.compatibilityScore))}>
-                      {result.compatibilityScore}% Match
-                    </Badge>
+
                   </div>
 
                   <Link href={`/profile/${result.user.id}`}>
@@ -191,6 +193,17 @@ export default function Discover() {
                     <MapPin className="h-3.5 w-3.5" />
                     {result.user.university}
                   </div>
+
+                  {sharedSignals.length > 0 && (
+                    <dl className="mt-4 space-y-2 rounded-xl bg-secondary/40 p-3 text-sm">
+                      {sharedSignals.map(({ label, shared }) => (
+                        <div key={label}>
+                          <dt className="font-medium">{label}</dt>
+                          <dd className="text-muted-foreground break-words">{shared.join(", ")}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
 
                   {result.user.bio && (
                     <p className="mt-4 text-sm line-clamp-2 text-foreground/80">
