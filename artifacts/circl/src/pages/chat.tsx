@@ -1,7 +1,9 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { getMessages } from "@workspace/api-client-react";
+import type { Message } from "@workspace/api-client-react";
 import { useState, useRef, useEffect } from "react";
 import { useParams, Link } from "wouter";
 import {
-  useGetMessages,
   getGetMessagesQueryKey,
   useSendMessage,
   useGetUserProfile,
@@ -53,23 +55,44 @@ export default function Chat() {
 
   // We need the other user's profile. We can get it from the conversation list
   const { data: conversations } = useListConversations();
-  const conversation = conversations?.find(c => c.id === conversationId);
+  const conversation = conversations?.find((c) => c.id === conversationId);
   const otherUserId = conversation?.otherUser.id;
   const { data: currentUser } = useGetMyProfile();
 
-  const { data: messages, isLoading, isError, refetch } = useGetMessages(conversationId, {
-    query: { refetchInterval: 5000, queryKey: getGetMessagesQueryKey(conversationId) } // Poll every 5s
+  const {
+    data: history,
+    isLoading,
+    isError,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: [...getGetMessagesQueryKey(conversationId), "history"],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }): Promise<Message[]> =>
+      getMessages(
+        conversationId,
+        pageParam ? { before: pageParam } : undefined,
+      ),
+    getNextPageParam: (page) => (page.length === 50 ? page[0].id : undefined),
+    refetchInterval: 5000,
   });
-
+  const messages = history?.pages.slice().reverse().flat();
   const { data: otherUser } = useGetUserProfile(otherUserId as number, {
-    query: { enabled: !!otherUserId, queryKey: getGetUserProfileQueryKey(otherUserId as number) }
+    query: {
+      enabled: !!otherUserId,
+      queryKey: getGetUserProfileQueryKey(otherUserId as number),
+    },
   });
 
   const sendMessage = useSendMessage();
   const createReport = useCreateReport();
 
   // Report message state
-  const [reportingMessageId, setReportingMessageId] = useState<number | null>(null);
+  const [reportingMessageId, setReportingMessageId] = useState<number | null>(
+    null,
+  );
   const [reportReason, setReportReason] = useState("");
   const [reportDescription, setReportDescription] = useState("");
 
@@ -78,7 +101,7 @@ export default function Chat() {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages?.at(-1)?.id]);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,14 +113,22 @@ export default function Chat() {
         onSuccess: () => {
           setContent("");
           refetch();
-        }
-      }
+        },
+        onError: () =>
+          toast({
+            title: "Message failed. Try again.",
+            variant: "destructive",
+          }),
+      },
     );
   };
 
   const handleReport = () => {
     if (!reportingMessageId || !reportReason) {
-      toast({ title: "Please select a reason for your report.", variant: "destructive" });
+      toast({
+        title: "Please select a reason for your report.",
+        variant: "destructive",
+      });
       return;
     }
     createReport.mutate(
@@ -120,9 +151,12 @@ export default function Chat() {
           setReportDescription("");
         },
         onError: () => {
-          toast({ title: "Failed to submit report. Please try again.", variant: "destructive" });
+          toast({
+            title: "Failed to submit report. Please try again.",
+            variant: "destructive",
+          });
         },
-      }
+      },
     );
   };
 
@@ -146,7 +180,12 @@ export default function Chat() {
       <div className="flex flex-col h-[calc(100vh-140px)] md:h-[calc(100vh-80px)] bg-card rounded-2xl border shadow-sm overflow-hidden">
         <div className="flex items-center gap-4 p-4 border-b bg-card">
           <Link href="/conversations">
-            <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="Back to messages">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              aria-label="Back to messages"
+            >
               <ArrowLeft className="h-4 w-4" />
             </Button>
           </Link>
@@ -155,9 +194,17 @@ export default function Chat() {
           <div className="h-16 w-16 bg-secondary rounded-full flex items-center justify-center mb-4">
             <AlertCircle className="h-6 w-6 text-muted-foreground" />
           </div>
-          <h2 className="font-display font-bold text-lg">Could not load conversation</h2>
-          <p className="text-muted-foreground text-sm mt-2">Try again in a moment.</p>
-          <Button variant="outline" className="mt-6 rounded-full" onClick={() => refetch()}>
+          <h2 className="font-display font-bold text-lg">
+            Could not load conversation
+          </h2>
+          <p className="text-muted-foreground text-sm mt-2">
+            Try again in a moment.
+          </p>
+          <Button
+            variant="outline"
+            className="mt-6 rounded-full"
+            onClick={() => refetch()}
+          >
             Retry
           </Button>
         </div>
@@ -172,14 +219,26 @@ export default function Chat() {
         <div className="flex items-center justify-between p-3 sm:p-4 border-b bg-card/80 backdrop-blur z-10">
           <div className="flex items-center gap-3">
             <Link href="/conversations">
-              <Button variant="ghost" size="icon" className="h-8 w-8 md:hidden shrink-0" aria-label="Back to messages">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 md:hidden shrink-0"
+                aria-label="Back to messages"
+              >
                 <ArrowLeft className="h-4 w-4" />
               </Button>
             </Link>
 
             {otherUser ? (
-              <Link href={`/profile/${otherUser.id}`} className="flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer">
-                <UserAvatar user={otherUser} className="h-10 w-10" showOnlineStatus />
+              <Link
+                href={`/profile/${otherUser.id}`}
+                className="flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer"
+              >
+                <UserAvatar
+                  user={otherUser}
+                  className="h-10 w-10"
+                  showOnlineStatus
+                />
                 <div>
                   <h2 className="font-display font-bold text-sm sm:text-base leading-tight">
                     {otherUser.name}
@@ -196,7 +255,12 @@ export default function Chat() {
 
           {otherUser && (
             <Link href={`/profile/${otherUser.id}`}>
-              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full text-muted-foreground" aria-label={`View ${otherUser.name}'s profile`}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 rounded-full text-muted-foreground"
+                aria-label={`View ${otherUser.name}'s profile`}
+              >
                 <Info className="h-4 w-4" />
               </Button>
             </Link>
@@ -204,37 +268,72 @@ export default function Chat() {
         </div>
 
         {/* Messages Area */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-muted/20" ref={scrollRef}>
+        <div
+          className="flex-1 overflow-y-auto p-4 space-y-4 bg-muted/20"
+          ref={scrollRef}
+        >
+          {hasNextPage && (
+            <Button
+              disabled={isFetchingNextPage}
+              variant="outline"
+              onClick={async () => {
+                const area = scrollRef.current;
+                const height = area?.scrollHeight ?? 0;
+                await fetchNextPage();
+                requestAnimationFrame(() => {
+                  if (area) area.scrollTop += area.scrollHeight - height;
+                });
+              }}
+            >
+              Earlier messages
+            </Button>
+          )}
           {!messages || messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-muted-foreground text-sm">
               <div className="h-16 w-16 bg-secondary rounded-full flex items-center justify-center mb-4">
                 <Send className="h-6 w-6 opacity-50" />
               </div>
-              <p>Say hi to {otherUser?.name.split(' ')[0] || "them"}!</p>
+              <p>Say hi to {otherUser?.name.split(" ")[0] || "them"}!</p>
             </div>
           ) : (
             messages.map((msg, idx) => {
               const isMe = msg.senderId === currentUser?.id;
-              const showTime = idx === 0 ||
-                (new Date(msg.createdAt).getTime() - new Date(messages[idx-1].createdAt).getTime() > 5 * 60000);
+              const showTime =
+                idx === 0 ||
+                new Date(msg.createdAt).getTime() -
+                  new Date(messages[idx - 1].createdAt).getTime() >
+                  5 * 60000;
 
               return (
-                <div key={msg.id} className={cn("flex flex-col", isMe ? "items-end" : "items-start")}>
+                <div
+                  key={msg.id}
+                  className={cn(
+                    "flex flex-col",
+                    isMe ? "items-end" : "items-start",
+                  )}
+                >
                   {showTime && (
                     <span className="text-[10px] font-medium text-muted-foreground/70 mb-2 mt-2 px-2">
                       {format(new Date(msg.createdAt), "MMM d, h:mm a")}
                     </span>
                   )}
-                  <div className={cn("flex items-end gap-1.5 group", isMe ? "flex-row-reverse" : "flex-row")}>
+                  <div
+                    className={cn(
+                      "flex items-end gap-1.5 group",
+                      isMe ? "flex-row-reverse" : "flex-row",
+                    )}
+                  >
                     <div
                       className={cn(
                         "max-w-[75%] px-4 py-2 text-sm animate-in fade-in slide-in-from-bottom-2",
                         isMe
                           ? "bg-primary text-primary-foreground rounded-2xl rounded-tr-sm"
-                          : "bg-card border shadow-sm text-foreground rounded-2xl rounded-tl-sm"
+                          : "bg-card border shadow-sm text-foreground rounded-2xl rounded-tl-sm",
                       )}
                     >
-                      <p className="break-words whitespace-pre-wrap">{msg.content}</p>
+                      <p className="break-words whitespace-pre-wrap">
+                        {msg.content}
+                      </p>
                     </div>
                     {/* Report button: always rendered, visible on hover on desktop,
                         always visible on touch/mobile via the sm:opacity-0 trick */}
@@ -293,25 +392,32 @@ export default function Chat() {
           <DialogHeader>
             <DialogTitle>Report message</DialogTitle>
             <DialogDescription>
-              Your report is anonymous. We'll review it and take action if needed.
+              Your report is anonymous. We'll review it and take action if
+              needed.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="msg-report-reason">Reason <span className="text-destructive">*</span></Label>
+              <Label htmlFor="msg-report-reason">
+                Reason <span className="text-destructive">*</span>
+              </Label>
               <Select value={reportReason} onValueChange={setReportReason}>
                 <SelectTrigger id="msg-report-reason">
                   <SelectValue placeholder="Select a reason" />
                 </SelectTrigger>
                 <SelectContent>
                   {REPORT_REASONS.map((r) => (
-                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="msg-report-description">Additional details (optional)</Label>
+              <Label htmlFor="msg-report-description">
+                Additional details (optional)
+              </Label>
               <Textarea
                 id="msg-report-description"
                 placeholder="Describe what happened…"
@@ -323,7 +429,12 @@ export default function Chat() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReportingMessageId(null)}>Cancel</Button>
+            <Button
+              variant="outline"
+              onClick={() => setReportingMessageId(null)}
+            >
+              Cancel
+            </Button>
             <Button
               onClick={handleReport}
               disabled={createReport.isPending || !reportReason}

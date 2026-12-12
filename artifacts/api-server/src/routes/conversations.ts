@@ -1,6 +1,12 @@
+import { notify } from "../lib/notify";
 import { Router, type IRouter } from "express";
-import { eq, or, and, desc, inArray, count, ne } from "drizzle-orm";
-import { db, conversationsTable, messagesTable, usersTable } from "@workspace/db";
+import { eq, or, and, lt, desc, inArray, count, ne } from "drizzle-orm";
+import {
+  db,
+  conversationsTable,
+  messagesTable,
+  usersTable,
+} from "@workspace/db";
 import { formatUserProfile } from "../lib/userProfile";
 import { areUsersBlocked, getBlockedUserIds } from "../lib/blocks";
 import {
@@ -16,7 +22,7 @@ import { z } from "zod";
 // Message content cap — enforced here since SendMessageBody is generated
 const MESSAGE_MAX_LENGTH = 4000;
 const SafeSendMessageBody = SendMessageBody.and(
-  z.object({ content: z.string().min(1).max(MESSAGE_MAX_LENGTH) })
+  z.object({ content: z.string().min(1).max(MESSAGE_MAX_LENGTH) }),
 );
 
 const router: IRouter = Router();
@@ -30,8 +36,8 @@ router.get("/conversations", async (req, res): Promise<void> => {
     .where(
       or(
         eq(conversationsTable.user1Id, currentUserId),
-        eq(conversationsTable.user2Id, currentUserId)
-      )
+        eq(conversationsTable.user2Id, currentUserId),
+      ),
     )
     .orderBy(desc(conversationsTable.updatedAt));
 
@@ -41,10 +47,15 @@ router.get("/conversations", async (req, res): Promise<void> => {
   }
 
   // Fetch only the "other" users — not the whole users table
-  const otherUserIds = [...new Set(
-    convs.map((c) => c.user1Id === currentUserId ? c.user2Id : c.user1Id)
-  )];
-  const otherUsers = await db.select().from(usersTable).where(inArray(usersTable.id, otherUserIds));
+  const otherUserIds = [
+    ...new Set(
+      convs.map((c) => (c.user1Id === currentUserId ? c.user2Id : c.user1Id)),
+    ),
+  ];
+  const otherUsers = await db
+    .select()
+    .from(usersTable)
+    .where(inArray(usersTable.id, otherUserIds));
   const userMap = new Map(otherUsers.map((u) => [u.id, u]));
 
   // Get blocked user IDs to filter conversations
@@ -53,7 +64,7 @@ router.get("/conversations", async (req, res): Promise<void> => {
   // Filter out conversations where the other party is blocked
   const visibleConvs = convs.filter((c) => {
     const otherId = c.user1Id === currentUserId ? c.user2Id : c.user1Id;
-    return !blockedIds.has(otherId);
+    return !blockedIds.has(otherId) && !userMap.get(otherId)?.deletedAt;
   });
 
   if (visibleConvs.length === 0) {
@@ -71,8 +82,8 @@ router.get("/conversations", async (req, res): Promise<void> => {
       and(
         inArray(messagesTable.conversationId, convIds),
         eq(messagesTable.isRead, false),
-        ne(messagesTable.senderId, currentUserId)
-      )
+        ne(messagesTable.senderId, currentUserId),
+      ),
     )
     .groupBy(messagesTable.conversationId);
   const unreadMap = new Map(unreadRows.map((r) => [r.conversationId, r.value]));
@@ -80,13 +91,12 @@ router.get("/conversations", async (req, res): Promise<void> => {
   // Batch: most-recent message per conversation in one query
   // Fetch recent messages ordered desc, pick first seen per conversation_id
   const recentMessages = await db
-    .select()
+    .selectDistinctOn([messagesTable.conversationId])
     .from(messagesTable)
     .where(inArray(messagesTable.conversationId, convIds))
-    .orderBy(desc(messagesTable.createdAt))
-    .limit(convIds.length * 5); // generous bound: 5 messages per conv max fetched
+    .orderBy(messagesTable.conversationId, desc(messagesTable.id));
 
-  const lastMsgMap = new Map<number, typeof recentMessages[0]>();
+  const lastMsgMap = new Map<number, (typeof recentMessages)[0]>();
   for (const msg of recentMessages) {
     if (!lastMsgMap.has(msg.conversationId)) {
       lastMsgMap.set(msg.conversationId, msg);
@@ -94,7 +104,8 @@ router.get("/conversations", async (req, res): Promise<void> => {
   }
 
   const result = visibleConvs.map((conv) => {
-    const otherId = conv.user1Id === currentUserId ? conv.user2Id : conv.user1Id;
+    const otherId =
+      conv.user1Id === currentUserId ? conv.user2Id : conv.user1Id;
     const otherUser = userMap.get(otherId)!;
     const lastMsg = lastMsgMap.get(conv.id);
     return {
@@ -127,9 +138,9 @@ router.get("/conversations/:id/messages", async (req, res): Promise<void> => {
         eq(conversationsTable.id, pathParams.data.id),
         or(
           eq(conversationsTable.user1Id, currentUserId),
-          eq(conversationsTable.user2Id, currentUserId)
-        )
-      )
+          eq(conversationsTable.user2Id, currentUserId),
+        ),
+      ),
     );
 
   if (!conv) {
@@ -137,25 +148,44 @@ router.get("/conversations/:id/messages", async (req, res): Promise<void> => {
     return;
   }
 
-  const messages = await db
-    .select()
-    .from(messagesTable)
-    .where(eq(messagesTable.conversationId, pathParams.data.id))
-    .orderBy(messagesTable.createdAt)
-    .limit(500); // cap at 500 messages per load
-
-  // Mark messages as read (only messages from the other party)
-  const otherUserId = conv.user1Id === currentUserId ? conv.user2Id : conv.user1Id;
-  await db
-    .update(messagesTable)
-    .set({ isRead: true })
-    .where(
-      and(
-        eq(messagesTable.conversationId, pathParams.data.id),
-        eq(messagesTable.isRead, false),
-        eq(messagesTable.senderId, otherUserId)
+  const otherUserId =
+    conv.user1Id === currentUserId ? conv.user2Id : conv.user1Id;
+  if (await areUsersBlocked(currentUserId, otherUserId)) {
+    res.status(404).json({ error: "Conversation unavailable" });
+    return;
+  }
+  const before =
+    req.query.before === undefined ? undefined : Number(req.query.before);
+  if (before !== undefined && (!Number.isSafeInteger(before) || before < 1)) {
+    res.status(400).json({ error: "Invalid page cursor" });
+    return;
+  }
+  const messages = (
+    await db
+      .select()
+      .from(messagesTable)
+      .where(
+        and(
+          eq(messagesTable.conversationId, conv.id),
+          before ? lt(messagesTable.id, before) : undefined,
+        ),
       )
-    );
+      .orderBy(desc(messagesTable.id))
+      .limit(50)
+  ).reverse();
+  const unread = messages.filter(
+    (m) => m.senderId === otherUserId && !m.isRead,
+  );
+  if (unread.length)
+    await db
+      .update(messagesTable)
+      .set({ isRead: true })
+      .where(
+        inArray(
+          messagesTable.id,
+          unread.map((m) => m.id),
+        ),
+      );
 
   res.json(
     GetMessagesResponse.parse(
@@ -166,8 +196,8 @@ router.get("/conversations/:id/messages", async (req, res): Promise<void> => {
         content: m.content,
         isRead: m.isRead,
         createdAt: m.createdAt.toISOString(),
-      }))
-    )
+      })),
+    ),
   );
 });
 
@@ -189,9 +219,9 @@ router.post("/conversations/:id/messages", async (req, res): Promise<void> => {
         eq(conversationsTable.id, pathParams.data.id),
         or(
           eq(conversationsTable.user1Id, currentUserId),
-          eq(conversationsTable.user2Id, currentUserId)
-        )
-      )
+          eq(conversationsTable.user2Id, currentUserId),
+        ),
+      ),
     );
 
   if (!conv) {
@@ -200,7 +230,8 @@ router.post("/conversations/:id/messages", async (req, res): Promise<void> => {
   }
 
   // Block check — prevent messaging between blocked users
-  const otherUserId = conv.user1Id === currentUserId ? conv.user2Id : conv.user1Id;
+  const otherUserId =
+    conv.user1Id === currentUserId ? conv.user2Id : conv.user1Id;
   if (await areUsersBlocked(currentUserId, otherUserId)) {
     res.status(403).json({ error: "You cannot message this user" });
     return;
@@ -213,22 +244,31 @@ router.post("/conversations/:id/messages", async (req, res): Promise<void> => {
     return;
   }
 
-  const [message] = await db
-    .insert(messagesTable)
-    .values({
-      conversationId: pathParams.data.id,
-      senderId: currentUserId,
-      content: bodyParsed.data.content,
-      isRead: false,
-    })
-    .returning();
+  const message = await db.transaction(async (tx) => {
+    const [message] = await tx
+      .insert(messagesTable)
+      .values({
+        conversationId: pathParams.data.id,
+        senderId: currentUserId,
+        content: bodyParsed.data.content,
+        isRead: false,
+      })
+      .returning();
 
-  // Update conversation updatedAt
-  await db
-    .update(conversationsTable)
-    .set({ updatedAt: new Date() })
-    .where(eq(conversationsTable.id, pathParams.data.id));
+    // Update conversation updatedAt
+    await tx
+      .update(conversationsTable)
+      .set({ updatedAt: new Date() })
+      .where(eq(conversationsTable.id, pathParams.data.id));
 
+    await notify(tx, {
+      userId: otherUserId,
+      actorId: currentUserId,
+      type: "message",
+      message: "You have a new direct message",
+    });
+    return message;
+  });
   res.status(201).json(
     SendMessageResponse.parse({
       id: message.id,
@@ -237,7 +277,7 @@ router.post("/conversations/:id/messages", async (req, res): Promise<void> => {
       content: message.content,
       isRead: message.isRead,
       createdAt: message.createdAt.toISOString(),
-    })
+    }),
   );
 });
 

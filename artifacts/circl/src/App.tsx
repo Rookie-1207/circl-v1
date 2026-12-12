@@ -1,29 +1,29 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect } from 'react';
-import { Toaster } from '@/components/ui/toaster';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
-import { ThemeProvider } from '@/components/theme-provider';
-import { Layout } from '@/components/layout';
-import { AuthGate } from '@/components/auth-gate';
-import { AuthProvider } from '@/components/auth-provider';
-import { ErrorBoundary } from '@/components/error-boundary';
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Suspense, lazy, useEffect } from "react";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Route, Switch, Router as WouterRouter, useLocation } from "wouter";
+import { ThemeProvider } from "@/components/theme-provider";
+import { Layout } from "@/components/layout";
+import { AuthGate } from "@/components/auth-gate";
+import { AuthProvider } from "@/components/auth-provider";
+import { ErrorBoundary } from "@/components/error-boundary";
 
 // Pages
-import Dashboard from '@/pages/dashboard';
-import Discover from '@/pages/discover';
-import Matches from '@/pages/matches';
-import Conversations from '@/pages/conversations';
-import Chat from '@/pages/chat';
-import Profile from '@/pages/profile';
-import ViewProfile from '@/pages/view-profile';
-import Notifications from '@/pages/notifications';
-import Settings from '@/pages/settings';
-import NotFound from '@/pages/not-found';
-import Login from '@/pages/login';
-import ForgotPassword from '@/pages/forgot-password';
-import ResetPassword from '@/pages/reset-password';
-import HappeningNow from '@/pages/happening-now';
+const Dashboard = lazy(() => import("@/pages/dashboard"));
+const Discover = lazy(() => import("@/pages/discover"));
+const Matches = lazy(() => import("@/pages/matches"));
+const Conversations = lazy(() => import("@/pages/conversations"));
+const Chat = lazy(() => import("@/pages/chat"));
+const Profile = lazy(() => import("@/pages/profile"));
+const ViewProfile = lazy(() => import("@/pages/view-profile"));
+const Notifications = lazy(() => import("@/pages/notifications"));
+const Settings = lazy(() => import("@/pages/settings"));
+const NotFound = lazy(() => import("@/pages/not-found"));
+const Login = lazy(() => import("@/pages/login"));
+const ForgotPassword = lazy(() => import("@/pages/forgot-password"));
+const ResetPassword = lazy(() => import("@/pages/reset-password"));
+const HappeningNow = lazy(() => import("@/pages/happening-now"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,7 +37,7 @@ const queryClient = new QueryClient({
 function RedirectToDashboard() {
   const [, setLocation] = useLocation();
   useEffect(() => {
-    setLocation('/dashboard', { replace: true });
+    setLocation("/dashboard", { replace: true });
   }, [setLocation]);
   return null;
 }
@@ -84,9 +84,17 @@ function App() {
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <TooltipProvider>
-              <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+              <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
                 <ErrorBoundary>
-                  <Router />
+                  <Suspense
+                    fallback={
+                      <div role="status" className="p-8">
+                        Loading Circl…
+                      </div>
+                    }
+                  >
+                    <Router />
+                  </Suspense>
                 </ErrorBoundary>
               </WouterRouter>
               <Toaster />

@@ -158,6 +158,7 @@ export const NotificationType = {
   connection_accepted: 'connection_accepted',
   message: 'message',
   match: 'match',
+  activity: 'activity',
 } as const;
 
 export interface Notification {
@@ -184,7 +185,7 @@ export interface DashboardStats {
   totalMatches: number;
   pendingRequests: number;
   newMessages: number;
-  profileViews: number;
+  upcomingPlans: number;
   recentMatches: UserProfile[];
   activityByCategory: CategoryActivity[];
 }
@@ -231,7 +232,157 @@ export interface Report {
   createdAt: string;
 }
 
+export interface Ready {
+  status?: string;
+}
+
+export type PreferencesMutedItem = typeof PreferencesMutedItem[keyof typeof PreferencesMutedItem];
+
+
+export const PreferencesMutedItem = {
+  activity: 'activity',
+  connection_request: 'connection_request',
+  connection_accepted: 'connection_accepted',
+  message: 'message',
+} as const;
+
+export interface Preferences {
+  muted: PreferencesMutedItem[];
+}
+
+export type NewActivityVisibility = typeof NewActivityVisibility[keyof typeof NewActivityVisibility];
+
+
+export const NewActivityVisibility = {
+  public: 'public',
+  connections_only: 'connections_only',
+} as const;
+
+export interface NewActivity {
+  category: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  title: string;
+  /** @maxLength 200 */
+  location: string;
+  scheduledAt: string;
+  /**
+     * @minimum 2
+     * @maximum 50
+     */
+  maxParticipants?: number;
+  /** @nullable */
+  description?: string | null;
+  visibility?: NewActivityVisibility;
+  /** @nullable */
+  isIndoor?: boolean | null;
+  /** @nullable */
+  latitude?: number | null;
+  /** @nullable */
+  longitude?: number | null;
+}
+
+export type ActivityStatus = typeof ActivityStatus[keyof typeof ActivityStatus];
+
+
+export const ActivityStatus = {
+  open: 'open',
+  full: 'full',
+  cancelled: 'cancelled',
+  completed: 'completed',
+} as const;
+
+/**
+ * @nullable
+ */
+export type ActivityUserParticipantStatus = typeof ActivityUserParticipantStatus[keyof typeof ActivityUserParticipantStatus] | null;
+
+
+export const ActivityUserParticipantStatus = {
+  accepted: 'accepted',
+  rejected: 'rejected',
+  pending: 'pending',
+} as const;
+
+export type ActivityHost = {
+  id: number;
+  name: string;
+  /** @nullable */
+  avatarUrl?: string | null;
+};
+
+export type Activity = NewActivity & ({
+  id: number;
+  isHost: boolean;
+  status: ActivityStatus;
+  participantCount: number;
+  /** @nullable */
+  distanceKm?: number | null;
+  /** @nullable */
+  userParticipantStatus: ActivityUserParticipantStatus;
+  createdAt: string;
+  host: ActivityHost;
+}) & Required<Pick<NewActivity & ({
+  id: number;
+  isHost: boolean;
+  status: ActivityStatus;
+  participantCount: number;
+  /** @nullable */
+  distanceKm?: number | null;
+  /** @nullable */
+  userParticipantStatus: ActivityUserParticipantStatus;
+  createdAt: string;
+  host: ActivityHost;
+}), 'maxParticipants' | 'visibility'>>;
+
+export interface RosterMember {
+  id: number;
+  userId: number;
+  name: string;
+  status: string;
+}
+
+export type ActivityDetail = Activity & {
+  roster: RosterMember[];
+  requests: RosterMember[];
+};
+
+export type DecisionStatus = typeof DecisionStatus[keyof typeof DecisionStatus];
+
+
+export const DecisionStatus = {
+  accepted: 'accepted',
+  rejected: 'rejected',
+} as const;
+
+export interface Decision {
+  status: DecisionStatus;
+}
+
+export type ParticipationStatus = typeof ParticipationStatus[keyof typeof ParticipationStatus];
+
+
+export const ParticipationStatus = {
+  pending: 'pending',
+  accepted: 'accepted',
+  rejected: 'rejected',
+} as const;
+
+export interface Participation {
+  status: ParticipationStatus;
+}
+
+export interface ActivityResult {
+  ok: boolean;
+}
+
 export type DiscoverUsersParams = {
+/**
+ * @minimum 0
+ */
+offset?: number;
 category?: string;
 search?: string;
 university?: string;
@@ -250,4 +401,23 @@ export const ListConnectionsStatus = {
   rejected: 'rejected',
   passed: 'passed',
 } as const;
+
+export type GetMessagesParams = {
+/**
+ * Exclusive message ID for older pages
+ * @minimum 1
+ */
+before?: number;
+};
+
+export type ListActivitiesParams = {
+mine?: string;
+category?: string;
+date?: string;
+dayStart?: string;
+hasSpots?: boolean;
+isIndoor?: boolean;
+lat?: number;
+lng?: number;
+};
 

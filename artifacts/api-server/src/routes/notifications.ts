@@ -1,7 +1,9 @@
+import { getBlockedUserIds } from "../lib/blocks";
 import { Router, type IRouter } from "express";
 import { eq, and, desc, inArray } from "drizzle-orm";
 import { db, notificationsTable, usersTable } from "@workspace/db";
 import { formatUserProfile } from "../lib/userProfile";
+import { z } from "zod";
 import {
   ListNotificationsResponse,
   MarkAllNotificationsReadResponse,
@@ -22,21 +24,38 @@ router.get("/notifications", async (req, res): Promise<void> => {
     .limit(100); // cap to 100 most recent
 
   // Fetch only the actor users referenced by these notifications (not the whole table)
-  const actorIds = [...new Set(notifications.map((n) => n.actorId).filter((id): id is number => id !== null))];
-  const actors = actorIds.length > 0
-    ? await db.select().from(usersTable).where(inArray(usersTable.id, actorIds))
-    : [];
+  const actorIds = [
+    ...new Set(
+      notifications
+        .map((n) => n.actorId)
+        .filter((id): id is number => id !== null),
+    ),
+  ];
+  const actors =
+    actorIds.length > 0
+      ? await db
+          .select()
+          .from(usersTable)
+          .where(inArray(usersTable.id, actorIds))
+      : [];
   const userMap = new Map(actors.map((u) => [u.id, u]));
 
-  const result = notifications.map((n) => ({
-    id: n.id,
-    type: n.type,
-    message: n.message,
-    isRead: n.isRead,
-    actorId: n.actorId ?? null,
-    actor: n.actorId ? formatUserProfile(userMap.get(n.actorId)!) : undefined,
-    createdAt: n.createdAt.toISOString(),
-  }));
+  const blocked = await getBlockedUserIds(currentUserId);
+  const result = notifications
+    .filter(
+      (n) =>
+        !n.actorId ||
+        (!blocked.has(n.actorId) && !userMap.get(n.actorId)?.deletedAt),
+    )
+    .map((n) => ({
+      id: n.id,
+      type: n.type,
+      message: n.message,
+      isRead: n.isRead,
+      actorId: n.actorId ?? null,
+      actor: n.actorId ? formatUserProfile(userMap.get(n.actorId)!) : undefined,
+      createdAt: n.createdAt.toISOString(),
+    }));
 
   res.json(ListNotificationsResponse.parse(result));
 });
@@ -50,8 +69,8 @@ router.patch("/notifications/read-all", async (req, res): Promise<void> => {
     .where(
       and(
         eq(notificationsTable.userId, currentUserId),
-        eq(notificationsTable.isRead, false)
-      )
+        eq(notificationsTable.isRead, false),
+      ),
     )
     .returning();
 
@@ -73,8 +92,8 @@ router.patch("/notifications/:id/read", async (req, res): Promise<void> => {
     .where(
       and(
         eq(notificationsTable.id, pathParams.data.id),
-        eq(notificationsTable.userId, currentUserId)
-      )
+        eq(notificationsTable.userId, currentUserId),
+      ),
     )
     .returning();
 
@@ -86,7 +105,10 @@ router.patch("/notifications/:id/read", async (req, res): Promise<void> => {
   // Fetch only the actor user for this notification (not the whole table)
   let actor = undefined;
   if (notification.actorId) {
-    const [actorUser] = await db.select().from(usersTable).where(eq(usersTable.id, notification.actorId));
+    const [actorUser] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.id, notification.actorId));
     if (actorUser) actor = formatUserProfile(actorUser);
   }
 
@@ -99,8 +121,39 @@ router.patch("/notifications/:id/read", async (req, res): Promise<void> => {
       actorId: notification.actorId ?? null,
       actor,
       createdAt: notification.createdAt.toISOString(),
-    })
+    }),
   );
 });
 
+const preferences = z.object({
+  muted: z
+    .array(
+      z.enum([
+        "connection_request",
+        "connection_accepted",
+        "message",
+        "activity",
+      ]),
+    )
+    .max(4),
+});
+router.get("/preferences", async (req, res) => {
+  const [row] = await db
+    .select({ muted: usersTable.mutedNotifications })
+    .from(usersTable)
+    .where(eq(usersTable.id, req.auth.userId));
+  res.json(row);
+});
+router.patch("/preferences", async (req, res) => {
+  const body = preferences.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: "Invalid notification settings" });
+    return;
+  }
+  await db
+    .update(usersTable)
+    .set({ mutedNotifications: body.data.muted })
+    .where(eq(usersTable.id, req.auth.userId));
+  res.json(body.data);
+});
 export default router;

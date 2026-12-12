@@ -7,6 +7,10 @@
  */
 
 export type DiscoverUsersParams = {
+/**
+ * @minimum 0
+ */
+offset?: number;
 category?: string;
 search?: string;
 university?: string;

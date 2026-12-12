@@ -10,21 +10,32 @@ import {
   Flame,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useListNotifications, useListConversations } from "@workspace/api-client-react";
+import {
+  getListNotificationsQueryKey,
+  getListConversationsQueryKey,
+  useListNotifications,
+  useListConversations,
+} from "@workspace/api-client-react";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
 
-  const { data: notifications } = useListNotifications();
-  const { data: conversations } = useListConversations();
+  const { data: notifications } = useListNotifications({
+    query: { queryKey: getListNotificationsQueryKey(), refetchInterval: 30000 },
+  });
+  const { data: conversations } = useListConversations({
+    query: { queryKey: getListConversationsQueryKey(), refetchInterval: 30000 },
+  });
 
-  const unreadNotifications =
-    (Array.isArray(notifications) ? notifications : []).filter((n) => !n.isRead).length;
-  const unreadMessages =
-    (Array.isArray(conversations) ? conversations : []).reduce((acc, curr) => acc + curr.unreadCount, 0);
+  const unreadNotifications = (
+    Array.isArray(notifications) ? notifications : []
+  ).filter((n) => !n.isRead).length;
+  const unreadMessages = (
+    Array.isArray(conversations) ? conversations : []
+  ).reduce((acc, curr) => acc + curr.unreadCount, 0);
 
   const navItems = [
-    { icon: LayoutDashboard, label: "Dashboard", href: "/" },
+    { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
     { icon: Flame, label: "Happening", href: "/happening-now" },
     { icon: Search, label: "Discover", href: "/discover" },
     { icon: Users, label: "Matches", href: "/matches" },
@@ -67,7 +78,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   "flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-all hover-elevate",
                   isActive
                     ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                 )}
               >
                 <item.icon className="h-5 w-5" />
@@ -78,7 +89,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       "ml-auto flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold",
                       isActive
                         ? "bg-primary-foreground text-primary"
-                        : "bg-destructive text-destructive-foreground"
+                        : "bg-destructive text-destructive-foreground",
                     )}
                   >
                     {item.badge}
@@ -90,8 +101,26 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </nav>
       </aside>
 
+      <header className="flex items-center justify-between px-4 pt-3 md:hidden">
+        <Link
+          href="/dashboard"
+          className="font-display font-bold text-xl tracking-tight text-primary"
+        >
+          Circl
+        </Link>
+        <Link
+          href="/notifications"
+          aria-label={"Alerts, " + unreadNotifications + " unread"}
+          className="flex items-center gap-1 rounded-full bg-card p-3"
+        >
+          <Bell size={18} />
+          {unreadNotifications > 0 && (
+            <span className="text-xs text-primary">{unreadNotifications}</span>
+          )}
+        </Link>
+      </header>
       {/* Main Content */}
-      <main className="flex-1 pb-[72px] md:pb-0">
+      <main className="min-w-0 flex-1 pb-[72px] md:pb-0">
         <div className="h-full w-full max-w-5xl mx-auto p-4 md:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
           {children}
         </div>
@@ -107,13 +136,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
               href={item.href}
               className={cn(
                 "relative flex flex-col items-center p-2 text-xs font-medium transition-colors",
-                isActive ? "text-primary" : "text-muted-foreground"
+                isActive ? "text-primary" : "text-muted-foreground",
               )}
             >
               <div
                 className={cn(
                   "mb-1 flex h-10 w-10 items-center justify-center rounded-full transition-all",
-                  isActive ? "bg-primary/10" : "bg-transparent"
+                  isActive ? "bg-primary/10" : "bg-transparent",
                 )}
               >
                 <item.icon className="h-5 w-5" />
@@ -132,13 +161,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
           href="/profile"
           className={cn(
             "relative flex flex-col items-center p-2 text-xs font-medium transition-colors",
-            location === "/profile" ? "text-primary" : "text-muted-foreground"
+            location === "/profile" ? "text-primary" : "text-muted-foreground",
           )}
         >
           <div
             className={cn(
               "mb-1 flex h-10 w-10 items-center justify-center rounded-full transition-all",
-              location === "/profile" ? "bg-primary/10" : "bg-transparent"
+              location === "/profile" ? "bg-primary/10" : "bg-transparent",
             )}
           >
             <User className="h-5 w-5" />
@@ -152,13 +181,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
           href="/settings"
           className={cn(
             "relative flex flex-col items-center p-2 text-xs font-medium transition-colors",
-            location === "/settings" ? "text-primary" : "text-muted-foreground"
+            location === "/settings" ? "text-primary" : "text-muted-foreground",
           )}
         >
           <div
             className={cn(
               "mb-1 flex h-10 w-10 items-center justify-center rounded-full transition-all",
-              location === "/settings" ? "bg-primary/10" : "bg-transparent"
+              location === "/settings" ? "bg-primary/10" : "bg-transparent",
             )}
           >
             <Settings className="h-5 w-5" />

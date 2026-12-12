@@ -1,3 +1,4 @@
+import path from "node:path";
 import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
@@ -15,11 +16,23 @@ const app: Express = express();
 app.set("trust proxy", 1);
 
 // ── Security headers (Helmet) ─────────────────────────────────────────────────
-// contentSecurityPolicy disabled — pure JSON API, no HTML served.
+
 // crossOriginResourcePolicy set to cross-origin so browser clients can read responses.
 app.use(
   helmet({
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: process.env.CIRCL_WEB_DIR
+      ? {
+          directives: {
+            "connect-src": [
+              "'self'",
+              new URL(process.env.SUPABASE_URL!).origin,
+            ],
+            "img-src": ["'self'", "data:", "https:"],
+            "upgrade-insecure-requests":
+              process.env.NODE_ENV === "production" ? [] : null,
+          },
+        }
+      : false,
     crossOriginResourcePolicy: { policy: "cross-origin" },
   }),
 );
@@ -77,9 +90,9 @@ const limiter = rateLimit({
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Too many requests, please try again later" },
-  skip: (req) => req.path === "/api/healthz",
+  skip: (req) => ["/healthz", "/readyz"].includes(req.path),
 });
-app.use(limiter);
+app.use("/api", limiter);
 
 // ── Body parsing ──────────────────────────────────────────────────────────────
 // Explicit 1 MB limit prevents oversized-body DoS.
@@ -97,6 +110,16 @@ app.get("/healthz", (_req, res) => {
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use("/api", router);
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Unknown endpoint" });
+});
+if (process.env.CIRCL_WEB_DIR) {
+  const root = path.resolve(process.env.CIRCL_WEB_DIR);
+  app.use(express.static(root));
+  app.get("/{*path}", (_req, res) =>
+    res.sendFile(path.join(root, "index.html")),
+  );
+}
 
 // ── Global error handler (must be registered last) ───────────────────────────
 app.use(errorHandler);

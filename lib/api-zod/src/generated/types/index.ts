@@ -6,6 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './activity';
+export * from './activityDetail';
+export * from './activityHost';
+export * from './activityResult';
+export * from './activityStatus';
+export * from './activityUserParticipantStatus';
 export * from './blockedUser';
 export * from './blockResult';
 export * from './categoryActivity';
@@ -17,21 +23,33 @@ export * from './connectionPatchStatus';
 export * from './connectionStatus';
 export * from './conversation';
 export * from './dashboardStats';
+export * from './decision';
+export * from './decisionStatus';
 export * from './deleteAccountResult';
 export * from './discoverResult';
 export * from './discoverUsersParams';
+export * from './getMessagesParams';
 export * from './healthStatus';
+export * from './listActivitiesParams';
 export * from './listConnectionsParams';
 export * from './listConnectionsStatus';
 export * from './message';
 export * from './messageInput';
+export * from './newActivity';
+export * from './newActivityVisibility';
 export * from './notification';
 export * from './notificationType';
+export * from './participation';
+export * from './participationStatus';
+export * from './preferences';
+export * from './preferencesMutedItem';
 export * from './profileUpdate';
 export * from './profileUpdateStudentType';
 export * from './readAllResult';
+export * from './ready';
 export * from './report';
 export * from './reportInput';
 export * from './reportInputTargetType';
+export * from './rosterMember';
 export * from './userProfile';
 export * from './userProfileStudentType';

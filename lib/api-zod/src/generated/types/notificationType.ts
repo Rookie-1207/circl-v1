@@ -14,4 +14,5 @@ export const NotificationType = {
   connection_accepted: 'connection_accepted',
   message: 'message',
   match: 'match',
+  activity: 'activity',
 } as const;

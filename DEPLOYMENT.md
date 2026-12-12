@@ -1,124 +1,55 @@
-# Deployment Guide
+# Deploying Circl
 
-## Architecture
+The recommended deployment uses one Node service for the compiled React app and Express API. Browser requests use /api on the same origin. Direct links such as /happening-now and /reset-password fall back to the React entry point. Unknown API routes return JSON.
 
-```
-Browser / Mobile
-      │
-      ▼
-  Frontend (React + Vite)          ← Deploy to Vercel / Netlify / Replit
-      │ REST API calls
-      ▼
-  API Server (Express + Node.js)   ← Deploy to Railway / Fly.io / Docker
-      │
-      ▼
-  PostgreSQL                        ← Supabase (hosted) or Railway
-      │
-  Supabase Auth                     ← Supabase project (JWT issuer)
-```
+## Configuration
 
----
+| Value | Scope | Purpose |
+| --- | --- | --- |
+| VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY | Public build | Supabase project URL and public client key |
+| SUPABASE_URL and SUPABASE_JWT_SECRET | Runtime only | Authentication configuration for that project |
+| DATABASE_URL | Runtime only | PostgreSQL connection |
+| CORS_ORIGIN | Runtime | Allowed web origin |
+| CIRCL_WEB_DIR | Runtime | Absolute or working-directory-relative client dist/public path, set in Docker |
+| PORT | Runtime | HTTP port, defaults to 8080 |
 
-## Environment Variables
+Keep privileged keys out of browser variables. Set the Supabase site URL, confirmation redirects and password recovery redirect for the deployed domain. Configure the service to use /api/readyz as the readiness probe. /healthz is only a process liveness signal.
 
-Copy `.env.example` and fill in all **Required** values before deploying.
+## Database
 
-```bash
-cp .env.example .env
+Use a private database connection for the API. Before hosting, verify that managed database APIs do not expose application tables to browser roles. For a new empty database run `pnpm --filter @workspace/db push` with the intended DATABASE_URL. For a database matching the audited 9801257 schema, back up first and test this additive migration on a copy.
+
+```sh
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/migrations/001_notifications_and_history.sql
 ```
 
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `PORT` | ✅ | Port the API server binds to |
-| `DATABASE_URL` | ✅ | PostgreSQL connection string |
-| `SUPABASE_URL` | ✅ | Supabase project URL |
-| `SUPABASE_JWT_SECRET` | ✅ | Supabase JWT secret (from Dashboard → Settings → API) |
-| `CORS_ORIGIN` | Production | Comma-separated allowed frontend origins |
-| `SENTRY_DSN` | Optional | Sentry error tracking DSN |
-| `POSTHOG_API_KEY` | Optional | PostHog analytics key |
-| `BETTERSTACK_TOKEN` | Optional | Better Stack log shipping token |
+The migration adds muted notification categories and the chat history index. It does not reconstruct earlier schema versions. Compare older schemas with lib/db/src/schema before upgrading.
 
----
+## Build and serve
 
-## Deploy to Railway (recommended)
+Use the repository root as Docker context. Provide the two public build arguments and supply runtime variables from the host's environment settings. A runtime file should contain server values only. Docker sets CIRCL_WEB_DIR to /app/public.
 
-1. Push code to GitHub.
-2. Create a new Railway project and connect the repository.
-3. Add a PostgreSQL service in Railway — copy the `DATABASE_URL`.
-4. Set all required environment variables in Railway's Variables tab.
-5. Set `CORS_ORIGIN` to your Vercel frontend URL.
-6. Railway auto-detects the `Dockerfile` and builds the API server.
-7. Run the DB migration once:
-   ```bash
-   railway run pnpm --filter @workspace/db run push
-   ```
-
----
-
-## Deploy Frontend to Vercel
-
-1. Import the repository in Vercel.
-2. Set **Framework Preset** to `Vite`.
-3. Set **Root Directory** to `artifacts/circl`.
-4. Add environment variables:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-5. Deploy.
-
----
-
-## Docker (self-hosted)
-
-```bash
-# Build
-docker build -t circl-api .
-
-# Run
-docker run -d \
-  -p 8080:8080 \
-  -e PORT=8080 \
-  -e DATABASE_URL="postgresql://..." \
-  -e SUPABASE_URL="https://your-project.supabase.co" \
-  -e SUPABASE_JWT_SECRET="your-secret" \
-  -e CORS_ORIGIN="https://your-frontend.com" \
-  --name circl-api \
-  circl-api
+```sh
+docker build --build-arg VITE_SUPABASE_URL --build-arg VITE_SUPABASE_ANON_KEY -t circl .
+docker run --rm --env-file .env.runtime -p 8080:8080 circl
 ```
 
-Health check endpoint: `GET /api/healthz`
+Without Docker use the README build steps, set NODE_ENV=production for the server and set CIRCL_WEB_DIR=artifacts/circl/dist/public. Keep build dependencies available until compilation finishes.
 
----
+## Account maintenance
 
-## Supabase Setup
+Soft deletion immediately disables local access and records the 30-day deadline. A standalone maintenance command supports deployments where Supabase Auth and the application share one PostgreSQL database. The service process never runs the purge automatically. A separate maintenance environment needs the repository, dependencies and a privileged connection. Use the dry run first.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. In **Authentication → Providers → Email**, disable "Confirm email" for development.
-3. Copy **Project URL** → `SUPABASE_URL`
-4. Copy **Settings → API → JWT Secret** → `SUPABASE_JWT_SECRET`
-5. Copy **Settings → API → anon key** → `VITE_SUPABASE_ANON_KEY`
-
----
-
-## Database Migrations
-
-The project uses Drizzle ORM in push mode.
-
-```bash
-# Apply schema to a database
-pnpm --filter @workspace/db run push
-
-# Generate a SQL migration file (optional, for audit trail)
-pnpm --filter @workspace/db run generate
+```sh
+node lib/db/purge.mjs
 ```
 
----
+The explicit --apply option permanently removes up to 100 expired accounts per run, including auth identities and dependent data. A missing identity aborts the transaction. Before enabling a scheduled job, verify backups, restoration, dependent records, storage ownership and support procedures on staging. Only schedule the apply command after this validation. External auth databases require separate coordination. The local integration test uses a temporary identity table and cannot establish hosted behavior.
 
-## CI/CD
+## Release checklist
 
-GitHub Actions runs on every push to `main`:
-- `pnpm install --frozen-lockfile`
-- TypeScript typecheck (api-server, circl, db)
-- Build (api-server, circl)
-- Tests (api-server)
-
-See `.github/workflows/ci.yml`.
+- Verify sign-up, confirmation, recovery, sign-out and refresh in real browsers with two hosted accounts.
+- Confirm profile changes, connection acceptance, private plan visibility, withdrawal, cancellation, alerts, chat history, report handling and blocking across both accounts.
+- Check the deployed domain, deep links, readiness, mobile keyboard and network failures. Review database permissions and monitoring.
+- Verify the retention job and arrange staff review of reports. Reports are stored for manual review. There is no moderator console.
+- Run the CI workflow on the remote branch and check its logs before merging. The local build does not verify the Docker image or hosting provider.

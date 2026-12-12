@@ -8,6 +8,8 @@ servers:
   - url: /api
     description: Base API path
 tags:
+  - name: activities
+    description: Campus plans and roster decisions
   - name: health
     description: Health operations
   - name: users
@@ -90,6 +92,9 @@ paths:
       tags: [users]
       summary: Discover users with optional filters
       parameters:
+        - in: query
+          name: offset
+          schema: { type: integer, minimum: 0, default: 0 }
         - name: category
           in: query
           schema:
@@ -217,6 +222,7 @@ paths:
       tags: [conversations]
       summary: Get messages in a conversation
       parameters:
+        - { name: before, in: query, schema: { type: integer, minimum: 1 }, description: Exclusive message ID for older pages }
         - name: id
           in: path
           required: true
@@ -384,6 +390,144 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DashboardStats"
+
+  /readyz:
+    get:
+      operationId: readiness
+      tags: [health]
+      security: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Ready' }
+  /preferences:
+    get:
+      operationId: getPreferences
+      tags: [notifications]
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Preferences' }
+    patch:
+      operationId: updatePreferences
+      tags: [notifications]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Preferences' }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Preferences' }
+  /activities:
+    get:
+      operationId: listActivities
+      tags: [activities]
+      parameters:
+        - { in: query, name: mine, schema: { type: string } }
+        - { in: query, name: category, schema: { type: string } }
+        - { in: query, name: date, schema: { type: string } }
+        - { in: query, name: dayStart, schema: { type: string } }
+        - { in: query, name: hasSpots, schema: { type: boolean } }
+        - { in: query, name: isIndoor, schema: { type: boolean } }
+        - { in: query, name: lat, schema: { type: number } }
+        - { in: query, name: lng, schema: { type: number } }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Activity' } }
+    post:
+      operationId: createActivity
+      tags: [activities]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewActivity' }
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Activity' }
+  /activities/{id}:
+    get:
+      operationId: activityDetails
+      tags: [activities]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActivityDetail' }
+    delete:
+      operationId: cancelActivity
+      tags: [activities]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActivityResult' }
+  /activities/{id}/join:
+    post:
+      operationId: requestPlace
+      tags: [activities]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Participation' }
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Participation' }
+    delete:
+      operationId: withdrawPlace
+      tags: [activities]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActivityResult' }
+  /activities/{id}/participants/{participantId}:
+    patch:
+      operationId: reviewParticipant
+      tags: [activities]
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, minimum: 1 } }
+        - { in: path, name: participantId, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Decision' }
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Participation' }
 
 components:
   securitySchemes:
@@ -582,7 +726,7 @@ components:
           type: integer
         type:
           type: string
-          enum: [connection_request, connection_accepted, message, match]
+          enum: [connection_request, connection_accepted, message, match, activity]
         message:
           type: string
         isRead:
@@ -603,7 +747,7 @@ components:
 
     DashboardStats:
       type: object
-      required: [totalMatches, pendingRequests, newMessages, profileViews, recentMatches, activityByCategory]
+      required: [totalMatches, pendingRequests, newMessages, upcomingPlans, recentMatches, activityByCategory]
       properties:
         totalMatches:
           type: integer
@@ -611,7 +755,7 @@ components:
           type: integer
         newMessages:
           type: integer
-        profileViews:
+        upcomingPlans:
           type: integer
         recentMatches:
           type: array
@@ -690,3 +834,80 @@ components:
           type: string
         createdAt:
           type: string
+
+    Ready:
+      type: object
+      properties:
+        status: { type: string }
+    Preferences:
+      type: object
+      required: [muted]
+      properties:
+        muted:
+          type: array
+          items: { type: string, enum: [activity, connection_request, connection_accepted, message] }
+    NewActivity:
+      type: object
+      required: [category, title, location, scheduledAt]
+      properties:
+        category: { type: string }
+        title: { type: string, minLength: 2, maxLength: 120 }
+        location: { type: string, maxLength: 200 }
+        scheduledAt: { type: string, format: date-time }
+        maxParticipants: { type: integer, minimum: 2, maximum: 50 }
+        description: { type: [string, 'null'] }
+        visibility: { type: string, enum: [public, connections_only] }
+        isIndoor: { type: [boolean, 'null'] }
+        latitude: { type: [number, 'null'] }
+        longitude: { type: [number, 'null'] }
+    Activity:
+      allOf:
+        - $ref: '#/components/schemas/NewActivity'
+        - type: object
+          required: [id, host, status, participantCount, maxParticipants, visibility, userParticipantStatus, createdAt, isHost]
+          properties:
+            id: { type: integer }
+            isHost: { type: boolean }
+            status: { type: string, enum: [open, full, cancelled, completed] }
+            participantCount: { type: integer }
+            distanceKm: { type: [number, 'null'] }
+            userParticipantStatus: { type: [string, 'null'], enum: [accepted, rejected, pending, null] }
+            createdAt: { type: string, format: date-time }
+            host:
+              type: object
+              required: [id, name]
+              properties:
+                id: { type: integer }
+                name: { type: string }
+                avatarUrl: { type: [string, 'null'] }
+    RosterMember:
+      type: object
+      required: [id, userId, name, status]
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        name: { type: string }
+        status: { type: string }
+    ActivityDetail:
+      allOf:
+        - $ref: '#/components/schemas/Activity'
+        - type: object
+          required: [roster, requests]
+          properties:
+            roster: { type: array, items: { $ref: '#/components/schemas/RosterMember' } }
+            requests: { type: array, items: { $ref: '#/components/schemas/RosterMember' } }
+    Decision:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [accepted, rejected] }
+    Participation:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [pending, accepted, rejected] }
+    ActivityResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }

@@ -1,5 +1,16 @@
+import { notify } from "../lib/notify";
 import { Router, type IRouter } from "express";
-import { eq, and, or, desc, count, gte, lte, inArray } from "drizzle-orm";
+import {
+  eq,
+  and,
+  or,
+  notInArray,
+  isNull,
+  count,
+  gte,
+  lte,
+  inArray,
+} from "drizzle-orm";
 import {
   db,
   activitiesTable,
@@ -29,10 +40,18 @@ const CreateActivitySchema = z.object({
 });
 
 const ListActivitiesSchema = z.object({
+  mine: z.literal("true").optional(),
   category: z.string().optional(),
+  dayStart: z.string().datetime().optional(),
   date: z.enum(["today", "tomorrow", "week"]).optional(),
-  hasSpots: z.coerce.boolean().optional(),
-  isIndoor: z.coerce.boolean().optional(),
+  hasSpots: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
+  isIndoor: z
+    .enum(["true", "false"])
+    .transform((value) => value === "true")
+    .optional(),
   lat: z.coerce.number().optional(),
   lng: z.coerce.number().optional(),
 });
@@ -103,38 +122,96 @@ router.get("/activities", async (req, res): Promise<void> => {
   let fromDate = now;
   let toDate: Date | null = null;
 
-  if (date === "today") {
-    toDate = new Date(now);
-    toDate.setHours(23, 59, 59, 999);
-  } else if (date === "tomorrow") {
-    fromDate = new Date(now);
-    fromDate.setDate(fromDate.getDate() + 1);
-    fromDate.setHours(0, 0, 0, 0);
-    toDate = new Date(fromDate);
-    toDate.setHours(23, 59, 59, 999);
-  } else if (date === "week") {
-    toDate = new Date(now);
-    toDate.setDate(toDate.getDate() + 7);
-    toDate.setHours(23, 59, 59, 999);
+  const dayStart = query.data.dayStart
+    ? new Date(query.data.dayStart)
+    : new Date(new Date(now).setHours(0, 0, 0, 0));
+  if (date && Math.abs(now.getTime() - dayStart.getTime()) <= 90000000) {
+    const day = 86400000;
+    if (date === "tomorrow")
+      fromDate = new Date(Math.max(now.getTime(), dayStart.getTime() + day));
+    toDate = new Date(
+      dayStart.getTime() +
+        day * (date === "today" ? 1 : date === "tomorrow" ? 2 : 7) -
+        1,
+    );
   }
 
   const conditions = [
     gte(activitiesTable.scheduledAt, fromDate),
     inArray(activitiesTable.status, ["open", "full"]),
     ...(toDate ? [lte(activitiesTable.scheduledAt, toDate)] : []),
-    ...(category
-      ? [eq(activitiesTable.category, category.toLowerCase())]
-      : []),
-    ...(isIndoor !== undefined
-      ? [eq(activitiesTable.isIndoor, isIndoor)]
-      : []),
+    ...(category ? [eq(activitiesTable.category, category.toLowerCase())] : []),
+    ...(isIndoor !== undefined ? [eq(activitiesTable.isIndoor, isIndoor)] : []),
   ];
 
+  if (query.data.mine)
+    conditions.push(
+      or(
+        eq(activitiesTable.hostUserId, currentUserId),
+        inArray(
+          activitiesTable.id,
+          db
+            .select({ id: activityParticipantsTable.activityId })
+            .from(activityParticipantsTable)
+            .where(eq(activityParticipantsTable.userId, currentUserId)),
+        ),
+      )!,
+    );
+  // Resolve accepted connections for visibility enforcement (connections_only activities)
+  const acceptedConnections = await db
+    .select({
+      fromUserId: connectionsTable.fromUserId,
+      toUserId: connectionsTable.toUserId,
+    })
+    .from(connectionsTable)
+    .where(
+      and(
+        or(
+          eq(connectionsTable.fromUserId, currentUserId),
+          eq(connectionsTable.toUserId, currentUserId),
+        ),
+        eq(connectionsTable.status, "accepted"),
+      ),
+    );
+
+  const connectedUserIds = new Set<number>([currentUserId]);
+  for (const c of acceptedConnections) {
+    connectedUserIds.add(
+      c.fromUserId === currentUserId ? c.toUserId : c.fromUserId,
+    );
+  }
+
+  const blocked = await getBlockedUserIds(currentUserId);
+  conditions.push(
+    notInArray(activitiesTable.hostUserId, [...blocked]),
+    inArray(
+      activitiesTable.hostUserId,
+      db
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(isNull(usersTable.deletedAt)),
+    ),
+    or(
+      eq(activitiesTable.visibility, "public"),
+      inArray(activitiesTable.hostUserId, [...connectedUserIds]),
+    )!,
+    or(
+      eq(activitiesTable.status, "open"),
+      eq(activitiesTable.hostUserId, currentUserId),
+      inArray(
+        activitiesTable.id,
+        db
+          .select({ id: activityParticipantsTable.activityId })
+          .from(activityParticipantsTable)
+          .where(eq(activityParticipantsTable.userId, currentUserId)),
+      ),
+    )!,
+  );
   const activities = await db
     .select()
     .from(activitiesTable)
     .where(and(...conditions))
-    .orderBy(desc(activitiesTable.createdAt))
+    .orderBy(activitiesTable.scheduledAt, activitiesTable.id)
     .limit(200); // safety cap — prevent unbounded scans at scale
 
   if (activities.length === 0) {
@@ -143,25 +220,6 @@ router.get("/activities", async (req, res): Promise<void> => {
   }
 
   const hostIds = [...new Set(activities.map((a) => a.hostUserId))];
-
-  // Resolve accepted connections for visibility enforcement (connections_only activities)
-  const acceptedConnections = await db
-    .select({ fromUserId: connectionsTable.fromUserId, toUserId: connectionsTable.toUserId })
-    .from(connectionsTable)
-    .where(
-      and(
-        or(
-          eq(connectionsTable.fromUserId, currentUserId),
-          eq(connectionsTable.toUserId, currentUserId)
-        ),
-        eq(connectionsTable.status, "accepted")
-      )
-    );
-
-  const connectedUserIds = new Set<number>([currentUserId]);
-  for (const c of acceptedConnections) {
-    connectedUserIds.add(c.fromUserId === currentUserId ? c.toUserId : c.fromUserId);
-  }
 
   // Fetch hosts
   const hosts = await db
@@ -197,7 +255,7 @@ router.get("/activities", async (req, res): Promise<void> => {
 
     // Distance
     let distanceKm: number | null = null;
-    if (lat !== undefined && lng !== undefined && a.latitude && a.longitude) {
+    if (lat !== undefined && lng !== undefined && a.latitude != null && a.longitude != null) {
       distanceKm =
         Math.round(haversineKm(lat, lng, a.latitude, a.longitude) * 10) / 10;
     }
@@ -216,18 +274,9 @@ router.get("/activities", async (req, res): Promise<void> => {
     };
   });
 
-  // Enforce visibility: hide connections_only activities from non-connected users
-  const blocked = await getBlockedUserIds(currentUserId);
-  results = results.filter(
-    (r) => !blocked.has(r.host.id) && (r.visibility === "public" || connectedUserIds.has(r.host.id)) &&
-      (r.status === "open" || r.isHost || r.userParticipantStatus !== null),
-  );
-
   // Filter open spots
   if (hasSpots) {
-    results = results.filter(
-      (r) => r.participantCount < r.maxParticipants,
-    );
+    results = results.filter((r) => r.participantCount < r.maxParticipants);
   }
 
   // Sort: by distance if coords provided, else by scheduledAt
@@ -236,30 +285,44 @@ router.get("/activities", async (req, res): Promise<void> => {
       (a, b) => (a._distance ?? Infinity) - (b._distance ?? Infinity),
     );
   } else {
-    results.sort(
-      (a, b) =>
-        a._scheduledAt.getTime() - b._scheduledAt.getTime(),
-    );
+    results.sort((a, b) => a._scheduledAt.getTime() - b._scheduledAt.getTime());
   }
 
   // Strip internal sort keys
-  res.json(
-    results.map(({ _scheduledAt: _s, _distance: _d, ...rest }) => rest),
-  );
+  res.json(results.map(({ _scheduledAt: _s, _distance: _d, ...rest }) => rest));
 });
 
-async function canViewActivity(currentUserId: number, activity: typeof activitiesTable.$inferSelect) {
+async function canViewActivity(
+  currentUserId: number,
+  activity: typeof activitiesTable.$inferSelect,
+) {
   if (await areUsersBlocked(currentUserId, activity.hostUserId)) return false;
+  const [host] = await db
+    .select({ id: usersTable.id })
+    .from(usersTable)
+    .where(
+      and(eq(usersTable.id, activity.hostUserId), isNull(usersTable.deletedAt)),
+    );
+  if (!host) return false;
   // Enforce connections_only visibility: only the host and their connections can see it
-  if (activity.visibility === "connections_only" && activity.hostUserId !== currentUserId) {
+  if (
+    activity.visibility === "connections_only" &&
+    activity.hostUserId !== currentUserId
+  ) {
     const [connection] = await db
       .select({ id: connectionsTable.id })
       .from(connectionsTable)
       .where(
         and(
           or(
-            and(eq(connectionsTable.fromUserId, currentUserId), eq(connectionsTable.toUserId, activity.hostUserId)),
-            and(eq(connectionsTable.fromUserId, activity.hostUserId), eq(connectionsTable.toUserId, currentUserId)),
+            and(
+              eq(connectionsTable.fromUserId, currentUserId),
+              eq(connectionsTable.toUserId, activity.hostUserId),
+            ),
+            and(
+              eq(connectionsTable.fromUserId, activity.hostUserId),
+              eq(connectionsTable.toUserId, currentUserId),
+            ),
           ),
           eq(connectionsTable.status, "accepted"),
         ),
@@ -300,23 +363,36 @@ router.get("/activities/:id", async (req, res): Promise<void> => {
     .from(usersTable)
     .where(eq(usersTable.id, activity.hostUserId));
 
-  const participants = await db.select({
-    id: activityParticipantsTable.id, userId: usersTable.id,
-    name: usersTable.name, status: activityParticipantsTable.status,
-  }).from(activityParticipantsTable)
+  const participants = await db
+    .select({
+      id: activityParticipantsTable.id,
+      userId: usersTable.id,
+      name: usersTable.name,
+      status: activityParticipantsTable.status,
+    })
+    .from(activityParticipantsTable)
     .innerJoin(usersTable, eq(usersTable.id, activityParticipantsTable.userId))
     .where(eq(activityParticipantsTable.activityId, id))
     .orderBy(activityParticipantsTable.id);
-  const accepted = participants.filter(p => p.status === "accepted");
-  const mine = participants.find(p => p.userId === currentUserId);
+  const accepted = participants.filter((p) => p.status === "accepted");
+  const mine = participants.find((p) => p.userId === currentUserId);
   const isHost = currentUserId === activity.hostUserId;
   const blocked = await getBlockedUserIds(currentUserId);
-  const visible = participants.filter(p => !blocked.has(p.userId));
+  const visible = participants.filter((p) => !blocked.has(p.userId));
   res.json({
-    ...formatActivity(activity, formatUserProfile(host!), accepted.length, mine?.status ?? null, null),
+    ...formatActivity(
+      activity,
+      formatUserProfile(host!),
+      accepted.length,
+      mine?.status ?? null,
+      null,
+    ),
     isHost,
-    roster: isHost || mine?.status === "accepted" ? visible.filter(p => p.status === "accepted") : [],
-    requests: isHost ? visible.filter(p => p.status === "pending") : [],
+    roster:
+      isHost || mine?.status === "accepted"
+        ? visible.filter((p) => p.status === "accepted")
+        : [],
+    requests: isHost ? visible.filter((p) => p.status === "pending") : [],
   });
 });
 
@@ -332,6 +408,10 @@ router.post("/activities", async (req, res): Promise<void> => {
 
   const { scheduledAt, ...rest } = parsed.data;
 
+  if (new Date(scheduledAt) <= new Date()) {
+    res.status(400).json({ error: "Choose a future time" });
+    return;
+  }
   const [activity] = await db
     .insert(activitiesTable)
     .values({
@@ -346,9 +426,10 @@ router.post("/activities", async (req, res): Promise<void> => {
     .from(usersTable)
     .where(eq(usersTable.id, currentUserId));
 
-  res.status(201).json(
-    formatActivity(activity, formatUserProfile(host!), 0, null, null),
-  );
+  res.status(201).json({
+    ...formatActivity(activity, formatUserProfile(host!), 0, null, null),
+    isHost: true,
+  });
 });
 
 // POST /activities/:id/join
@@ -389,21 +470,33 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
     return;
   }
 
-  // Atomic insert: the DB unique constraint prevents duplicates even under
-  // concurrent requests — onConflictDoNothing makes the duplicate a no-op.
-  const [participant] = await db
-    .insert(activityParticipantsTable)
-    .values({
-      activityId,
-      userId: currentUserId,
-      status: "pending",
-    })
-    .onConflictDoNothing()
-    .returning();
-
-  if (!participant) {
-    // Already joined — return the existing row's status
-    const [existing] = await db
+  const result = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(activitiesTable)
+      .where(eq(activitiesTable.id, activityId))
+      .for("update");
+    if (
+      !current ||
+      current.status !== "open" ||
+      current.scheduledAt <= new Date()
+    )
+      return;
+    const [joined] = await tx
+      .insert(activityParticipantsTable)
+      .values({ activityId, userId: currentUserId, status: "pending" })
+      .onConflictDoNothing()
+      .returning();
+    if (joined) {
+      await notify(tx, {
+        userId: current.hostUserId,
+        actorId: currentUserId,
+        type: "activity",
+        message: "New join request for " + current.title,
+      });
+      return { code: 201, status: joined.status };
+    }
+    const [existing] = await tx
       .select()
       .from(activityParticipantsTable)
       .where(
@@ -412,11 +505,13 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
           eq(activityParticipantsTable.userId, currentUserId),
         ),
       );
-    res.json({ status: existing?.status ?? "pending" });
+    return { code: 200, status: existing.status };
+  });
+  if (!result) {
+    res.status(409).json({ error: "Activity closed" });
     return;
   }
-
-  res.status(201).json({ status: participant.status });
+  res.status(result.code).json({ status: result.status });
 });
 
 // PATCH /activities/:id/participants/:participantId
@@ -441,33 +536,75 @@ router.patch(
     }
 
     const decision = parsed.data.status;
-    const result = await db.transaction(async tx => {
+    const result = await db.transaction(async (tx) => {
       // Serialize decisions for this activity before counting its remaining seats.
-      const [activity] = await tx.select().from(activitiesTable)
-        .where(eq(activitiesTable.id, activityId)).for("update");
+      const [activity] = await tx
+        .select()
+        .from(activitiesTable)
+        .where(eq(activitiesTable.id, activityId))
+        .for("update");
       if (!activity || activity.hostUserId !== currentUserId) {
-        return { code: 403, body: { error: "Only the host can manage requests" } };
+        return {
+          code: 403,
+          body: { error: "Only the host can manage requests" },
+        };
       }
-      const [member] = await tx.select().from(activityParticipantsTable).where(and(
-        eq(activityParticipantsTable.id, participantId), eq(activityParticipantsTable.activityId, activityId),
-      ));
+      const [member] = await tx
+        .select()
+        .from(activityParticipantsTable)
+        .where(
+          and(
+            eq(activityParticipantsTable.id, participantId),
+            eq(activityParticipantsTable.activityId, activityId),
+          ),
+        );
       if (!member) return { code: 404, body: { error: "Request not found" } };
-      if (member.status === decision) return { code: 200, body: { status: decision } };
-      if (!["open", "full"].includes(activity.status) || activity.scheduledAt <= new Date()) {
+      if (member.status === decision)
+        return { code: 200, body: { status: decision } };
+      if (member.status !== "pending")
+        return { code: 409, body: { error: "Request already decided" } };
+      if (
+        !["open", "full"].includes(activity.status) ||
+        activity.scheduledAt <= new Date()
+      ) {
         return { code: 409, body: { error: "This session is closed" } };
       }
-      if (decision === "accepted" && await areUsersBlocked(currentUserId, member.userId, tx)) {
+      if (
+        decision === "accepted" &&
+        (await areUsersBlocked(currentUserId, member.userId, tx))
+      ) {
         return { code: 409, body: { error: "Request unavailable" } };
       }
-      const [seats] = await tx.select({ used: count() }).from(activityParticipantsTable).where(and(
-        eq(activityParticipantsTable.activityId, activityId), eq(activityParticipantsTable.status, "accepted"),
-      ));
+      const [seats] = await tx
+        .select({ used: count() })
+        .from(activityParticipantsTable)
+        .where(
+          and(
+            eq(activityParticipantsTable.activityId, activityId),
+            eq(activityParticipantsTable.status, "accepted"),
+          ),
+        );
       if (decision === "accepted" && seats.used >= activity.maxParticipants) {
         return { code: 409, body: { error: "This session is full" } };
       }
-      await tx.update(activityParticipantsTable).set({ status: decision }).where(eq(activityParticipantsTable.id, member.id));
-      const used = seats.used + Number(decision === "accepted") - Number(member.status === "accepted");
-      await tx.update(activitiesTable).set({ status: used >= activity.maxParticipants ? "full" : "open" })
+      await tx
+        .update(activityParticipantsTable)
+        .set({ status: decision })
+        .where(eq(activityParticipantsTable.id, member.id));
+      await notify(tx, {
+        actorId: currentUserId,
+        userId: member.userId,
+        type: "activity",
+        message:
+          activity.title +
+          (decision === "accepted"
+            ? " · Your place is confirmed"
+            : " · Your request was declined"),
+      });
+      const used = seats.used + Number(decision === "accepted");
+      await tx
+        .update(activitiesTable)
+        .set({ status: used >= activity.maxParticipants ? "full" : "open" })
         .where(eq(activitiesTable.id, activityId));
       return { code: 200, body: { status: decision } };
     });
@@ -475,32 +612,79 @@ router.patch(
   },
 );
 
-// DELETE /activities/:id  (host cancel)
-router.delete("/activities/:id", async (req, res): Promise<void> => {
-  const currentUserId = req.auth.userId;
-  const activityId = parseInt(req.params.id);
-
-  if (isNaN(activityId)) {
-    res.status(400).json({ error: "Invalid id" });
+// All roster mutations lock the activity before changing its seats.
+router.delete(["/activities/:id", "/activities/:id/join"], async (req, res) => {
+  const id = Number(req.params.id);
+  const userId = req.auth.userId;
+  if (!Number.isSafeInteger(id)) {
+    res.status(400).json({ error: "Invalid activity" });
     return;
   }
-
-  const [activity] = await db
-    .select()
-    .from(activitiesTable)
-    .where(eq(activitiesTable.id, activityId));
-
-  if (!activity || activity.hostUserId !== currentUserId) {
-    res.status(403).json({ error: "Forbidden" });
+  const leave = req.path.endsWith("/join");
+  const success = await db.transaction(async (tx) => {
+    const [session] = await tx
+      .select()
+      .from(activitiesTable)
+      .where(eq(activitiesTable.id, id))
+      .for("update");
+    if (
+      !session ||
+      !["open", "full"].includes(session.status) ||
+      session.scheduledAt <= new Date()
+    )
+      return false;
+    if (leave) {
+      const [member] = await tx
+        .delete(activityParticipantsTable)
+        .where(
+          and(
+            eq(activityParticipantsTable.activityId, id),
+            eq(activityParticipantsTable.userId, userId),
+            inArray(activityParticipantsTable.status, ["pending", "accepted"]),
+          ),
+        )
+        .returning();
+      if (!member) return false;
+      if (member.status === "accepted")
+        await tx
+          .update(activitiesTable)
+          .set({ status: "open" })
+          .where(eq(activitiesTable.id, id));
+      await notify(tx, {
+        userId: session.hostUserId,
+        actorId: userId,
+        type: "activity",
+        message: "A participant withdrew from " + session.title,
+      });
+    } else {
+      if (session.hostUserId !== userId) return false;
+      await tx
+        .update(activitiesTable)
+        .set({ status: "cancelled" })
+        .where(eq(activitiesTable.id, id));
+      const members = await tx
+        .select()
+        .from(activityParticipantsTable)
+        .where(
+          and(
+            eq(activityParticipantsTable.activityId, id),
+            inArray(activityParticipantsTable.status, ["accepted", "pending"]),
+          ),
+        );
+      for (const member of members)
+        await notify(tx, {
+          userId: member.userId,
+          actorId: userId,
+          type: "activity",
+          message: session.title + " was cancelled by the host",
+        });
+    }
+    return true;
+  });
+  if (!success) {
+    res.status(409).json({ error: "Activity unavailable" });
     return;
   }
-
-  await db
-    .update(activitiesTable)
-    .set({ status: "cancelled" })
-    .where(eq(activitiesTable.id, activityId));
-
   res.json({ ok: true });
 });
-
 export default router;

@@ -1,6 +1,18 @@
+import { useQuery, useMutation } from "@tanstack/react-query";
+import {
+  getPreferences,
+  updatePreferences,
+  type Preferences,
+} from "@workspace/api-client-react";
 import { useState } from "react";
 import { useTheme } from "@/components/theme-provider";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -16,8 +28,21 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Moon, Sun, Monitor, LogOut, Trash2, UserX, ShieldOff } from "lucide-react";
-import { useGetMyProfile, useDeleteMyAccount, useListBlockedUsers, useUnblockUser } from "@workspace/api-client-react";
+import {
+  Moon,
+  Sun,
+  Monitor,
+  LogOut,
+  Trash2,
+  UserX,
+  ShieldOff,
+} from "lucide-react";
+import {
+  useGetMyProfile,
+  useDeleteMyAccount,
+  useListBlockedUsers,
+  useUnblockUser,
+} from "@workspace/api-client-react";
 import { useAuth } from "@/components/auth-provider";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
@@ -29,6 +54,18 @@ export default function Settings() {
   const { logout, session } = useAuth();
   const { toast } = useToast();
 
+  const prefs = useQuery<Preferences>({
+    queryKey: ["preferences", session?.user.id],
+    queryFn: () => getPreferences(),
+  });
+  const save = useMutation({
+    mutationFn: (muted: Preferences["muted"]) => updatePreferences({ muted }),
+    onSuccess: async () => {
+      await prefs.refetch();
+    },
+    onError: () =>
+      toast({ title: "Could not save preferences", variant: "destructive" }),
+  });
   // Delete account state
   const [deletePassword, setDeletePassword] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -48,11 +85,17 @@ export default function Settings() {
 
   const handleDeleteAccount = async () => {
     if (!deletePassword.trim()) {
-      toast({ title: "Please enter your password to confirm.", variant: "destructive" });
+      toast({
+        title: "Please enter your password to confirm.",
+        variant: "destructive",
+      });
       return;
     }
     if (!session?.user?.email) {
-      toast({ title: "Could not find your account email.", variant: "destructive" });
+      toast({
+        title: "Could not find your account email.",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -79,7 +122,8 @@ export default function Settings() {
       onSuccess: async () => {
         toast({
           title: "Account deleted",
-          description: "Your account has been scheduled for permanent deletion in 30 days. You have been signed out.",
+          description:
+            "Your account has been scheduled for permanent deletion in 30 days. You have been signed out.",
         });
         setDeleteDialogOpen(false);
         // Step 3: Sign out immediately
@@ -97,21 +141,29 @@ export default function Settings() {
   };
 
   const handleUnblock = (userId: number, userName: string) => {
-    unblockUser.mutate({ id: userId }, {
-      onSuccess: () => {
-        toast({ title: `${userName} has been unblocked.` });
-        refetchBlocked();
+    unblockUser.mutate(
+      { id: userId },
+      {
+        onSuccess: () => {
+          toast({ title: `${userName} has been unblocked.` });
+          refetchBlocked();
+        },
+        onError: () => {
+          toast({
+            title: "Failed to unblock user. Please try again.",
+            variant: "destructive",
+          });
+        },
       },
-      onError: () => {
-        toast({ title: "Failed to unblock user. Please try again.", variant: "destructive" });
-      },
-    });
+    );
   };
 
   return (
     <div className="space-y-6 max-w-2xl mx-auto">
       <div>
-        <h1 className="text-3xl font-display font-bold tracking-tight">Settings</h1>
+        <h1 className="text-3xl font-display font-bold tracking-tight">
+          Settings
+        </h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Manage your account preferences and app experience.
         </p>
@@ -121,13 +173,15 @@ export default function Settings() {
         <Card className="border-none shadow-sm">
           <CardHeader>
             <CardTitle className="font-display">Appearance</CardTitle>
-            <CardDescription>Customize how Circl looks on your device.</CardDescription>
+            <CardDescription>
+              Customize how Circl looks on your device.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-3 gap-4">
               <Button
                 variant="outline"
-                className={`h-24 flex-col gap-2 ${theme === 'light' ? 'border-primary bg-primary/5 text-primary' : ''}`}
+                className={`h-24 flex-col gap-2 ${theme === "light" ? "border-primary bg-primary/5 text-primary" : ""}`}
                 onClick={() => setTheme("light")}
               >
                 <Sun className="h-6 w-6" />
@@ -135,7 +189,7 @@ export default function Settings() {
               </Button>
               <Button
                 variant="outline"
-                className={`h-24 flex-col gap-2 ${theme === 'dark' ? 'border-primary bg-primary/5 text-primary' : ''}`}
+                className={`h-24 flex-col gap-2 ${theme === "dark" ? "border-primary bg-primary/5 text-primary" : ""}`}
                 onClick={() => setTheme("dark")}
               >
                 <Moon className="h-6 w-6" />
@@ -143,7 +197,7 @@ export default function Settings() {
               </Button>
               <Button
                 variant="outline"
-                className={`h-24 flex-col gap-2 ${theme === 'system' ? 'border-primary bg-primary/5 text-primary' : ''}`}
+                className={`h-24 flex-col gap-2 ${theme === "system" ? "border-primary bg-primary/5 text-primary" : ""}`}
                 onClick={() => setTheme("system")}
               >
                 <Monitor className="h-6 w-6" />
@@ -159,27 +213,40 @@ export default function Settings() {
             <CardDescription>Control when you get pinged.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>New Matches</Label>
-                <p className="text-sm text-muted-foreground">When someone accepts your request</p>
-              </div>
-              <Switch defaultChecked />
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Messages</Label>
-                <p className="text-sm text-muted-foreground">When you receive a new chat message</p>
-              </div>
-              <Switch defaultChecked />
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label>Connection Requests</Label>
-                <p className="text-sm text-muted-foreground">When someone wants to connect</p>
-              </div>
-              <Switch defaultChecked />
-            </div>
+            {prefs.isError && (
+              <Button onClick={() => prefs.refetch()}>
+                Retry loading settings
+              </Button>
+            )}
+            {Object.entries({
+              activity: "Activity requests and updates",
+              connection_accepted: "Accepted connections",
+              message: "Direct messages",
+              connection_request: "Connection requests",
+            }).map(([key, label]) => {
+              const type = key as Preferences["muted"][number];
+              const muted: Preferences["muted"] = prefs.data?.muted ?? [];
+              return (
+                <div
+                  key={type}
+                  className="flex items-center justify-between gap-4"
+                >
+                  <Label htmlFor={type}>{label}</Label>
+                  <Switch
+                    id={type}
+                    disabled={!prefs.data || save.isPending}
+                    checked={!muted.includes(type)}
+                    onCheckedChange={(enabled) =>
+                      save.mutate(
+                        enabled
+                          ? muted.filter((v) => v !== type)
+                          : [...muted, type],
+                      )
+                    }
+                  />
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
 
@@ -190,27 +257,46 @@ export default function Settings() {
               <UserX className="h-5 w-5" />
               Blocked Users
             </CardTitle>
-            <CardDescription>People you've blocked can't see you or contact you.</CardDescription>
+            <CardDescription>
+              People you've blocked can't see you or contact you.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             {!blockedUsers || blockedUsers.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-2">You haven't blocked anyone.</p>
+              <p className="text-sm text-muted-foreground py-2">
+                You haven't blocked anyone.
+              </p>
             ) : (
               <div className="space-y-3">
                 {blockedUsers.map((entry) => (
-                  <div key={entry.id} className="flex items-center justify-between gap-3">
+                  <div
+                    key={entry.id}
+                    className="flex items-center justify-between gap-3"
+                  >
                     <div className="flex items-center gap-3 min-w-0">
-                      <UserAvatar user={entry.blockedUser} className="h-9 w-9 shrink-0" />
+                      <UserAvatar
+                        user={entry.blockedUser}
+                        className="h-9 w-9 shrink-0"
+                      />
                       <div className="min-w-0">
-                        <p className="font-medium text-sm truncate">{entry.blockedUser.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">{entry.blockedUser.university}</p>
+                        <p className="font-medium text-sm truncate">
+                          {entry.blockedUser.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {entry.blockedUser.university}
+                        </p>
                       </div>
                     </div>
                     <Button
                       variant="outline"
                       size="sm"
                       className="shrink-0"
-                      onClick={() => handleUnblock(entry.blockedUser.id, entry.blockedUser.name)}
+                      onClick={() =>
+                        handleUnblock(
+                          entry.blockedUser.id,
+                          entry.blockedUser.name,
+                        )
+                      }
                       disabled={unblockUser.isPending}
                     >
                       <ShieldOff className="h-3.5 w-3.5 mr-1.5" />
@@ -226,7 +312,9 @@ export default function Settings() {
         {/* Account */}
         <Card className="border-none shadow-sm border-destructive/20">
           <CardHeader>
-            <CardTitle className="font-display text-destructive">Account</CardTitle>
+            <CardTitle className="font-display text-destructive">
+              Account
+            </CardTitle>
             <CardDescription>Manage your session and data.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -239,22 +327,34 @@ export default function Settings() {
                 </div>
                 <div>
                   <p className="font-medium text-sm">{profile.name}</p>
-                  <p className="text-muted-foreground text-xs">Account in good standing</p>
+                  <p className="text-muted-foreground text-xs">
+                    Account in good standing
+                  </p>
                 </div>
               </div>
             )}
 
             <div className="flex flex-col sm:flex-row gap-3">
-              <Button variant="destructive" className="w-full sm:w-auto" onClick={handleLogout}>
+              <Button
+                variant="destructive"
+                className="w-full sm:w-auto"
+                onClick={handleLogout}
+              >
                 <LogOut className="h-4 w-4 mr-2" /> Log out
               </Button>
 
-              <AlertDialog open={deleteDialogOpen} onOpenChange={(open) => {
-                setDeleteDialogOpen(open);
-                if (!open) setDeletePassword("");
-              }}>
+              <AlertDialog
+                open={deleteDialogOpen}
+                onOpenChange={(open) => {
+                  setDeleteDialogOpen(open);
+                  if (!open) setDeletePassword("");
+                }}
+              >
                 <AlertDialogTrigger asChild>
-                  <Button variant="outline" className="w-full sm:w-auto border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive">
+                  <Button
+                    variant="outline"
+                    className="w-full sm:w-auto border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  >
                     <Trash2 className="h-4 w-4 mr-2" /> Delete account
                   </Button>
                 </AlertDialogTrigger>
@@ -264,25 +364,29 @@ export default function Settings() {
                     <AlertDialogDescription asChild>
                       <div className="space-y-3">
                         <p>
-                          Your account will be <strong>soft-deleted immediately</strong> and permanently removed after 30 days.
-                          During that window you can contact support to reverse it.
+                          Your account will be{" "}
+                          <strong>soft-deleted immediately</strong> and
+                          scheduled for permanent removal after 30 days. During
+                          that window you can contact support to reverse it.
                         </p>
-                        <p>
-                          Enter your password to confirm.
-                        </p>
+                        <p>Enter your password to confirm.</p>
                         <Input
                           type="password"
                           placeholder="Your password"
                           value={deletePassword}
                           onChange={(e) => setDeletePassword(e.target.value)}
-                          onKeyDown={(e) => { if (e.key === "Enter") handleDeleteAccount(); }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleDeleteAccount();
+                          }}
                           autoFocus
                         />
                       </div>
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel disabled={isDeleting}>
+                      Cancel
+                    </AlertDialogCancel>
                     <AlertDialogAction
                       onClick={(e) => {
                         e.preventDefault();

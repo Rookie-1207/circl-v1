@@ -103,7 +103,13 @@ export const DeleteMyAccountResponse = zod.object({
 /**
  * @summary Discover users with optional filters
  */
+export const discoverUsersQueryOffsetDefault = 0;
+export const discoverUsersQueryOffsetMin = 0;
+
+
+
 export const DiscoverUsersQueryParams = zod.object({
+  "offset": zod.coerce.number().min(discoverUsersQueryOffsetMin).default(discoverUsersQueryOffsetDefault),
   "category": zod.coerce.string().optional(),
   "search": zod.coerce.string().optional(),
   "university": zod.coerce.string().optional()
@@ -416,6 +422,13 @@ export const GetMessagesParams = zod.object({
   "id": zod.coerce.number()
 })
 
+
+
+
+export const GetMessagesQueryParams = zod.object({
+  "before": zod.coerce.number().min(1).optional().describe('Exclusive message ID for older pages')
+})
+
 export const GetMessagesResponseItem = zod.object({
   "id": zod.number(),
   "conversationId": zod.number(),
@@ -458,7 +471,7 @@ export const listNotificationsResponseActorProfileCompletionMax = 100;
 
 export const ListNotificationsResponseItem = zod.object({
   "id": zod.number(),
-  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match']),
+  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match', 'activity']),
   "message": zod.string(),
   "isRead": zod.boolean(),
   "actorId": zod.number().nullish(),
@@ -509,7 +522,7 @@ export const markNotificationReadResponseActorProfileCompletionMax = 100;
 
 export const MarkNotificationReadResponse = zod.object({
   "id": zod.number(),
-  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match']),
+  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match', 'activity']),
   "message": zod.string(),
   "isRead": zod.boolean(),
   "actorId": zod.number().nullish(),
@@ -630,7 +643,7 @@ export const GetDashboardStatsResponse = zod.object({
   "totalMatches": zod.number(),
   "pendingRequests": zod.number(),
   "newMessages": zod.number(),
-  "profileViews": zod.number(),
+  "upcomingPlans": zod.number(),
   "recentMatches": zod.array(zod.object({
   "id": zod.number(),
   "name": zod.string(),
@@ -655,6 +668,245 @@ export const GetDashboardStatsResponse = zod.object({
   "category": zod.string(),
   "count": zod.number()
 }))
+})
+
+
+export const ReadinessResponse = zod.object({
+  "status": zod.string().optional()
+})
+
+
+export const GetPreferencesResponse = zod.object({
+  "muted": zod.array(zod.enum(['activity', 'connection_request', 'connection_accepted', 'message']))
+})
+
+
+export const UpdatePreferencesBody = zod.object({
+  "muted": zod.array(zod.enum(['activity', 'connection_request', 'connection_accepted', 'message']))
+})
+
+export const UpdatePreferencesResponse = zod.object({
+  "muted": zod.array(zod.enum(['activity', 'connection_request', 'connection_accepted', 'message']))
+})
+
+
+export const ListActivitiesQueryParams = zod.object({
+  "mine": zod.coerce.string().optional(),
+  "category": zod.coerce.string().optional(),
+  "date": zod.coerce.string().optional(),
+  "dayStart": zod.coerce.string().optional(),
+  "hasSpots": zod.coerce.boolean().optional(),
+  "isIndoor": zod.coerce.boolean().optional(),
+  "lat": zod.coerce.number().optional(),
+  "lng": zod.coerce.number().optional()
+})
+
+export const listActivitiesResponseOneTitleMin = 2;
+export const listActivitiesResponseOneTitleMax = 120;
+
+export const listActivitiesResponseOneLocationMax = 200;
+
+export const listActivitiesResponseOneMaxParticipantsMin = 2;
+export const listActivitiesResponseOneMaxParticipantsMax = 50;
+
+
+
+export const ListActivitiesResponseItem = zod.object({
+  "category": zod.string(),
+  "title": zod.string().min(listActivitiesResponseOneTitleMin).max(listActivitiesResponseOneTitleMax),
+  "location": zod.string().max(listActivitiesResponseOneLocationMax),
+  "scheduledAt": zod.coerce.date(),
+  "maxParticipants": zod.number().min(listActivitiesResponseOneMaxParticipantsMin).max(listActivitiesResponseOneMaxParticipantsMax),
+  "description": zod.string().nullish(),
+  "visibility": zod.enum(['public', 'connections_only']),
+  "isIndoor": zod.boolean().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "isHost": zod.boolean(),
+  "status": zod.enum(['open', 'full', 'cancelled', 'completed']),
+  "participantCount": zod.number(),
+  "distanceKm": zod.number().nullish(),
+  "userParticipantStatus": zod.union([zod.literal('accepted'),zod.literal('rejected'),zod.literal('pending'),zod.literal(null)]).nullable(),
+  "createdAt": zod.coerce.date(),
+  "host": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "avatarUrl": zod.string().nullish()
+})
+}))
+export const ListActivitiesResponse = zod.array(ListActivitiesResponseItem)
+
+
+export const createActivityBodyTitleMin = 2;
+export const createActivityBodyTitleMax = 120;
+
+export const createActivityBodyLocationMax = 200;
+
+export const createActivityBodyMaxParticipantsMin = 2;
+export const createActivityBodyMaxParticipantsMax = 50;
+
+
+
+export const CreateActivityBody = zod.object({
+  "category": zod.string(),
+  "title": zod.string().min(createActivityBodyTitleMin).max(createActivityBodyTitleMax),
+  "location": zod.string().max(createActivityBodyLocationMax),
+  "scheduledAt": zod.coerce.date(),
+  "maxParticipants": zod.number().min(createActivityBodyMaxParticipantsMin).max(createActivityBodyMaxParticipantsMax).optional(),
+  "description": zod.string().nullish(),
+  "visibility": zod.enum(['public', 'connections_only']).optional(),
+  "isIndoor": zod.boolean().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish()
+})
+
+export const createActivityResponseOneTitleMin = 2;
+export const createActivityResponseOneTitleMax = 120;
+
+export const createActivityResponseOneLocationMax = 200;
+
+export const createActivityResponseOneMaxParticipantsMin = 2;
+export const createActivityResponseOneMaxParticipantsMax = 50;
+
+
+
+export const CreateActivityResponse = zod.object({
+  "category": zod.string(),
+  "title": zod.string().min(createActivityResponseOneTitleMin).max(createActivityResponseOneTitleMax),
+  "location": zod.string().max(createActivityResponseOneLocationMax),
+  "scheduledAt": zod.coerce.date(),
+  "maxParticipants": zod.number().min(createActivityResponseOneMaxParticipantsMin).max(createActivityResponseOneMaxParticipantsMax),
+  "description": zod.string().nullish(),
+  "visibility": zod.enum(['public', 'connections_only']),
+  "isIndoor": zod.boolean().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "isHost": zod.boolean(),
+  "status": zod.enum(['open', 'full', 'cancelled', 'completed']),
+  "participantCount": zod.number(),
+  "distanceKm": zod.number().nullish(),
+  "userParticipantStatus": zod.union([zod.literal('accepted'),zod.literal('rejected'),zod.literal('pending'),zod.literal(null)]).nullable(),
+  "createdAt": zod.coerce.date(),
+  "host": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "avatarUrl": zod.string().nullish()
+})
+}))
+
+
+
+
+
+export const ActivityDetailsParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const activityDetailsResponseOneOneTitleMin = 2;
+export const activityDetailsResponseOneOneTitleMax = 120;
+
+export const activityDetailsResponseOneOneLocationMax = 200;
+
+export const activityDetailsResponseOneOneMaxParticipantsMin = 2;
+export const activityDetailsResponseOneOneMaxParticipantsMax = 50;
+
+
+
+export const ActivityDetailsResponse = zod.object({
+  "category": zod.string(),
+  "title": zod.string().min(activityDetailsResponseOneOneTitleMin).max(activityDetailsResponseOneOneTitleMax),
+  "location": zod.string().max(activityDetailsResponseOneOneLocationMax),
+  "scheduledAt": zod.coerce.date(),
+  "maxParticipants": zod.number().min(activityDetailsResponseOneOneMaxParticipantsMin).max(activityDetailsResponseOneOneMaxParticipantsMax),
+  "description": zod.string().nullish(),
+  "visibility": zod.enum(['public', 'connections_only']),
+  "isIndoor": zod.boolean().nullish(),
+  "latitude": zod.number().nullish(),
+  "longitude": zod.number().nullish()
+}).and(zod.object({
+  "id": zod.number(),
+  "isHost": zod.boolean(),
+  "status": zod.enum(['open', 'full', 'cancelled', 'completed']),
+  "participantCount": zod.number(),
+  "distanceKm": zod.number().nullish(),
+  "userParticipantStatus": zod.union([zod.literal('accepted'),zod.literal('rejected'),zod.literal('pending'),zod.literal(null)]).nullable(),
+  "createdAt": zod.coerce.date(),
+  "host": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "avatarUrl": zod.string().nullish()
+})
+})).and(zod.object({
+  "roster": zod.array(zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "name": zod.string(),
+  "status": zod.string()
+})),
+  "requests": zod.array(zod.object({
+  "id": zod.number(),
+  "userId": zod.number(),
+  "name": zod.string(),
+  "status": zod.string()
+}))
+}))
+
+
+
+
+
+export const CancelActivityParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const CancelActivityResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+
+
+
+export const RequestPlaceParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const RequestPlaceResponse = zod.object({
+  "status": zod.enum(['pending', 'accepted', 'rejected'])
+})
+
+
+
+
+
+export const WithdrawPlaceParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const WithdrawPlaceResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+
+
+
+
+export const ReviewParticipantParams = zod.object({
+  "id": zod.coerce.number().min(1),
+  "participantId": zod.coerce.number().min(1)
+})
+
+export const ReviewParticipantBody = zod.object({
+  "status": zod.enum(['accepted', 'rejected'])
+})
+
+export const ReviewParticipantResponse = zod.object({
+  "status": zod.enum(['pending', 'accepted', 'rejected'])
 })
 
 

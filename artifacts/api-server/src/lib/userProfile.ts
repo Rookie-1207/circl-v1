@@ -15,8 +15,8 @@ export function getProfileCompletion(user: UserRow): number {
     hasText(user.year),
     hasText(user.section),
     hasText(user.studentType),
-    hasText(user.githubUrl),
-    hasText(user.linkedinUrl),
+    user.lookingFor.length > 0,
+    user.availability.length > 0,
     hasText(user.avatarUrl),
     user.interests.length > 0,
   ];
@@ -26,8 +26,15 @@ export function getProfileCompletion(user: UserRow): number {
 }
 
 export function formatUserProfile(user: UserRow) {
+  const {
+    mutedNotifications,
+    supabaseUserId,
+    deletedAt,
+    scheduledDeletionAt,
+    ...profile
+  } = user;
   return {
-    ...user,
+    ...profile,
     bio: user.bio ?? null,
     department: user.department ?? null,
     year: user.year ?? null,

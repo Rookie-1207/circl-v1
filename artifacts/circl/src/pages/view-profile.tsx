@@ -5,6 +5,8 @@ import {
   getGetUserProfileQueryKey,
   getDiscoverUsersQueryKey,
   useCreateConnection,
+  useListConnections,
+  useListConversations,
   useBlockUser,
   useCreateReport,
 } from "@workspace/api-client-react";
@@ -78,10 +80,21 @@ export default function ViewProfile() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
 
-  const { data: user, isLoading, isError, refetch } = useGetUserProfile(userId, {
-    query: { enabled: !!userId, queryKey: getGetUserProfileQueryKey(userId) }
+  const {
+    data: user,
+    isLoading,
+    isError,
+    refetch,
+  } = useGetUserProfile(userId, {
+    query: { enabled: !!userId, queryKey: getGetUserProfileQueryKey(userId) },
   });
 
+  const connections = useListConnections();
+  const { data: threads } = useListConversations();
+  const thread = threads?.find((item) => item.otherUser.id === userId);
+  const relation = connections.data?.find(
+    (item) => item.fromUserId === userId || item.toUserId === userId,
+  );
   const createConnection = useCreateConnection();
   const blockUser = useBlockUser();
   const createReport = useCreateReport();
@@ -107,43 +120,55 @@ export default function ViewProfile() {
       {
         onSuccess: () => {
           setConnectionSent(true);
+          void connections.refetch();
           toast({ title: "Connection request sent!" });
           // Invalidate discover so this person disappears from discovery
-          queryClient.invalidateQueries({ queryKey: getDiscoverUsersQueryKey() });
+          queryClient.invalidateQueries({
+            queryKey: getDiscoverUsersQueryKey(),
+          });
         },
         onError: (err: unknown) => {
           const msg =
-            err instanceof Error ? err.message : "Something went wrong. Please try again.";
-          // 409 means already requested — treat as success
-          if (msg.includes("409") || msg.toLowerCase().includes("already")) {
-            setConnectionSent(true);
-          } else {
-            setConnectionError(msg);
-            toast({ title: msg, variant: "destructive" });
-          }
+            err instanceof Error
+              ? err.message
+              : "Something went wrong. Please try again.";
+          void connections.refetch();
+          setConnectionError(msg);
+          toast({ title: "Request unavailable", variant: "destructive" });
         },
-      }
+      },
     );
   };
 
   const handleBlock = () => {
-    blockUser.mutate({ id: userId }, {
-      onSuccess: () => {
-        toast({ title: `${user?.name ?? "User"} has been blocked.` });
-        setBlockDialogOpen(false);
-        // Invalidate discover so blocked user disappears
-        queryClient.invalidateQueries({ queryKey: getDiscoverUsersQueryKey() });
-        setLocation("/discover");
+    blockUser.mutate(
+      { id: userId },
+      {
+        onSuccess: () => {
+          toast({ title: `${user?.name ?? "User"} has been blocked.` });
+          setBlockDialogOpen(false);
+          // Invalidate discover so blocked user disappears
+          queryClient.invalidateQueries({
+            queryKey: getDiscoverUsersQueryKey(),
+          });
+          setLocation("/discover");
+        },
+        onError: () => {
+          toast({
+            title: "Failed to block user. Please try again.",
+            variant: "destructive",
+          });
+        },
       },
-      onError: () => {
-        toast({ title: "Failed to block user. Please try again.", variant: "destructive" });
-      },
-    });
+    );
   };
 
   const handleReport = () => {
     if (!reportReason) {
-      toast({ title: "Please select a reason for your report.", variant: "destructive" });
+      toast({
+        title: "Please select a reason for your report.",
+        variant: "destructive",
+      });
       return;
     }
     createReport.mutate(
@@ -159,16 +184,20 @@ export default function ViewProfile() {
         onSuccess: () => {
           toast({
             title: "Report submitted",
-            description: "Thanks for keeping Circl safe. We'll review it shortly.",
+            description:
+              "Thanks for keeping Circl safe. We'll review it shortly.",
           });
           setReportDialogOpen(false);
           setReportReason("");
           setReportDescription("");
         },
         onError: () => {
-          toast({ title: "Failed to submit report. Please try again.", variant: "destructive" });
+          toast({
+            title: "Failed to submit report. Please try again.",
+            variant: "destructive",
+          });
         },
-      }
+      },
     );
   };
 
@@ -194,7 +223,11 @@ export default function ViewProfile() {
         <AlertCircle className="h-10 w-10 mx-auto mb-4 text-muted-foreground" />
         <h2 className="text-2xl font-bold">Couldn't load this profile</h2>
         <p className="text-muted-foreground mt-2">Try again in a moment.</p>
-        <Button variant="outline" className="mt-6 rounded-full" onClick={() => refetch()}>
+        <Button
+          variant="outline"
+          className="mt-6 rounded-full"
+          onClick={() => refetch()}
+        >
           Retry
         </Button>
       </div>
@@ -206,7 +239,9 @@ export default function ViewProfile() {
       <div className="text-center py-20">
         <h2 className="text-2xl font-bold">Profile not found</h2>
         <Link href="/discover">
-          <Button variant="link" className="mt-4">Back to Discover</Button>
+          <Button variant="link" className="mt-4">
+            Back to Discover
+          </Button>
         </Link>
       </div>
     );
@@ -216,7 +251,11 @@ export default function ViewProfile() {
     <div className="max-w-2xl mx-auto pb-10">
       <div className="mb-6">
         <Link href="/discover">
-          <Button variant="ghost" size="sm" className="-ml-4 text-muted-foreground hover:text-foreground">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-4 text-muted-foreground hover:text-foreground"
+          >
             <ArrowLeft className="mr-2 h-4 w-4" /> Back
           </Button>
         </Link>
@@ -227,7 +266,11 @@ export default function ViewProfile() {
 
         <div className="px-8 pb-8">
           <div className="flex flex-col sm:flex-row gap-6 sm:items-end -mt-16 mb-6">
-            <UserAvatar user={user} className="h-32 w-32 border-4 border-card shadow-lg bg-background text-4xl" showOnlineStatus />
+            <UserAvatar
+              user={user}
+              className="h-32 w-32 border-4 border-card shadow-lg bg-background text-4xl"
+              showOnlineStatus
+            />
             <div className="flex-1 pb-2">
               <h1 className="text-3xl font-display font-bold">{user.name}</h1>
               <div className="flex items-center gap-1.5 text-muted-foreground font-medium mt-1">
@@ -236,7 +279,23 @@ export default function ViewProfile() {
               </div>
             </div>
             <div className="pb-2 flex items-center gap-2 w-full sm:w-auto">
-              {connectionSent ? (
+              {thread ? (
+                <Link
+                  className="rounded-full bg-primary text-primary-foreground px-6 py-3 text-sm font-semibold"
+                  href={"/conversations/" + thread.id}
+                >
+                  Message
+                </Link>
+              ) : relation?.status === "pending" &&
+                relation.fromUserId === userId ? (
+                <Link className="text-primary font-medium" href="/matches">
+                  Review request
+                </Link>
+              ) : relation && relation.status !== "pending" ? (
+                <Badge variant="secondary">
+                  {relation.status === "accepted" ? "Connected" : "Unavailable"}
+                </Badge>
+              ) : connectionSent || relation?.status === "pending" ? (
                 <Button
                   className="flex-1 sm:flex-none rounded-full px-8 shadow-md"
                   size="lg"
@@ -250,7 +309,7 @@ export default function ViewProfile() {
                   className="flex-1 sm:flex-none rounded-full px-8 shadow-md hover-elevate"
                   size="lg"
                   onClick={handleConnect}
-                  disabled={createConnection.isPending}
+                  disabled={createConnection.isPending || connections.isLoading}
                 >
                   {createConnection.isPending ? (
                     <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -264,7 +323,12 @@ export default function ViewProfile() {
               {/* More actions menu */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon" className="rounded-full shrink-0" aria-label="More actions">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="rounded-full shrink-0"
+                    aria-label="More actions"
+                  >
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
@@ -291,7 +355,9 @@ export default function ViewProfile() {
           <div className="space-y-8">
             {user.bio && (
               <div>
-                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">About</h3>
+                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3">
+                  About
+                </h3>
                 <p className="text-lg leading-relaxed">{user.bio}</p>
               </div>
             )}
@@ -303,8 +369,12 @@ export default function ViewProfile() {
                     <Target className="h-4 w-4" /> Interests
                   </h3>
                   <div className="flex flex-wrap gap-2">
-                    {user.interests.map(interest => (
-                      <Badge key={interest} variant="secondary" className="px-3 py-1 font-medium bg-secondary/80 text-secondary-foreground">
+                    {user.interests.map((interest) => (
+                      <Badge
+                        key={interest}
+                        variant="secondary"
+                        className="px-3 py-1 font-medium bg-secondary/80 text-secondary-foreground"
+                      >
                         {interest}
                       </Badge>
                     ))}
@@ -318,8 +388,12 @@ export default function ViewProfile() {
                     <Search className="h-4 w-4" /> Looking For
                   </h3>
                   <div className="flex flex-wrap gap-2">
-                    {user.lookingFor.map(item => (
-                      <Badge key={item} variant="outline" className="px-3 py-1 font-medium border-primary/30 bg-primary/5 text-primary">
+                    {user.lookingFor.map((item) => (
+                      <Badge
+                        key={item}
+                        variant="outline"
+                        className="px-3 py-1 font-medium border-primary/30 bg-primary/5 text-primary"
+                      >
                         {item}
                       </Badge>
                     ))}
@@ -333,8 +407,12 @@ export default function ViewProfile() {
                     <Clock className="h-4 w-4" /> Availability
                   </h3>
                   <div className="flex flex-wrap gap-2">
-                    {user.availability.map(item => (
-                      <Badge key={item} variant="outline" className="px-3 py-1 font-medium">
+                    {user.availability.map((item) => (
+                      <Badge
+                        key={item}
+                        variant="outline"
+                        className="px-3 py-1 font-medium"
+                      >
                         {item}
                       </Badge>
                     ))}
@@ -344,7 +422,9 @@ export default function ViewProfile() {
 
               {user.goals && (
                 <div className="sm:col-span-2 bg-secondary/30 p-4 rounded-xl border border-secondary">
-                  <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-2">Current Goals</h3>
+                  <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-2">
+                    Current Goals
+                  </h3>
                   <p className="font-medium text-foreground/90">{user.goals}</p>
                 </div>
               )}
@@ -359,7 +439,8 @@ export default function ViewProfile() {
           <AlertDialogHeader>
             <AlertDialogTitle>Block {user.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              They won't be able to find your profile, send connection requests, or message you. You can unblock them any time from Settings.
+              They won't be able to find your profile, send connection requests,
+              or message you. You can unblock them any time from Settings.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -386,20 +467,29 @@ export default function ViewProfile() {
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label htmlFor="report-reason">Reason <span className="text-destructive">*</span></Label>
+              <Label htmlFor="report-reason">
+                Reason <span className="text-destructive">*</span>
+              </Label>
               <Select value={reportReason} onValueChange={setReportReason}>
                 <SelectTrigger id="report-reason">
                   <SelectValue placeholder="Select a reason" />
                 </SelectTrigger>
                 <SelectContent>
                   {REPORT_REASONS.map((r) => (
-                    <SelectItem key={r} value={r}>{r}</SelectItem>
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="report-description">Additional details <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <Label htmlFor="report-description">
+                Additional details{" "}
+                <span className="text-muted-foreground font-normal">
+                  (optional)
+                </span>
+              </Label>
               <Textarea
                 id="report-description"
                 placeholder="Describe what happened…"
@@ -411,7 +501,12 @@ export default function ViewProfile() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setReportDialogOpen(false)}>Cancel</Button>
+            <Button
+              variant="outline"
+              onClick={() => setReportDialogOpen(false)}
+            >
+              Cancel
+            </Button>
             <Button
               onClick={handleReport}
               disabled={createReport.isPending || !reportReason}

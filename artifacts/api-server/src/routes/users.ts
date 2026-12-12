@@ -21,14 +21,15 @@ const optionalText = (max: number) =>
     .string()
     .trim()
     .max(max)
-    .optional()
-    .transform((value) => (value ? value : null));
+    .transform((value) => value || null)
+    .optional();
 
 const optionalUrl = z
   .string()
   .trim()
-  .url()
   .max(300)
+  .url()
+  .refine((value) => /^https?:\/\//i.test(value), "Use a web address")
   .optional()
   .or(z.literal("").transform(() => null));
 
@@ -97,7 +98,9 @@ router.delete("/users/me", async (req, res): Promise<void> => {
   const currentUserId = req.auth.userId;
 
   const now = new Date();
-  const scheduledDeletionAt = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const scheduledDeletionAt = new Date(
+    now.getTime() + 30 * 24 * 60 * 60 * 1000,
+  );
 
   const [updated] = await db
     .update(usersTable)
@@ -111,7 +114,8 @@ router.delete("/users/me", async (req, res): Promise<void> => {
   }
 
   res.json({
-    message: "Your account has been scheduled for deletion. You have 30 days to reverse this by contacting support.",
+    message:
+      "Your account has been scheduled for deletion. You have 30 days to reverse this by contacting support.",
   });
 });
 
@@ -128,7 +132,10 @@ router.get("/users", async (req, res): Promise<void> => {
 
   // Get connection ids to exclude already-connected users
   const existingConnections = await db
-    .select({ toUserId: connectionsTable.toUserId, fromUserId: connectionsTable.fromUserId })
+    .select({
+      toUserId: connectionsTable.toUserId,
+      fromUserId: connectionsTable.fromUserId,
+    })
     .from(connectionsTable)
     .where(
       or(
@@ -164,54 +171,50 @@ router.get("/users", async (req, res): Promise<void> => {
     ...(university ? [ilike(usersTable.university, `%${university}%`)] : []),
   ];
 
-  let users = await db
-    .select()
-    .from(usersTable)
-    .where(and(...conditions))
-    .limit(500); // prevent unbounded scans; pagination can be added in a future iteration
-
-  // Apply category filter (matches against lookingFor array — kept in memory as SQL array-contains
-  // varies by driver; the result set is already bounded by the limit above)
-  if (category) {
-    const lowerCategory = category.toLowerCase();
-    users = users.filter((u) =>
-      u.lookingFor.some((lf: string) => lf.toLowerCase().includes(lowerCategory)),
+  if (category)
+    conditions.push(
+      sql`exists (select 1 from unnest(${usersTable.lookingFor}) as intent where lower(intent)=lower(${category}))`,
     );
-  }
-
-  // Fetch current user once for compatibility scoring
-  const [currentUser] = await db
+  const [me] = await db
     .select()
     .from(usersTable)
     .where(eq(usersTable.id, currentUserId));
-
-  const results = users.map((u) => {
-    let score = 30; // base score
-    if (currentUser) {
-      const sharedInterests = u.interests.filter((i: string) =>
-        currentUser.interests.includes(i),
-      ).length;
-      const sharedLookingFor = u.lookingFor.filter((lf: string) =>
-        currentUser.lookingFor.includes(lf),
-      ).length;
-      const sharedAvailability = u.availability.filter((a: string) =>
-        currentUser.availability.includes(a),
-      ).length;
-      score = Math.min(
-        100,
-        30 + sharedInterests * 15 + sharedLookingFor * 20 + sharedAvailability * 10,
-      );
-    }
-
-    return DiscoverUsersResponseItem.parse({
-      user: formatUserProfile(u),
-      compatibilityScore: score,
-    });
-  });
-
-  // Sort by compatibility score descending
-  results.sort((a, b) => b.compatibilityScore - a.compatibilityScore);
-
+  const shared = (
+    column:
+      | typeof usersTable.interests
+      | typeof usersTable.lookingFor
+      | typeof usersTable.availability,
+    choices: string[],
+  ) =>
+    sql`(select count(distinct lower(tag)) from unnest(${column}) as tag where lower(tag) in (select jsonb_array_elements_text(${JSON.stringify(choices.map((v) => v.toLowerCase()))}::jsonb)))`;
+  const score =
+    sql<number>`least(100,30 + 15*${shared(usersTable.interests, me.interests)}
+    + 20*${shared(usersTable.lookingFor, me.lookingFor)} + 10*${shared(usersTable.availability, me.availability)})`.mapWith(
+      Number,
+    );
+  const offset = z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(1000000)
+    .safeParse(req.query.offset ?? 0);
+  if (!offset.success) {
+    res.status(400).json({ error: "Invalid offset" });
+    return;
+  }
+  const rows = await db
+    .select({ user: usersTable, score })
+    .from(usersTable)
+    .where(and(...conditions))
+    .orderBy(sql`${score} desc`, usersTable.id)
+    .limit(30)
+    .offset(offset.data);
+  const results = rows.map((row) =>
+    DiscoverUsersResponseItem.parse({
+      user: formatUserProfile(row.user),
+      compatibilityScore: row.score,
+    }),
+  );
   res.json(results);
 });
 
@@ -233,7 +236,12 @@ router.get("/users/:id", async (req, res): Promise<void> => {
   const [user] = await db
     .select()
     .from(usersTable)
-    .where(and(eq(usersTable.id, params.data.id), sql`${usersTable.deletedAt} IS NULL`));
+    .where(
+      and(
+        eq(usersTable.id, params.data.id),
+        sql`${usersTable.deletedAt} IS NULL`,
+      ),
+    );
 
   if (!user) {
     res.status(404).json({ error: "User not found" });

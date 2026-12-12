@@ -4,7 +4,12 @@ import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/components/auth-provider";
 import { useToast } from "@/hooks/use-toast";
 
-const authRoutes = new Set(["/login", "/signup", "/forgot-password", "/reset-password"]);
+const authRoutes = new Set([
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+]);
 
 const REDIRECT_KEY = "circl_redirect_after_login";
 
@@ -21,12 +26,14 @@ function AuthLoading() {
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [location, setLocation] = useLocation();
-  const { isAuthenticated, isLoading, sessionExpired, clearSessionExpired } = useAuth();
-  const isAuthRoute = authRoutes.has(location);
+  const { isAuthenticated, isLoading, sessionExpired, clearSessionExpired } =
+    useAuth();
+  const isAuthRoute =
+    authRoutes.has(location) && location !== "/reset-password";
   const { toast } = useToast();
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || location === "/reset-password") return;
 
     if (!isAuthenticated && !isAuthRoute) {
       // Preserve the intended destination so we can redirect back after login
@@ -56,10 +63,20 @@ export function AuthGate({ children }: { children: ReactNode }) {
         setLocation("/dashboard", { replace: true });
       }
     }
-  }, [isAuthenticated, isAuthRoute, isLoading, location, sessionExpired, clearSessionExpired, setLocation, toast]);
+  }, [
+    isAuthenticated,
+    isAuthRoute,
+    isLoading,
+    location,
+    sessionExpired,
+    clearSessionExpired,
+    setLocation,
+    toast,
+  ]);
 
   if (isLoading) return <AuthLoading />;
-  if (!isAuthenticated && !isAuthRoute) return null;
+  if (!isAuthenticated && !isAuthRoute && location !== "/reset-password")
+    return null;
   if (isAuthenticated && isAuthRoute) return null;
 
   return <>{children}</>;

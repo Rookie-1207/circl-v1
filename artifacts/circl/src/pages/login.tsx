@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Eye, EyeOff, LogIn, UserPlus, Lock, Shield, ShieldCheck, CheckCircle } from "lucide-react";
+import { Eye, EyeOff, LogIn, UserPlus, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,22 +22,36 @@ type AuthMode = "login" | "signup";
 /** Map technical Supabase error messages to user-friendly language. */
 function friendlyAuthError(message: string): string {
   const lower = message.toLowerCase();
-  if (lower.includes("invalid login credentials") || lower.includes("invalid email or password")) {
+  if (
+    lower.includes("invalid login credentials") ||
+    lower.includes("invalid email or password")
+  ) {
     return "Incorrect email or password. Please try again.";
   }
   if (lower.includes("email not confirmed")) {
     return "Please check your inbox and confirm your email before signing in.";
   }
-  if (lower.includes("user already registered") || lower.includes("already been registered")) {
+  if (
+    lower.includes("user already registered") ||
+    lower.includes("already been registered")
+  ) {
     return "An account with this email already exists. Try signing in instead.";
   }
   if (lower.includes("password should be at least")) {
     return "Your password must be at least 6 characters long.";
   }
-  if (lower.includes("jwt expired") || lower.includes("session expired") || lower.includes("refresh token")) {
+  if (
+    lower.includes("jwt expired") ||
+    lower.includes("session expired") ||
+    lower.includes("refresh token")
+  ) {
     return "Your session has expired. Please sign in again.";
   }
-  if (lower.includes("network") || lower.includes("fetch") || lower.includes("failed to fetch")) {
+  if (
+    lower.includes("network") ||
+    lower.includes("fetch") ||
+    lower.includes("failed to fetch")
+  ) {
     return "Couldn't connect right now. Please check your connection and try again.";
   }
   if (lower.includes("rate limit") || lower.includes("too many")) {
@@ -57,7 +71,8 @@ interface PasswordStrength {
 }
 
 function getPasswordStrength(password: string): PasswordStrength {
-  if (password.length === 0) return { score: 0, label: "", color: "", barColor: "" };
+  if (password.length === 0)
+    return { score: 0, label: "", color: "", barColor: "" };
   let score = 0;
   if (password.length >= 8) score++;
   if (password.length >= 12) score++;
@@ -66,9 +81,26 @@ function getPasswordStrength(password: string): PasswordStrength {
   if (/[^A-Za-z0-9]/.test(password)) score++;
   const capped = Math.min(score, 4) as 0 | 1 | 2 | 3 | 4;
   const labels = ["", "Weak", "Fair", "Good", "Strong"];
-  const colors = ["", "text-red-500", "text-amber-500", "text-blue-500", "text-green-500"];
-  const bars = ["", "bg-red-500", "bg-amber-500", "bg-blue-500", "bg-green-500"];
-  return { score: capped, label: labels[capped], color: colors[capped], barColor: bars[capped] };
+  const colors = [
+    "",
+    "text-red-500",
+    "text-amber-500",
+    "text-blue-500",
+    "text-green-500",
+  ];
+  const bars = [
+    "",
+    "bg-red-500",
+    "bg-amber-500",
+    "bg-blue-500",
+    "bg-green-500",
+  ];
+  return {
+    score: capped,
+    label: labels[capped],
+    color: colors[capped],
+    barColor: bars[capped],
+  };
 }
 
 export default function Login() {
@@ -117,41 +149,75 @@ export default function Login() {
     const error = await login(email, password);
     setIsSubmitting(false);
     if (error) {
-      toast({ title: friendlyAuthError(error.message), variant: "destructive" });
+      toast({
+        title: friendlyAuthError(error.message),
+        variant: "destructive",
+      });
     }
   };
 
-  const handleSignupSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSignupSubmit = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
     event.preventDefault();
     if (isSubmitting) return;
     if (!passwordsMatch) {
-      toast({ title: "Passwords do not match. Please try again.", variant: "destructive" });
+      toast({
+        title: "Passwords do not match. Please try again.",
+        variant: "destructive",
+      });
       return;
     }
     if (signupPassword.length < 6) {
-      toast({ title: "Your password must be at least 6 characters long.", variant: "destructive" });
+      toast({
+        title: "Your password must be at least 6 characters long.",
+        variant: "destructive",
+      });
       return;
     }
     setIsSubmitting(true);
-    const error = await signup(signupEmail, signupPassword, { name: signupName, university: signupUniversity });
+    const error = await signup(signupEmail, signupPassword, {
+      name: signupName,
+      university: signupUniversity,
+    });
     setIsSubmitting(false);
     if (error) {
-      toast({ title: friendlyAuthError(error.message), variant: "destructive" });
+      toast({
+        title: friendlyAuthError(error.message),
+        variant: "destructive",
+      });
       return;
     }
-    toast({ title: "Account created! Check your email if confirmation is required." });
+    toast({
+      title: "Account created! Check your email if confirmation is required.",
+    });
   };
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4 py-8">
-      <Card className="w-full max-w-md border-none shadow-sm">
+    <div className="flex min-h-[100dvh] items-center justify-center flex-col lg:flex-row gap-8 lg:gap-20 bg-[#241d48] px-5 py-10">
+      <section className="w-full max-w-md text-white">
+        <div className="mb-6 flex items-center gap-3 font-display text-2xl font-bold">
+          <img width="42" height="42" src="/favicon.svg" alt="" />
+          Circl
+        </div>
+        <h1 className="font-display text-4xl font-bold tracking-tight sm:text-6xl">
+          Find your people
+          <br /> <span className="text-[#90edda]">on campus.</span>
+        </h1>
+        <p className="mt-5 text-base leading-7 text-violet-100">
+          Start with a shared plan. Find a doubles partner, make a study group
+          or meet someone for coffee between classes.
+        </p>
+      </section>
+      <Card className="w-full max-w-md rounded-3xl border-none shadow-2xl">
         <CardHeader className="text-center pb-4">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground font-display text-2xl font-bold shadow-md select-none">
-            C
-          </div>
-          <CardTitle className="font-display text-2xl">Circl</CardTitle>
+          <CardTitle className="font-display text-2xl">
+            {mode === "login" ? "Welcome back" : "Join Circl"}
+          </CardTitle>
           <CardDescription>
-            {mode === "login" ? "Welcome back. Sign in to continue." : "Create your account to get started."}
+            {mode === "login"
+              ? "Sign in to see your plans and messages."
+              : "Create your account to get started."}
           </CardDescription>
         </CardHeader>
 
@@ -162,7 +228,11 @@ export default function Login() {
             </div>
           )}
 
-          <Tabs value={mode} onValueChange={handleModeChange} className="w-full">
+          <Tabs
+            value={mode}
+            onValueChange={handleModeChange}
+            className="w-full"
+          >
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="login">Sign in</TabsTrigger>
               <TabsTrigger value="signup">Create account</TabsTrigger>
@@ -170,7 +240,11 @@ export default function Login() {
 
             {/* ── Login ─────────────────────────────────────────── */}
             <TabsContent value="login" className="mt-6">
-              <form onSubmit={handleLoginSubmit} className="space-y-4" noValidate>
+              <form
+                onSubmit={handleLoginSubmit}
+                className="space-y-4"
+                noValidate
+              >
                 <div className="space-y-2">
                   <Label htmlFor="login-email">Email address</Label>
                   <Input
@@ -207,12 +281,18 @@ export default function Login() {
                     />
                     <button
                       type="button"
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
                       onClick={() => setShowPassword((v) => !v)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                       tabIndex={-1}
                     >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
                     </button>
                   </div>
                 </div>
@@ -230,7 +310,11 @@ export default function Login() {
 
             {/* ── Signup ────────────────────────────────────────── */}
             <TabsContent value="signup" className="mt-6">
-              <form onSubmit={handleSignupSubmit} className="space-y-4" noValidate>
+              <form
+                onSubmit={handleSignupSubmit}
+                className="space-y-4"
+                noValidate
+              >
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <Label htmlFor="signup-name">
@@ -293,12 +377,18 @@ export default function Login() {
                     />
                     <button
                       type="button"
-                      aria-label={showSignupPassword ? "Hide password" : "Show password"}
+                      aria-label={
+                        showSignupPassword ? "Hide password" : "Show password"
+                      }
                       onClick={() => setShowSignupPassword((v) => !v)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                       tabIndex={-1}
                     >
-                      {showSignupPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showSignupPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
                     </button>
                   </div>
                   {/* Password strength bar */}
@@ -310,13 +400,20 @@ export default function Login() {
                             key={n}
                             className={cn(
                               "flex-1 rounded-full transition-all duration-300",
-                              passwordStrength.score >= n ? passwordStrength.barColor : "bg-secondary",
+                              passwordStrength.score >= n
+                                ? passwordStrength.barColor
+                                : "bg-secondary",
                             )}
                           />
                         ))}
                       </div>
                       {passwordStrength.label && (
-                        <p className={cn("text-xs font-medium", passwordStrength.color)}>
+                        <p
+                          className={cn(
+                            "text-xs font-medium",
+                            passwordStrength.color,
+                          )}
+                        >
                           {passwordStrength.label}
                         </p>
                       )}
@@ -339,22 +436,31 @@ export default function Login() {
                       placeholder="Re-enter your password"
                       className={cn(
                         "pr-10",
-                        signupConfirm.length > 0 && !passwordsMatch &&
+                        signupConfirm.length > 0 &&
+                          !passwordsMatch &&
                           "border-destructive focus-visible:ring-destructive",
                       )}
                     />
                     <button
                       type="button"
-                      aria-label={showSignupConfirm ? "Hide password" : "Show password"}
+                      aria-label={
+                        showSignupConfirm ? "Hide password" : "Show password"
+                      }
                       onClick={() => setShowSignupConfirm((v) => !v)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                       tabIndex={-1}
                     >
-                      {showSignupConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showSignupConfirm ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
                     </button>
                   </div>
                   {signupConfirm.length > 0 && !passwordsMatch && (
-                    <p className="text-xs text-destructive">Passwords do not match.</p>
+                    <p className="text-xs text-destructive">
+                      Passwords do not match.
+                    </p>
                   )}
                   {signupConfirm.length > 0 && passwordsMatch && (
                     <p className="text-xs text-green-600 flex items-center gap-1">
@@ -368,7 +474,11 @@ export default function Login() {
                   className="w-full"
                   disabled={!isSupabaseConfigured || isSubmitting}
                 >
-                  {isSubmitting ? <Spinner /> : <UserPlus className="h-4 w-4" />}
+                  {isSubmitting ? (
+                    <Spinner />
+                  ) : (
+                    <UserPlus className="h-4 w-4" />
+                  )}
                   Create account
                 </Button>
 
@@ -379,27 +489,6 @@ export default function Login() {
             </TabsContent>
           </Tabs>
         </CardContent>
-
-        {/* Trust indicators */}
-        <div className="flex items-center justify-center gap-5 mt-2 px-2">
-          <div className="flex items-center gap-1.5 text-muted-foreground/70">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span className="text-[11px]">Secure Auth</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-muted-foreground/70">
-            <Lock className="h-3.5 w-3.5" />
-            <span className="text-[11px]">Encrypted</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-muted-foreground/70">
-            <Shield className="h-3.5 w-3.5" />
-            <span className="text-[11px]">Privacy First</span>
-          </div>
-        </div>
-
-        {/* Privacy notice */}
-        <p className="text-center text-[11px] leading-relaxed text-muted-foreground/60 mt-3 px-6 pb-4">
-          🔒 We never sell your personal information. Your data is securely encrypted and used only to provide the Circl experience.
-        </p>
       </Card>
     </div>
   );

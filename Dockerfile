@@ -1,38 +1,19 @@
-# ── Build stage ───────────────────────────────────────────────────────────────
-FROM node:22-alpine AS builder
+FROM node:22-bookworm-slim AS build
 WORKDIR /app
-
-# Enable corepack so pnpm is available
-RUN corepack enable pnpm
-
-# Copy workspace manifests first so Docker caches the install layer
-COPY pnpm-workspace.yaml pnpm-lock.yaml package.json ./
-COPY artifacts/api-server/package.json ./artifacts/api-server/
-COPY lib/db/package.json                ./lib/db/
-COPY lib/api-zod/package.json           ./lib/api-zod/
-COPY lib/api-client-react/package.json  ./lib/api-client-react/
-COPY lib/api-spec/package.json          ./lib/api-spec/
-
-RUN pnpm install --frozen-lockfile
-
-# Copy source and build the bundle
+RUN npm install -g pnpm@10.26.1
 COPY . .
-RUN pnpm --filter @workspace/api-server run build
+RUN pnpm install --frozen-lockfile
+RUN pnpm --filter @workspace/api-server build
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_ANON_KEY
+RUN test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_ANON_KEY" && pnpm --filter @workspace/circl build
 
-# ── Production stage ──────────────────────────────────────────────────────────
-FROM node:22-alpine AS runner
+FROM node:22-bookworm-slim
 WORKDIR /app
-
-ENV NODE_ENV=production
-
-# The esbuild bundle is self-contained; only the dist/ directory is needed.
-# Pino worker files (pino-worker.mjs etc.) are co-located in dist/ by
-# esbuild-plugin-pino, so no separate node_modules copy is required.
-COPY --from=builder /app/artifacts/api-server/dist ./dist
-
+ENV NODE_ENV=production CIRCL_WEB_DIR=/app/public PORT=8080
+COPY --from=build /app/artifacts/api-server/dist ./dist
+COPY --from=build /app/artifacts/circl/dist/public ./public
+USER node
 EXPOSE 8080
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost:8080/api/healthz || exit 1
-
-CMD ["node", "--enable-source-maps", "./dist/index.mjs"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/api/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+CMD ["node","--enable-source-maps","./dist/index.mjs"]

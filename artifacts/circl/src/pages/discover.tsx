@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   useDiscoverUsers,
+  useGetMyProfile,
   useCreateConnection,
   getListConnectionsQueryKey,
 } from "@workspace/api-client-react";
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { Link } from "wouter";
 
 export default function Discover() {
+  const { data: me } = useGetMyProfile();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const { toast } = useToast();
@@ -27,13 +29,20 @@ export default function Discover() {
   // Track acted-on users so they're hidden immediately (optimistic)
   const [actedIds, setActedIds] = useState<Set<number>>(new Set());
 
+  const [offset, setOffset] = useState(0);
   const queryParams = {
+    offset,
     ...(search ? { search } : {}),
     ...(category !== "All" ? { category } : {}),
   };
 
   const { data: allResults } = useDiscoverUsers();
-  const { data: results, isLoading, isError, refetch } = useDiscoverUsers(
+  const {
+    data: results,
+    isLoading,
+    isError,
+    refetch,
+  } = useDiscoverUsers(
     Object.keys(queryParams).length > 0 ? queryParams : undefined,
   );
   const createConnection = useCreateConnection();
@@ -62,10 +71,15 @@ export default function Discover() {
           toast({ title: "Request sent!" });
           setActedIds((s) => new Set(s).add(userId));
           // Invalidate connections list so Matches tab stays in sync
-          queryClient.invalidateQueries({ queryKey: getListConnectionsQueryKey() });
+          queryClient.invalidateQueries({
+            queryKey: getListConnectionsQueryKey(),
+          });
         },
         onError: () => {
-          toast({ title: "Couldn't send request. Please try again.", variant: "destructive" });
+          toast({
+            title: "Couldn't send request. Please try again.",
+            variant: "destructive",
+          });
         },
         onSettled: () => {
           setPendingIds((s) => {
@@ -74,7 +88,7 @@ export default function Discover() {
             return next;
           });
         },
-      }
+      },
     );
   };
 
@@ -95,13 +109,15 @@ export default function Discover() {
             return next;
           });
         },
-      }
+      },
     );
   };
 
   const getScoreColor = (score: number) => {
-    if (score >= 80) return "bg-green-500/10 text-green-600 border-green-500/20";
-    if (score >= 50) return "bg-amber-500/10 text-amber-600 border-amber-500/20";
+    if (score >= 80)
+      return "bg-green-500/10 text-green-600 border-green-500/20";
+    if (score >= 50)
+      return "bg-amber-500/10 text-amber-600 border-amber-500/20";
     return "bg-red-500/10 text-red-600 border-red-500/20";
   };
 
@@ -112,7 +128,9 @@ export default function Discover() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-end justify-between">
         <div>
-          <h1 className="text-3xl font-display font-bold tracking-tight">Discover</h1>
+          <h1 className="text-3xl font-display font-bold tracking-tight">
+            Discover
+          </h1>
           <p className="text-muted-foreground mt-1 text-sm">
             Find your next campus connection.
           </p>
@@ -123,7 +141,7 @@ export default function Discover() {
             placeholder="Search by name or interests…"
             className="pl-9 bg-card"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => (setOffset(0), setSearch(e.target.value))}
           />
         </div>
       </div>
@@ -135,7 +153,7 @@ export default function Discover() {
             variant={category === cat ? "default" : "secondary"}
             size="sm"
             className="rounded-full whitespace-nowrap"
-            onClick={() => setCategory(cat)}
+            onClick={() => (setOffset(0), setCategory(cat))}
           >
             {cat}
           </Button>
@@ -153,32 +171,59 @@ export default function Discover() {
           <div className="h-20 w-20 rounded-full bg-secondary flex items-center justify-center mb-6">
             <AlertCircle className="h-8 w-8 text-muted-foreground" />
           </div>
-          <h2 className="text-xl font-display font-bold">Couldn't load people</h2>
+          <h2 className="text-xl font-display font-bold">
+            Couldn't load people
+          </h2>
           <p className="text-muted-foreground mt-2 max-w-sm">
             Try again in a moment.
           </p>
-          <Button variant="outline" className="mt-6 rounded-full" onClick={() => refetch()}>
+          <Button
+            variant="outline"
+            className="mt-6 rounded-full"
+            onClick={() => refetch()}
+          >
             Retry
           </Button>
         </div>
       ) : visibleResults && visibleResults.length > 0 ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {visibleResults.map((result, index) => {
+            const shared = me
+              ? [
+                  ...result.user.interests,
+                  ...result.user.lookingFor,
+                  ...result.user.availability,
+                ].filter((tag) =>
+                  [...me.interests, ...me.lookingFor, ...me.availability].some(
+                    (m) => m.toLowerCase() === tag.toLowerCase(),
+                  ),
+                )
+              : [];
             const isPending = pendingIds.has(result.user.id);
             return (
               <Card
                 key={result.user.id}
                 className="overflow-hidden border-none shadow-sm hover-elevate transition-all animate-in fade-in slide-in-from-bottom-8"
-                style={{ animationDelay: `${index * 100}ms` }}
+                style={{ animationDelay: `${Math.min(index, 5) * 60}ms` }}
               >
                 <div className="h-24 bg-gradient-to-br from-primary/20 to-accent/50" />
                 <CardContent className="px-6 pb-4 pt-0 relative">
                   <div className="flex justify-between items-end mb-4">
                     <div className="-mt-12">
-                      <UserAvatar user={result.user} className="h-24 w-24 border-4 border-card shadow-sm" showOnlineStatus />
+                      <UserAvatar
+                        user={result.user}
+                        className="h-24 w-24 border-4 border-card shadow-sm"
+                        showOnlineStatus
+                      />
                     </div>
-                    <Badge variant="outline" className={cn("font-mono font-bold px-2 py-0.5", getScoreColor(result.compatibilityScore))}>
-                      {result.compatibilityScore}% Match
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "font-mono font-bold px-2 py-0.5",
+                        getScoreColor(result.compatibilityScore),
+                      )}
+                    >
+                      {result.compatibilityScore} pts
                     </Badge>
                   </div>
 
@@ -192,6 +237,11 @@ export default function Discover() {
                     {result.user.university}
                   </div>
 
+                  {shared.length > 0 && (
+                    <p className="mt-3 text-sm font-medium text-primary">
+                      In common · {shared.slice(0, 3).join(" · ")}
+                    </p>
+                  )}
                   {result.user.bio && (
                     <p className="mt-4 text-sm line-clamp-2 text-foreground/80">
                       {result.user.bio}
@@ -200,12 +250,19 @@ export default function Discover() {
 
                   <div className="mt-4 flex flex-wrap gap-1.5">
                     {result.user.interests.slice(0, 3).map((interest) => (
-                      <Badge key={interest} variant="secondary" className="text-[10px] font-medium px-2 py-0">
+                      <Badge
+                        key={interest}
+                        variant="secondary"
+                        className="text-[10px] font-medium px-2 py-0"
+                      >
                         {interest}
                       </Badge>
                     ))}
                     {result.user.interests.length > 3 && (
-                      <Badge variant="secondary" className="text-[10px] font-medium px-2 py-0">
+                      <Badge
+                        variant="secondary"
+                        className="text-[10px] font-medium px-2 py-0"
+                      >
                         +{result.user.interests.length - 3}
                       </Badge>
                     )}
@@ -219,7 +276,11 @@ export default function Discover() {
                     disabled={isPending}
                     aria-label={`Pass on ${result.user.name}`}
                   >
-                    {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4 mr-2" />}
+                    {isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <X className="h-4 w-4 mr-2" />
+                    )}
                     Pass
                   </Button>
                   <Button
@@ -228,7 +289,11 @@ export default function Discover() {
                     disabled={isPending}
                     aria-label={`Connect with ${result.user.name}`}
                   >
-                    {isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Check className="h-4 w-4 mr-2" />}
+                    {isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Check className="h-4 w-4 mr-2" />
+                    )}
                     Connect
                   </Button>
                 </CardFooter>
@@ -241,7 +306,9 @@ export default function Discover() {
           <div className="h-20 w-20 rounded-full bg-secondary flex items-center justify-center mb-6">
             <Search className="h-8 w-8 text-muted-foreground" />
           </div>
-          <h2 className="text-xl font-display font-bold">You've seen everyone</h2>
+          <h2 className="text-xl font-display font-bold">
+            You've seen everyone
+          </h2>
           <p className="text-muted-foreground mt-2 max-w-sm">
             {search || category !== "All"
               ? "No one matches your current filters. Clear them to see more people."
@@ -252,6 +319,7 @@ export default function Discover() {
               variant="outline"
               className="mt-6 rounded-full"
               onClick={() => {
+                setOffset(0);
                 setSearch("");
                 setCategory("All");
               }}
@@ -261,6 +329,22 @@ export default function Discover() {
           )}
         </div>
       )}
+      <div className="flex justify-between">
+        <Button
+          variant="outline"
+          disabled={!offset || isLoading}
+          onClick={() => setOffset(Math.max(0, offset - 30))}
+        >
+          Previous
+        </Button>
+        <Button
+          variant="outline"
+          disabled={results?.length !== 30 || isLoading}
+          onClick={() => setOffset(offset + (visibleResults?.length ?? 0))}
+        >
+          Next people
+        </Button>
+      </div>
     </div>
   );
 }

@@ -19,6 +19,7 @@ export const usersTable = pgTable("users", {
   availability: text("availability").array().notNull().default([]),
   goals: text("goals"),
   avatarUrl: text("avatar_url"),
+  mutedNotifications: text("muted_notifications").array().notNull().default([]),
   isOnline: boolean("is_online").notNull().default(false),
   // Soft delete — set when account is marked for deletion
   deletedAt: timestamp("deleted_at", { withTimezone: true }),

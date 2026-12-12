@@ -1,0 +1,232 @@
+// Run against an isolated local API with a disposable database and local test JWT secret.
+
+import assert from "node:assert/strict";
+import { createHmac, randomUUID } from "node:crypto";
+
+const base = process.env.CIRCL_TEST_API;
+const secret = process.env.CIRCL_TEST_JWT_SECRET;
+
+assert.ok(["localhost", "127.0.0.1"].includes(new URL(base).hostname));
+const issuer = process.env.CIRCL_TEST_ISSUER;
+assert.ok(
+  issuer,
+  "Set CIRCL_TEST_ISSUER to the local API's expected test issuer",
+);
+function user(name) {
+  const encode = (value) =>
+    Buffer.from(JSON.stringify(value)).toString("base64url");
+  const claims = {
+    sub: randomUUID(),
+    aud: "authenticated",
+    iss: issuer,
+    exp: Math.floor(Date.now() / 1000) + 600,
+    user_metadata: { name, university: "Westbridge University" },
+  };
+  const parts = encode({ alg: "HS256" }) + "." + encode(claims);
+  return (
+    parts + "." + createHmac("sha256", secret).update(parts).digest("base64url")
+  );
+}
+import { chromium } from "playwright-core";
+const errors = [];
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  const token = user("Priya Shah");
+  const auth = {
+    access_token: token,
+    token_type: "bearer",
+    refresh_token: "local",
+    expires_in: 600,
+    expires_at: Math.floor(Date.now() / 1000) + 600,
+    user: {
+      id: JSON.parse(Buffer.from(token.split(".")[1], "base64url")).sub,
+      email: "test@example.invalid",
+      user_metadata: { name: "Priya Shah" },
+    },
+  };
+  const page = await browser.newPage({
+    timezoneId: "Asia/Kolkata",
+    permissions: [],
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (r) => {
+    if (r.status() >= 400 && r.url().startsWith(base))
+      errors.push(r.status() + " " + r.url().split("?")[0]);
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error") console.log(m.text().slice(0, 135));
+  });
+  await page.goto(base + "/dashboard");
+  await page.getByText("Welcome back", { exact: true }).waitFor();
+  await page.waitForLoadState("networkidle");
+  if (process.env.CIRCL_SCREENSHOTS)
+    await page.screenshot({ path: "docs/sign-in.png" });
+  async function api(t, path, data, method = data ? "POST" : "GET") {
+    const r = await fetch(base + "/api" + path, {
+      method,
+      headers: {
+        authorization: "Bearer " + t,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+    assert.ok(r.ok, path + " " + r.status);
+    return r.json();
+  }
+  const other = user("Ishaan Mehta");
+  const guest = await api(
+    other,
+    "/users/me",
+    {
+      interests: ["Badminton", "Design"],
+      bio: "Design student and weekend runner.",
+    },
+    "PATCH",
+  );
+  await api(
+    token,
+    "/users/me",
+    {
+      interests: ["Badminton"],
+      availability: ["Evenings"],
+      lookingFor: ["Sports"],
+    },
+    "PATCH",
+  );
+  const c = await api(token, "/connections", {
+    action: "connect",
+    toUserId: guest.id,
+  });
+  await api(other, "/connections/" + c.id, { status: "accepted" }, "PATCH");
+  const [chat] = await api(token, "/conversations");
+  await api(other, "/conversations/" + chat.id + "/messages", {
+    content: "See you at the courts!",
+  });
+  for (const [i, [category, title, location]] of [
+    ["study", "Algorithms study circle", "Central Library · Room 4"],
+    ["badminton", "Evening doubles", "North Court"],
+    ["coffee", "Coffee between classes", "Student Centre"],
+  ].entries()) {
+    const plan = await api(i === 1 ? token : other, "/activities", {
+      title,
+      location,
+      category,
+      scheduledAt: new Date(Date.now() + 3600000 * (i + 2)).toISOString(),
+      maxParticipants: 4,
+    });
+    if (i === 1) await api(other, "/activities/" + plan.id + "/join", {});
+    if (i === 0) {
+      await api(token, "/activities/" + plan.id + "/join", {});
+      const detail = await api(other, "/activities/" + plan.id);
+      await api(
+        other,
+        "/activities/" + plan.id + "/participants/" + detail.requests[0].id,
+        { status: "accepted" },
+        "PATCH",
+      );
+    }
+  }
+  await page.addInitScript(
+    (session) =>
+      localStorage.setItem(
+        "sb-placeholder-auth-token",
+        JSON.stringify(session),
+      ),
+    auth,
+  );
+  page.setDefaultTimeout(12000);
+  for (const width of [390, 1366]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const route of [
+      "dashboard",
+      "discover",
+      "matches",
+      "conversations",
+      "conversations/" + chat.id,
+      "notifications",
+      "profile",
+      "profile/" + guest.id,
+      "settings",
+      "happening-now",
+    ]) {
+      await page.goto(base + "/" + route);
+      await page.waitForLoadState("networkidle");
+      console.log(
+        width,
+        route,
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        (await page.locator("body").innerText())
+          .slice(-88)
+          .replaceAll("\n", " "),
+      );
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+        width,
+      );
+      if (route === "conversations/" + chat.id) {
+        await page
+          .getByText("See you at the courts!", { exact: true })
+          .first()
+          .waitFor();
+        await page
+          .locator("form input")
+          .first()
+          .fill("I will bring the rackets");
+        await page.locator("form input").first().press("Enter");
+        await page
+          .getByText("I will bring the rackets", { exact: true })
+          .first()
+          .waitFor();
+      }
+      if (route === "profile/" + guest.id)
+        assert.equal(
+          await page
+            .getByRole("link", { name: "Message", exact: true })
+            .getAttribute("href"),
+          "/conversations/" + chat.id,
+        );
+      if (route === "settings") {
+        await Promise.all([
+          page.waitForResponse(
+            (r) =>
+              r.url().endsWith("/api/preferences") &&
+              r.request().method() === "PATCH",
+          ),
+          page.locator("#activity").click(),
+        ]);
+        await page.waitForLoadState("networkidle");
+        await page.reload();
+        await page.waitForLoadState("networkidle");
+        assert.equal(
+          await page.locator("#activity").getAttribute("aria-checked"),
+          width === 390 ? "false" : "true",
+        );
+      }
+      if (route === "happening-now" || route === "dashboard")
+        if (process.env.CIRCL_SCREENSHOTS)
+          await page.screenshot({ path: "docs/" + route + width + ".png" });
+    }
+  }
+  await page.getByRole("button", { name: "Create activity" }).first().click();
+
+  await page.getByRole("combobox").first().click();
+  await page.getByRole("option", { name: /Badminton/ }).click();
+  await page.locator("#act-title").fill("Sunset badminton");
+  await page.locator("#act-location").fill("North Court");
+  await page.locator("form button[type=submit]").click();
+  await page.getByRole("button", { name: "My plans" }).click();
+  await page.getByText("Sunset badminton").first().waitFor();
+  await page
+    .getByText("Sunset badminton", { exact: true })
+    .first()
+    .locator("..")
+    .getByRole("button", { name: "Manage requests" })
+    .click();
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Cancel activity" }).click();
+  await page.getByText("Activity cancelled").first().waitFor();
+  assert.deepEqual(errors, []);
+  console.log("PASS creation, plans, cancellation");
+} finally {
+  await browser.close();
+}

@@ -11,6 +11,18 @@ jobs:
     name: Install · Typecheck · Build · Test
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: circl
+          POSTGRES_PASSWORD: local_test
+          POSTGRES_DB: circl_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U circl -d circl_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -53,3 +65,9 @@ jobs:
           DATABASE_URL: postgresql://test:test@localhost:5432/test
           SUPABASE_URL: https://placeholder.supabase.co
           SUPABASE_JWT_SECRET: test-secret-for-ci-only
+
+      - name: Run database and Chrome journeys
+        run: bash scripts/integration.sh
+        env:
+          CIRCL_BROWSER: "1"
+          DATABASE_URL: postgresql://circl:local_test@127.0.0.1:5432/circl_test

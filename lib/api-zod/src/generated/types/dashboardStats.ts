@@ -12,7 +12,7 @@ export interface DashboardStats {
   totalMatches: number;
   pendingRequests: number;
   newMessages: number;
-  profileViews: number;
+  upcomingPlans: number;
   recentMatches: UserProfile[];
   activityByCategory: CategoryActivity[];
 }

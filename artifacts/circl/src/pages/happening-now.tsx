@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useRef, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
   MapPin,
@@ -11,193 +11,105 @@ import {
   Loader2,
   CheckCircle2,
   Calendar,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
-} from '@/components/ui/sheet';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+} from "@/components/ui/sheet";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
-import { useAuth } from '@/components/auth-provider';
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/components/auth-provider";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type ActivityStatus = 'open' | 'full' | 'cancelled' | 'completed';
-type ParticipantStatus = 'pending' | 'accepted' | 'rejected' | null;
-
-interface ActivityHost {
-  id: number;
-  name: string;
-  avatarUrl?: string | null;
-}
-
-interface Activity {
-  id: number;
-  category: string;
-  title: string;
-  location: string;
-  scheduledAt: string;
-  maxParticipants: number;
-  participantCount: number;
-  description?: string | null;
-  visibility: string;
-  status: ActivityStatus;
-  isIndoor?: boolean | null;
-  host: ActivityHost;
-  isHost: boolean;
-  distanceKm?: number | null;
-  userParticipantStatus: ParticipantStatus;
-  createdAt: string;
-}
+import {
+  type Activity,
+  type ActivityDetail,
+  listActivities,
+  activityDetails,
+  requestPlace,
+  reviewParticipant,
+  cancelActivity,
+  withdrawPlace,
+  createActivity,
+} from "@workspace/api-client-react";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const CATEGORIES = [
-  { id: 'all', label: 'All', emoji: '✨' },
-  { id: 'gym', label: 'Gym', emoji: '🏋️' },
-  { id: 'study', label: 'Study', emoji: '📚' },
-  { id: 'coffee', label: 'Coffee', emoji: '☕' },
-  { id: 'sports', label: 'Sports', emoji: '🏏' },
-  { id: 'build', label: 'Build', emoji: '💻' },
-  { id: 'gaming', label: 'Gaming', emoji: '🎮' },
-  { id: 'movies', label: 'Movies', emoji: '🎬' },
-  { id: 'travel', label: 'Travel', emoji: '✈️' },
-  { id: 'music', label: 'Music', emoji: '🎵' },
-  { id: 'badminton', label: 'Badminton', emoji: '🏸' },
-  { id: 'running', label: 'Running', emoji: '🏃' },
+  { id: "all", label: "All", emoji: "✨" },
+  { id: "gym", label: "Gym", emoji: "🏋️" },
+  { id: "study", label: "Study", emoji: "📚" },
+  { id: "coffee", label: "Coffee", emoji: "☕" },
+  { id: "sports", label: "Sports", emoji: "🏏" },
+  { id: "build", label: "Build", emoji: "💻" },
+  { id: "gaming", label: "Gaming", emoji: "🎮" },
+  { id: "movies", label: "Movies", emoji: "🎬" },
+  { id: "travel", label: "Travel", emoji: "✈️" },
+  { id: "music", label: "Music", emoji: "🎵" },
+  { id: "badminton", label: "Badminton", emoji: "🏸" },
+  { id: "running", label: "Running", emoji: "🏃" },
 ] as const;
 
 const DATE_FILTERS = [
-  { id: 'all', label: 'Anytime' },
-  { id: 'today', label: 'Today' },
-  { id: 'tomorrow', label: 'Tomorrow' },
-  { id: 'week', label: 'This Week' },
+  { id: "all", label: "Anytime" },
+  { id: "today", label: "Today" },
+  { id: "tomorrow", label: "Tomorrow" },
+  { id: "week", label: "Next 7 days" },
 ] as const;
 
 function getCategoryEmoji(categoryId: string) {
-  return CATEGORIES.find((c) => c.id === categoryId)?.emoji ?? '📌';
+  return CATEGORIES.find((c) => c.id === categoryId)?.emoji ?? "📌";
 }
 
 // ─── API helpers ──────────────────────────────────────────────────────────────
 
-function getBasePath() {
-  return (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
-}
-
-async function apiFetch(path: string, options?: RequestInit) {
-  const { supabase } = await import('@/lib/supabase');
-  const session = supabase ? (await supabase.auth.getSession()).data.session : null;
-  const token = session?.access_token;
-
-  const res = await fetch(`${getBasePath()}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options?.headers,
-    },
-  });
-
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error ?? `Request failed: ${res.status}`);
-  }
-
-  return res.json();
-}
-
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 
-function useActivities(category: string, dateFilter: string) {
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
-
-  // Attempt geolocation once
+function useActivities(category: string, dateFilter: string, mine: boolean) {
+  const { user } = useAuth();
+  const [coords, setCoords] = useState<GeolocationCoordinates>();
   useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (pos) =>
-          setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        () => {}, // silently ignore if denied
-        { timeout: 5000 },
-      );
-    }
+    navigator.geolocation?.getCurrentPosition(
+      (p) => setCoords(p.coords),
+      () => {},
+      { timeout: 5000 },
+    );
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-
-    const params = new URLSearchParams();
-    if (category !== 'all') params.set('category', category);
-    if (dateFilter !== 'all') params.set('date', dateFilter);
-    if (userCoords) {
-      params.set('lat', String(userCoords.lat));
-      params.set('lng', String(userCoords.lng));
-    }
-
-    apiFetch(`/api/activities?${params}`)
-      .then((data) => {
-        if (!cancelled) {
-          setActivities(data as Activity[]);
-          setIsLoading(false);
-        }
-      })
-      .catch((err: Error) => {
-        if (!cancelled) {
-          setError(err.message);
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [category, dateFilter, userCoords]);
-
-  const refetch = () => {
-    setActivities([]);
-    setIsLoading(true);
-    setError(null);
-
-    const params = new URLSearchParams();
-    if (category !== 'all') params.set('category', category);
-    if (dateFilter !== 'all') params.set('date', dateFilter);
-    if (userCoords) {
-      params.set('lat', String(userCoords.lat));
-      params.set('lng', String(userCoords.lng));
-    }
-
-    apiFetch(`/api/activities?${params}`)
-      .then((data) => {
-        setActivities(data as Activity[]);
-        setIsLoading(false);
-      })
-      .catch((err: Error) => {
-        setError(err.message);
-        setIsLoading(false);
-      });
+  const params = {
+    category: category === "all" ? undefined : category,
+    date: dateFilter === "all" ? undefined : dateFilter,
+    mine: mine ? "true" : undefined,
+    dayStart: new Date(new Date().setHours(0, 0, 0, 0)).toISOString(),
+    lat: coords?.latitude,
+    lng: coords?.longitude,
   };
-
-  return { activities, isLoading, error, refetch };
+  const result = useQuery<Activity[]>({
+    queryKey: ["activities", user?.id, params],
+    queryFn: () => listActivities(params),
+    refetchInterval: 30000,
+  });
+  return {
+    activities: result.data ?? [],
+    isLoading: result.isLoading,
+    error: result.error,
+    refetch: () => {
+      void result.refetch();
+    },
+  };
 }
 
 // ─── Components ───────────────────────────────────────────────────────────────
@@ -215,10 +127,10 @@ function CategoryPill({
     <button
       onClick={onClick}
       className={cn(
-        'flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200',
+        "flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200",
         active
-          ? 'bg-foreground text-background shadow-sm'
-          : 'bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground',
+          ? "bg-foreground text-background shadow-sm"
+          : "bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground",
       )}
     >
       <span>{cat.emoji}</span>
@@ -255,10 +167,13 @@ function formatScheduled(iso: string) {
   tomorrow.setDate(tomorrow.getDate() + 1);
   const isTomorrow = date.toDateString() === tomorrow.toDateString();
 
-  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const time = date.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   if (isToday) return `Today · ${time}`;
   if (isTomorrow) return `Tomorrow · ${time}`;
-  return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })} · ${time}`;
+  return `${date.toLocaleDateString([], { month: "short", day: "numeric" })} · ${time}`;
 }
 
 function JoinButton({
@@ -272,9 +187,9 @@ function JoinButton({
   const status = activity.userParticipantStatus;
   const isFull = activity.participantCount >= activity.maxParticipants;
 
-  if (status === 'rejected') return <Badge variant="outline">Declined</Badge>;
+  if (status === "rejected") return <Badge variant="outline">Declined</Badge>;
 
-  if (status === 'accepted') {
+  if (status === "accepted") {
     return (
       <Badge className="gap-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-0 px-3 py-1.5">
         <CheckCircle2 className="h-3.5 w-3.5" />
@@ -283,7 +198,7 @@ function JoinButton({
     );
   }
 
-  if (status === 'pending') {
+  if (status === "pending") {
     return (
       <Badge
         variant="outline"
@@ -306,70 +221,165 @@ function JoinButton({
         setLoading(false);
       }}
     >
-      {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : isFull ? 'Full' : 'Join'}
+      {loading ? (
+        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+      ) : isFull ? (
+        "Full"
+      ) : (
+        "Join"
+      )}
     </Button>
   );
 }
 
-interface RosterEntry {
-  id: number;
-  name: string;
-}
-
-function ActivityRoster({ activity, close }: { activity: Activity; close: () => void }) {
+function ActivityRoster({
+  activity,
+  close,
+}: {
+  activity: Activity;
+  close: () => void;
+}) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
-  const path = `/api/activities/${activity.id}`;
-  const detail = useQuery<Activity & { roster: RosterEntry[]; requests: RosterEntry[] }>({
-    queryKey: ['activity-roster', user?.id, activity.id],
-    queryFn: () => apiFetch(path),
+
+  const detail = useQuery<ActivityDetail>({
+    queryKey: ["activity-roster", user?.id, activity.id],
+    queryFn: () => activityDetails(activity.id),
     refetchInterval: 10000,
     gcTime: 0,
   });
 
-  async function decide(id: number, status: 'accepted' | 'rejected') {
+  async function decide(id: number, status: "accepted" | "rejected") {
     setSaving(true);
     try {
-      await apiFetch(`${path}/participants/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
-      toast({ title: status === 'accepted' ? 'Player approved' : 'Request declined' });
+      await reviewParticipant(activity.id, id, { status });
+      toast({
+        title: status === "accepted" ? "Player approved" : "Request declined",
+      });
     } catch (error) {
-      toast({ title: (error as Error).message, variant: 'destructive' });
+      toast({ title: (error as Error).message, variant: "destructive" });
     } finally {
       await detail.refetch();
       setSaving(false);
     }
   }
 
+  async function withdraw() {
+    const action = activity.isHost
+      ? "Cancel activity"
+      : activity.userParticipantStatus === "pending"
+        ? "Withdraw request"
+        : "Leave activity";
+    if (!window.confirm(action + " — " + activity.title + "?")) return;
+    setSaving(true);
+    try {
+      await (activity.isHost
+        ? cancelActivity(activity.id)
+        : withdrawPlace(activity.id));
+      toast({
+        title: activity.isHost
+          ? "Activity cancelled"
+          : "You withdrew from the activity",
+      });
+      close();
+    } catch (error) {
+      toast({ title: (error as Error).message, variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  }
   const session = detail.data;
   return (
-    <Sheet open onOpenChange={open => { if (!open) close(); }}>
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
       <SheetContent className="overflow-y-auto">
-        <SheetHeader><SheetTitle>{activity.title}</SheetTitle></SheetHeader>
-        <p className="mt-2 text-sm text-muted-foreground">{activity.location} · {formatScheduled(activity.scheduledAt)}</p>
+        <SheetHeader>
+          <SheetTitle>{activity.title}</SheetTitle>
+        </SheetHeader>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {activity.location} · {formatScheduled(activity.scheduledAt)}
+        </p>
         {detail.isLoading && <p role="status">Loading players…</p>}
-        {detail.isError && <Button variant="outline" onClick={() => detail.refetch()}>Retry loading players</Button>}
-        {session && <>
-          <section className="mt-6 space-y-3">
-            <h3 className="font-semibold">Players · {session.participantCount}/{session.maxParticipants}</h3>
-            <p>{session.host.name} · Host</p>
-            {session.roster.map(member => <p key={member.id}>{member.name}</p>)}
-            {session.participantCount === 0 && <p className="text-sm text-muted-foreground">No players confirmed yet.</p>}
-          </section>
-          {session.isHost && <section className="mt-8 space-y-3">
-            <h3 className="font-semibold">Join requests · {session.requests.length}</h3>
-            {session.requests.length === 0 && <p className="text-sm text-muted-foreground">New requests will appear here.</p>}
-            {session.requests.map(request => <div key={request.id} className="space-y-2 rounded-xl border p-3">
-              <p className="font-medium">{request.name}</p>
-              <div className="flex gap-2">
-                <Button size="sm" disabled={saving || session.participantCount >= session.maxParticipants}
-                  onClick={() => decide(request.id, 'accepted')}>Approve</Button>
-                <Button size="sm" variant="outline" disabled={saving}
-                  onClick={() => decide(request.id, 'rejected')}>Decline</Button>
-              </div>
-            </div>)}
-          </section>}
-        </>}
+        {detail.isError && (
+          <Button variant="outline" onClick={() => detail.refetch()}>
+            Retry loading players
+          </Button>
+        )}
+        {session && (
+          <>
+            <section className="mt-6 space-y-3">
+              <h3 className="font-semibold">
+                Players · {session.participantCount}/{session.maxParticipants}
+              </h3>
+              <p>{session.host.name} · Host</p>
+              {session.roster.map((member) => (
+                <p key={member.id}>{member.name}</p>
+              ))}
+              {session.participantCount === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  No players confirmed yet.
+                </p>
+              )}
+            </section>
+            {session.isHost && (
+              <section className="mt-8 space-y-3">
+                <h3 className="font-semibold">
+                  Join requests · {session.requests.length}
+                </h3>
+                {session.requests.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    New requests will appear here.
+                  </p>
+                )}
+                {session.requests.map((request) => (
+                  <div
+                    key={request.id}
+                    className="space-y-2 rounded-xl border p-3"
+                  >
+                    <p className="font-medium">{request.name}</p>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        disabled={
+                          saving ||
+                          session.participantCount >= session.maxParticipants
+                        }
+                        onClick={() => decide(request.id, "accepted")}
+                      >
+                        Approve
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={saving}
+                        onClick={() => decide(request.id, "rejected")}
+                      >
+                        Decline
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </section>
+            )}
+            <Button
+              className="mt-8"
+              variant="destructive"
+              disabled={saving}
+              onClick={withdraw}
+            >
+              {activity.isHost
+                ? "Cancel activity"
+                : activity.userParticipantStatus === "pending"
+                  ? "Withdraw request"
+                  : "Leave activity"}
+            </Button>
+          </>
+        )}
       </SheetContent>
     </Sheet>
   );
@@ -398,7 +408,9 @@ function ActivityCard({
       {/* Top row */}
       <div className="flex items-start justify-between mb-3">
         <span className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-          <span className="text-base">{getCategoryEmoji(activity.category)}</span>
+          <span className="text-base">
+            {getCategoryEmoji(activity.category)}
+          </span>
           <span className="capitalize">{activity.category}</span>
         </span>
         {activity.distanceKm !== null && activity.distanceKm !== undefined && (
@@ -415,6 +427,14 @@ function ActivityCard({
         {activity.title}
       </h3>
 
+      {activity.description && (
+        <p className="mb-3 break-words text-sm text-muted-foreground">
+          {activity.description}
+        </p>
+      )}
+      {activity.visibility === "connections_only" && (
+        <Badge className="mb-2">Connections only</Badge>
+      )}
       {/* Meta */}
       <div className="space-y-1.5 mb-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -424,11 +444,13 @@ function ActivityCard({
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <MapPin className="h-3.5 w-3.5 shrink-0" />
           {activity.location}
+          {activity.isIndoor != null &&
+            (activity.isIndoor ? " · Indoor" : " · Outdoor")}
         </div>
       </div>
 
       {/* Bottom row */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-3 items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <Users className="h-3.5 w-3.5" />
@@ -438,16 +460,26 @@ function ActivityCard({
           </div>
           {spotsLeft > 0 && spotsLeft <= 2 && (
             <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-              {spotsLeft} spot{spotsLeft > 1 ? 's' : ''} left
+              {spotsLeft} spot{spotsLeft > 1 ? "s" : ""} left
             </span>
           )}
           <span className="text-xs text-muted-foreground/70">
-            by {activity.host.name.split(' ')[0]}
+            by {activity.host.name.split(" ")[0]}
           </span>
         </div>
-        {activity.isHost || activity.userParticipantStatus === 'accepted'
-          ? <Button variant="outline" size="sm" onClick={openRoster}>{activity.isHost ? 'Manage requests' : 'View players'}</Button>
-          : <JoinButton activity={activity} onJoin={onJoin} />}
+        {activity.isHost ||
+        activity.userParticipantStatus === "accepted" ||
+        activity.userParticipantStatus === "pending" ? (
+          <Button variant="outline" size="sm" onClick={openRoster}>
+            {activity.isHost
+              ? "Manage requests"
+              : activity.userParticipantStatus === "pending"
+                ? "Pending · Review"
+                : "View players"}
+          </Button>
+        ) : (
+          <JoinButton activity={activity} onJoin={onJoin} />
+        )}
       </div>
     </motion.div>
   );
@@ -461,14 +493,14 @@ function EmptyState({ category }: { category: string }) {
       className="flex flex-col items-center justify-center py-20 text-center"
     >
       <div className="text-5xl mb-4">
-        {category === 'all' ? '🌅' : getCategoryEmoji(category)}
+        {category === "all" ? "🌅" : getCategoryEmoji(category)}
       </div>
       <h3 className="text-lg font-semibold text-foreground mb-1">
         Nothing happening yet
       </h3>
       <p className="text-sm text-muted-foreground max-w-xs">
-        {category === 'all'
-          ? 'Be the first to create an activity and invite others to join you.'
+        {category === "all"
+          ? "Be the first to create an activity and invite others to join you."
           : `No ${category} activities right now. Start one!`}
       </p>
     </motion.div>
@@ -488,19 +520,21 @@ interface CreateForm {
 }
 
 const EMPTY_FORM: CreateForm = {
-  category: '',
-  title: '',
-  location: '',
-  scheduledAt: '',
-  maxParticipants: '4',
-  description: '',
-  isIndoor: '',
+  category: "",
+  title: "",
+  location: "",
+  scheduledAt: "",
+  maxParticipants: "4",
+  description: "",
+  isIndoor: "",
 };
 
 function localDateTimeDefault() {
   const d = new Date();
   d.setHours(d.getHours() + 1, 0, 0, 0);
-  return d.toISOString().slice(0, 16);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
 }
 
 function CreateActivitySheet({
@@ -516,6 +550,7 @@ function CreateActivitySheet({
     ...EMPTY_FORM,
     scheduledAt: localDateTimeDefault(),
   });
+  const [privatePlan, setPrivatePlan] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
@@ -529,32 +564,30 @@ function CreateActivitySheet({
     setIsSubmitting(true);
 
     try {
-      await apiFetch('/api/activities', {
-        method: 'POST',
-        body: JSON.stringify({
-          category: form.category,
-          title: form.title.trim(),
-          location: form.location.trim(),
-          scheduledAt: new Date(form.scheduledAt).toISOString(),
-          maxParticipants: parseInt(form.maxParticipants),
-          description: form.description.trim() || undefined,
-          isIndoor:
-            form.isIndoor === 'indoor'
-              ? true
-              : form.isIndoor === 'outdoor'
-                ? false
-                : undefined,
-        }),
+      await createActivity({
+        visibility: privatePlan ? "connections_only" : "public",
+        category: form.category,
+        title: form.title.trim(),
+        location: form.location.trim(),
+        scheduledAt: new Date(form.scheduledAt).toISOString(),
+        maxParticipants: parseInt(form.maxParticipants),
+        description: form.description.trim() || undefined,
+        isIndoor:
+          form.isIndoor === "indoor"
+            ? true
+            : form.isIndoor === "outdoor"
+              ? false
+              : undefined,
       });
 
-      toast({ title: 'Activity created!' });
+      toast({ title: "Activity created!" });
       onOpenChange(false);
       setForm({ ...EMPTY_FORM, scheduledAt: localDateTimeDefault() });
       onCreated();
     } catch (err) {
       toast({
-        title: 'Something went wrong. Please try again.',
-        variant: 'destructive',
+        title: "Something went wrong. Please try again.",
+        variant: "destructive",
       });
     } finally {
       setIsSubmitting(false);
@@ -563,21 +596,30 @@ function CreateActivitySheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-3xl px-6 pt-6 pb-safe max-h-[92dvh] overflow-y-auto">
+      <SheetContent
+        side="bottom"
+        className="rounded-t-3xl px-6 pt-6 pb-safe max-h-[92dvh] overflow-y-auto"
+      >
         <SheetHeader className="mb-6 text-left">
-          <SheetTitle className="text-xl font-semibold">New Activity</SheetTitle>
+          <SheetTitle className="text-xl font-semibold">
+            New Activity
+          </SheetTitle>
         </SheetHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Category */}
           <div className="space-y-1.5">
             <Label>Activity type</Label>
-            <Select value={form.category} onValueChange={(v) => set('category', v)} required>
+            <Select
+              value={form.category}
+              onValueChange={(v) => set("category", v)}
+              required
+            >
               <SelectTrigger className="rounded-xl">
                 <SelectValue placeholder="Select a category" />
               </SelectTrigger>
               <SelectContent>
-                {CATEGORIES.filter((c) => c.id !== 'all').map((c) => (
+                {CATEGORIES.filter((c) => c.id !== "all").map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.emoji} {c.label}
                   </SelectItem>
@@ -594,7 +636,7 @@ function CreateActivitySheet({
               className="rounded-xl"
               placeholder="e.g. Morning run at the park"
               value={form.title}
-              onChange={(e) => set('title', e.target.value)}
+              onChange={(e) => set("title", e.target.value)}
               required
               minLength={2}
               maxLength={120}
@@ -609,7 +651,7 @@ function CreateActivitySheet({
               className="rounded-xl"
               placeholder="e.g. Gold's Gym, Main Street"
               value={form.location}
-              onChange={(e) => set('location', e.target.value)}
+              onChange={(e) => set("location", e.target.value)}
               required
             />
           </div>
@@ -622,7 +664,7 @@ function CreateActivitySheet({
               type="datetime-local"
               className="rounded-xl"
               value={form.scheduledAt}
-              onChange={(e) => set('scheduledAt', e.target.value)}
+              onChange={(e) => set("scheduledAt", e.target.value)}
               required
             />
           </div>
@@ -633,7 +675,7 @@ function CreateActivitySheet({
               <Label>Spots needed</Label>
               <Select
                 value={form.maxParticipants}
-                onValueChange={(v) => set('maxParticipants', v)}
+                onValueChange={(v) => set("maxParticipants", v)}
               >
                 <SelectTrigger className="rounded-xl">
                   <SelectValue />
@@ -652,7 +694,7 @@ function CreateActivitySheet({
               <Label>Venue type</Label>
               <Select
                 value={form.isIndoor}
-                onValueChange={(v) => set('isIndoor', v)}
+                onValueChange={(v) => set("isIndoor", v)}
               >
                 <SelectTrigger className="rounded-xl">
                   <SelectValue placeholder="Any" />
@@ -669,8 +711,10 @@ function CreateActivitySheet({
           {/* Description */}
           <div className="space-y-1.5">
             <Label htmlFor="act-desc">
-              Description{' '}
-              <span className="text-muted-foreground font-normal">(optional)</span>
+              Description{" "}
+              <span className="text-muted-foreground font-normal">
+                (optional)
+              </span>
             </Label>
             <Textarea
               id="act-desc"
@@ -678,20 +722,30 @@ function CreateActivitySheet({
               rows={3}
               placeholder="Any details others should know…"
               value={form.description}
-              onChange={(e) => set('description', e.target.value)}
+              onChange={(e) => set("description", e.target.value)}
               maxLength={500}
             />
           </div>
 
+          <label className="flex gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={privatePlan}
+              onChange={(e) => setPrivatePlan(e.target.checked)}
+            />{" "}
+            Only my connections can see this activity
+          </label>
           <Button
             type="submit"
             className="w-full rounded-xl h-12 font-semibold text-base"
-            disabled={isSubmitting || !form.category || !form.title || !form.location}
+            disabled={
+              isSubmitting || !form.category || !form.title || !form.location
+            }
           >
             {isSubmitting ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              'Create Activity'
+              "Create Activity"
             )}
           </Button>
         </form>
@@ -703,9 +757,12 @@ function CreateActivitySheet({
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function HappeningNow() {
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [selectedDate, setSelectedDate] = useState('all');
-  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(null);
+  const [mine, setMine] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedDate, setSelectedDate] = useState("all");
+  const [selectedActivity, setSelectedActivity] = useState<Activity | null>(
+    null,
+  );
   const [createOpen, setCreateOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -713,19 +770,20 @@ export default function HappeningNow() {
   const { activities, isLoading, error, refetch } = useActivities(
     selectedCategory,
     selectedDate,
+    mine,
   );
 
   async function handleJoin(id: number) {
     try {
-      const result = await apiFetch(`/api/activities/${id}/join`, { method: 'POST' });
-      if (result.status === 'pending') {
-        toast({ title: 'Request sent! Waiting for the host to accept.' });
+      const result = await requestPlace(id);
+      if (result.status === "pending") {
+        toast({ title: "Request sent! Waiting for the host to accept." });
       } else {
         toast({ title: "You're in!" });
       }
       refetch();
     } catch (err) {
-      toast({ title: (err as Error).message, variant: 'destructive' });
+      toast({ title: (err as Error).message, variant: "destructive" });
     }
   }
 
@@ -742,11 +800,28 @@ export default function HappeningNow() {
         </p>
       </div>
 
+      <div className="inline-flex gap-1 rounded-xl bg-muted p-1">
+        {["Explore", "My plans"].map((label, i) => (
+          <Button
+            key={label}
+            size="sm"
+            aria-pressed={mine === Boolean(i)}
+            variant={mine === Boolean(i) ? "default" : "ghost"}
+            onClick={() => {
+              setMine(Boolean(i));
+              setSelectedCategory("all");
+              setSelectedDate("all");
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
       {/* Category scroll */}
       <div
         ref={scrollRef}
         className="flex gap-2 overflow-x-auto pb-1 scrollbar-none -mx-4 px-4 md:mx-0 md:px-0"
-        style={{ scrollbarWidth: 'none' }}
+        style={{ scrollbarWidth: "none" }}
       >
         {CATEGORIES.map((cat) => (
           <CategoryPill
@@ -765,10 +840,10 @@ export default function HappeningNow() {
             key={f.id}
             onClick={() => setSelectedDate(f.id)}
             className={cn(
-              'flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium border transition-all duration-200',
+              "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium border transition-all duration-200",
               selectedDate === f.id
-                ? 'bg-foreground text-background border-foreground'
-                : 'border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground',
+                ? "bg-foreground text-background border-foreground"
+                : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground",
             )}
           >
             <Calendar className="h-3 w-3" />
@@ -780,7 +855,9 @@ export default function HappeningNow() {
       {/* Feed */}
       {error ? (
         <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-6 text-center">
-          <p className="text-sm text-destructive">Couldn't load activities right now. Please try again.</p>
+          <p className="text-sm text-destructive">
+            Couldn't load activities right now. Please try again.
+          </p>
           <Button variant="ghost" size="sm" className="mt-3" onClick={refetch}>
             Try again
           </Button>
@@ -792,7 +869,14 @@ export default function HappeningNow() {
           ))}
         </div>
       ) : activities.length === 0 ? (
-        <EmptyState category={selectedCategory} />
+        mine ? (
+          <p>
+            No plans here yet. Explore activities or create one with the +
+            button.
+          </p>
+        ) : (
+          <EmptyState category={selectedCategory} />
+        )
       ) : (
         <AnimatePresence mode="popLayout">
           <div className="space-y-4">
@@ -809,10 +893,15 @@ export default function HappeningNow() {
         </AnimatePresence>
       )}
 
-      {selectedActivity && <ActivityRoster activity={selectedActivity} close={() => {
-        setSelectedActivity(null);
-        refetch();
-      }} />}
+      {selectedActivity && (
+        <ActivityRoster
+          activity={selectedActivity}
+          close={() => {
+            setSelectedActivity(null);
+            refetch();
+          }}
+        />
+      )}
 
       {/* FAB */}
       <motion.button
