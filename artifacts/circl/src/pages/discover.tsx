@@ -138,7 +138,7 @@ export default function Discover() {
         <div className="relative w-full md:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by name or interests…"
+            placeholder="Search names, bios or universities…"
             className="pl-9 bg-card"
             value={search}
             onChange={(e) => (setOffset(0), setSearch(e.target.value))}
@@ -161,7 +161,7 @@ export default function Discover() {
       </div>
 
       {isLoading ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {[...Array(6)].map((_, i) => (
             <Skeleton key={i} className="h-[380px] rounded-2xl" />
           ))}
@@ -186,7 +186,7 @@ export default function Discover() {
           </Button>
         </div>
       ) : visibleResults && visibleResults.length > 0 ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {visibleResults.map((result, index) => {
             const shared = me
               ? [
@@ -204,9 +204,15 @@ export default function Discover() {
               <Card
                 key={result.user.id}
                 className="overflow-hidden border-none shadow-sm hover-elevate transition-all animate-in fade-in slide-in-from-bottom-8"
-                style={{ animationDelay: `${Math.min(index, 5) * 60}ms` }}
+                style={{ animationDelay: `${Math.min(index, 4) * 60}ms` }}
               >
-                <div className="h-24 bg-gradient-to-br from-primary/20 to-accent/50" />
+                <div
+                  className="profile-cover"
+                  style={{
+                    backgroundColor:
+                      "hsl(" + ((result.user.id * 97) % 360) + " 58% 71%)",
+                  }}
+                />
                 <CardContent className="px-6 pb-4 pt-0 relative">
                   <div className="flex justify-between items-end mb-4">
                     <div className="-mt-12">

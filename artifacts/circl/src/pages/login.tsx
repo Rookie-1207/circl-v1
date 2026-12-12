@@ -1,3 +1,4 @@
+import { Campus } from "@/components/campus";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Eye, EyeOff, LogIn, UserPlus, CheckCircle } from "lucide-react";
@@ -194,20 +195,23 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center flex-col lg:flex-row gap-8 lg:gap-20 bg-[#241d48] px-5 py-10">
-      <section className="w-full max-w-md text-white">
-        <div className="mb-6 flex items-center gap-3 font-display text-2xl font-bold">
-          <img width="42" height="42" src="/favicon.svg" alt="" />
-          Circl
+    <div className="welcome-screen">
+      <section className="welcome-art">
+        <Campus now={new Date()} />
+        <div className="relative">
+          <div className="mb-6 flex items-center gap-3 font-display text-2xl font-bold">
+            <img width="42" height="42" src="/favicon.svg" alt="" />
+            Circl
+          </div>
+          <h1 className="font-display text-4xl font-bold tracking-tight sm:text-6xl">
+            Find your people
+            <br /> <span className="text-[#90edda]">on campus.</span>
+          </h1>
+          <p className="mt-5 text-base leading-7 text-violet-100">
+            Meet people who share your interests, make plans around your
+            schedule and turn introductions into friendships.
+          </p>
         </div>
-        <h1 className="font-display text-4xl font-bold tracking-tight sm:text-6xl">
-          Find your people
-          <br /> <span className="text-[#90edda]">on campus.</span>
-        </h1>
-        <p className="mt-5 text-base leading-7 text-violet-100">
-          Start with a shared plan. Find a doubles partner, make a study group
-          or meet someone for coffee between classes.
-        </p>
       </section>
       <Card className="w-full max-w-md rounded-3xl border-none shadow-2xl">
         <CardHeader className="text-center pb-4">

@@ -162,7 +162,7 @@ export default function Chat() {
 
   if (isLoading && !messages) {
     return (
-      <div className="flex flex-col h-[calc(100vh-140px)] md:h-[calc(100vh-80px)]">
+      <div className="flex flex-col h-[calc(100dvh-163px)] lg:h-[calc(100dvh-122px)]">
         <div className="flex items-center gap-4 p-4 border-b bg-card">
           <Skeleton className="h-10 w-10 rounded-full" />
           <Skeleton className="h-6 w-32" />
@@ -177,7 +177,7 @@ export default function Chat() {
 
   if (isError) {
     return (
-      <div className="flex flex-col h-[calc(100vh-140px)] md:h-[calc(100vh-80px)] bg-card rounded-2xl border shadow-sm overflow-hidden">
+      <div className="flex flex-col h-[calc(100dvh-163px)] lg:h-[calc(100dvh-122px)] bg-card rounded-2xl border shadow-sm overflow-hidden">
         <div className="flex items-center gap-4 p-4 border-b bg-card">
           <Link href="/conversations">
             <Button
@@ -214,7 +214,7 @@ export default function Chat() {
 
   return (
     <>
-      <div className="flex flex-col h-[calc(100vh-140px)] md:h-[calc(100vh-80px)] bg-card rounded-2xl border shadow-sm overflow-hidden">
+      <div className="flex flex-col h-[calc(100dvh-163px)] lg:h-[calc(100dvh-122px)] bg-card rounded-2xl border shadow-sm overflow-hidden">
         {/* Chat Header */}
         <div className="flex items-center justify-between p-3 sm:p-4 border-b bg-card/80 backdrop-blur z-10">
           <div className="flex items-center gap-3">
@@ -222,7 +222,7 @@ export default function Chat() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 md:hidden shrink-0"
+                className="h-8 w-8 shrink-0"
                 aria-label="Back to messages"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -269,7 +269,7 @@ export default function Chat() {
 
         {/* Messages Area */}
         <div
-          className="flex-1 overflow-y-auto p-4 space-y-4 bg-muted/20"
+          className="flex-1 overflow-y-auto p-4 space-y-4 chat-wall"
           ref={scrollRef}
         >
           {hasNextPage && (
@@ -319,19 +319,19 @@ export default function Chat() {
                   )}
                   <div
                     className={cn(
-                      "flex items-end gap-1.5 group",
+                      "flex max-w-full items-end gap-1.5 group",
                       isMe ? "flex-row-reverse" : "flex-row",
                     )}
                   >
                     <div
                       className={cn(
-                        "max-w-[75%] px-4 py-2 text-sm animate-in fade-in slide-in-from-bottom-2",
+                        "max-w-[84%] px-4 py-3 text-sm animate-in fade-in slide-in-from-bottom-2",
                         isMe
                           ? "bg-primary text-primary-foreground rounded-2xl rounded-tr-sm"
                           : "bg-card border shadow-sm text-foreground rounded-2xl rounded-tl-sm",
                       )}
                     >
-                      <p className="break-words whitespace-pre-wrap">
+                      <p className="[overflow-wrap:anywhere] whitespace-pre-wrap">
                         {msg.content}
                       </p>
                     </div>

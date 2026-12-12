@@ -207,6 +207,42 @@ try {
           await page.screenshot({ path: "docs/" + route + width + ".png" });
     }
   }
+  await page.setViewportSize({ width: 669, height: 630 });
+  await page.goto(base + "/settings");
+  await page.getByText("Forest", { exact: true }).click();
+  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await page.reload();
+  await page.getByText("Color palette", {exact:true}).waitFor();
+  assert.equal(
+    await page.getByRole("radio", { name: "Forest" }).isChecked(),
+    true,
+  );
+  await page.goto(base + "/dashboard");
+  await page.waitForLoadState("networkidle");
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    669,
+  );
+  if (process.env.CIRCL_SCREENSHOTS)
+    await page.screenshot({ path: "docs/dashboard-dark.png" });
+  await page.getByText("My schedule").waitFor();
+  await page.getByRole("button", { name: "Next week" }).click();
+  await page.getByRole("link", { name: "Add plan" }).click();
+  await page.getByRole("dialog").waitFor();
+  assert.ok(
+    new Date(await page.locator("#act-time").inputValue()) > new Date(),
+  );
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await page.keyboard.press("Control+k");
+  await page
+    .getByPlaceholder("Search activities, conversations and pages…")
+    .fill("Algorithms");
+  await page.getByRole("option", { name: /Algorithms/ }).click();
+  await page
+    .getByRole("heading", { name: "Algorithms study circle" })
+    .waitFor();
+  await page.getByText("← All activities").click();
   await page.getByRole("button", { name: "Create activity" }).first().click();
 
   await page.getByRole("combobox").first().click();

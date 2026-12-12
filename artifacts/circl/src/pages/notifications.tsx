@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   useListNotifications,
   useMarkAllNotificationsRead,
@@ -83,13 +84,16 @@ export default function Notifications() {
   };
 
   const getLink = (type: string, actorId?: number | null) => {
-    if (type === "activity") return "/happening-now";
+    if (type === "activity") return "/happening-now?mine=1";
+    if (type === "connection_request") return "/matches?requests=1";
     if (type === "message") return "/conversations";
-    if (type === "connection_request" || type === "match") return "/matches";
+    if (type === "match") return "/matches";
     if (actorId) return `/profile/${actorId}`;
     return "#";
   };
 
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const displayed = notifications?.filter((n) => !unreadOnly || !n.isRead);
   const hasUnread = notifications?.some((n) => !n.isRead);
 
   return (
@@ -117,6 +121,19 @@ export default function Notifications() {
         )}
       </div>
 
+      <div className="flex gap-2">
+        {["All alerts", "Unread"].map((label, i) => (
+          <Button
+            size="sm"
+            key={label}
+            onClick={() => setUnreadOnly(Boolean(i))}
+            aria-pressed={unreadOnly === Boolean(i)}
+            variant={unreadOnly === Boolean(i) ? "default" : "outline"}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
       <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
         {isLoading ? (
           <div className="divide-y">
@@ -149,9 +166,9 @@ export default function Notifications() {
               Retry
             </Button>
           </div>
-        ) : notifications && notifications.length > 0 ? (
+        ) : displayed && displayed.length > 0 ? (
           <div className="divide-y">
-            {notifications.map((notif) => {
+            {displayed.map((notif) => {
               const link = getLink(notif.type, notif.actorId);
 
               return (

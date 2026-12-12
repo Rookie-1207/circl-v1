@@ -1,252 +1,327 @@
-import { useGetDashboardStats } from "@workspace/api-client-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import {
-  AlertCircle,
-  Users,
-  UserPlus,
-  MessageCircle,
-  CalendarDays,
-} from "lucide-react";
-import { UserAvatar } from "@/components/user-avatar";
+import { PlanIcon } from "@/components/plan-icon";
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
+import { format, addDays, isSameDay, startOfDay } from "date-fns";
+import {
+  ArrowUpRight,
+  ArrowRight,
+  Plus,
+  ChevronRight,
+  ChevronLeft,
+  CalendarDays,
+  Users,
+  MessageCircle,
+  MapPin,
+  Sun,
+} from "lucide-react";
+import {
+  useGetDashboardStats,
+  useGetMyProfile,
+  useListActivities,
+  useListConversations,
+  type Activity,
+} from "@workspace/api-client-react";
+import { Campus } from "@/components/campus";
+import { UserAvatar } from "@/components/user-avatar";
 
-export default function Dashboard() {
-  const { data: stats, isLoading, isError, refetch } = useGetDashboardStats();
-
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-display font-bold tracking-tight">
-          Dashboard
-        </h1>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className="h-32 rounded-xl" />
-          ))}
-        </div>
-        <Skeleton className="h-[300px] rounded-xl w-full" />
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-display font-bold tracking-tight">
-          Dashboard
-        </h1>
-        <div className="flex flex-col items-center justify-center py-20 text-center bg-card rounded-2xl border shadow-sm">
-          <AlertCircle className="h-10 w-10 mb-4 text-muted-foreground" />
-          <h2 className="text-xl font-display font-bold">
-            Couldn't load your dashboard
-          </h2>
-          <p className="text-muted-foreground mt-2 max-w-sm">
-            Try again in a moment.
-          </p>
-          <Button
-            variant="outline"
-            className="mt-6 rounded-full"
-            onClick={() => refetch()}
-          >
-            Retry
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!stats) return null;
-
+function PlanRow({ plan }: { plan: Activity }) {
   return (
-    <div className="space-y-8">
-      <section className="relative isolate overflow-hidden rounded-3xl bg-[hsl(var(--banner))] p-6 text-white sm:p-9">
-        <div
-          aria-hidden
-          className="absolute -right-20 -top-32 -z-10 size-96 rounded-full border-[38px] border-white/10"
-        />
-        <div
-          aria-hidden
-          className="absolute -bottom-24 right-8 -z-10 size-56 rounded-full border-[28px] border-[hsl(var(--highlight)_65%_75%/0.22)]"
-        />
-        <p className="mb-4 text-xs font-semibold tracking-widest text-[hsl(var(--highlight)_70%_83%)]">
-          {new Date()
-            .toLocaleDateString(undefined, {
-              weekday: "long",
-              month: "short",
-              day: "numeric",
-            })
-            .toUpperCase()}
-        </p>
-        <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight">
-          What’s the plan?
-        </h1>
-        <p className="mt-2 max-w-md text-sm leading-6 text-white/90">
-          Find people who share your interests. Join a plan that fits your
-          schedule or start your own.
-        </p>
-        <Link
-          href="/happening-now"
-          className="inline-block mt-5 rounded-full bg-white text-[hsl(var(--banner))] px-5 py-3 text-sm font-semibold"
-        >
-          Explore activities →
-        </Link>
-      </section>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card className="border-none shadow-sm bg-card hover-elevate transition-all">
-          <CardHeader className="flex flex-row items-center justify-between p-4 pb-1">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Connections
-            </CardTitle>
-            <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-              <Users className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent className="p-4 pt-1">
-            <div className="text-3xl font-display font-bold">
-              {stats.totalMatches}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-none shadow-sm bg-card hover-elevate transition-all">
-          <CardHeader className="flex flex-row items-center justify-between p-4 pb-1">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Requests
-            </CardTitle>
-            <div className="h-8 w-8 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-600">
-              <UserPlus className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent className="p-4 pt-1">
-            <div className="text-3xl font-display font-bold">
-              {stats.pendingRequests}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-none shadow-sm bg-card hover-elevate transition-all">
-          <CardHeader className="flex flex-row items-center justify-between p-4 pb-1">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              New messages
-            </CardTitle>
-            <div className="h-8 w-8 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-600">
-              <MessageCircle className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent className="p-4 pt-1">
-            <div className="text-3xl font-display font-bold">
-              {stats.newMessages}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-none shadow-sm bg-card hover-elevate transition-all">
-          <CardHeader className="flex flex-row items-center justify-between p-4 pb-1">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Upcoming plans
-            </CardTitle>
-            <div className="h-8 w-8 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-600">
-              <CalendarDays className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent className="p-4 pt-1">
-            <div className="text-3xl font-display font-bold">
-              {stats.upcomingPlans}
-            </div>
-          </CardContent>
-        </Card>
+    <Link className="plan-row" href={"/happening-now?plan=" + plan.id}>
+      <PlanIcon category={plan.category} />
+      <div className="min-w-0 flex-1">
+        <strong className="block truncate">{plan.title}</strong>
+        <span className="flex items-center gap-1 text-muted-foreground text-xs mt-1">
+          <MapPin size={13} className="shrink-0" />
+          <span className="truncate">{plan.location}</span>
+        </span>
       </div>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="border-none shadow-sm">
-          <CardHeader>
-            <CardTitle className="font-display">Recent Matches</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {(stats.recentMatches ?? []).length > 0 ? (
-              <div className="flex flex-wrap gap-4">
-                {(stats.recentMatches ?? []).map((user) => (
-                  <Link key={user.id} href={`/profile/${user.id}`}>
-                    <div className="flex flex-col items-center gap-2 group cursor-pointer">
-                      <UserAvatar
-                        user={user}
-                        className="h-16 w-16 group-hover:ring-2 ring-primary transition-all ring-offset-2 ring-offset-background"
-                        showOnlineStatus
-                      />
-                      <span className="text-xs font-medium">
-                        {user.name.split(" ")[0]}
-                      </span>
+      <div className="text-right text-xs">
+        <b>{format(new Date(plan.scheduledAt), "h:mm a")}</b>
+        <span className="block mt-1 text-muted-foreground">
+          {plan.isHost
+            ? "Hosting"
+            : plan.userParticipantStatus === "accepted"
+              ? "Joined"
+              : format(new Date(plan.scheduledAt), "EEE, d MMM")}
+        </span>
+      </div>
+      <ChevronRight size={16} className="text-muted-foreground" />
+    </Link>
+  );
+}
+export default function Dashboard() {
+  const [now, setNow] = useState(() => new Date());
+  const [offset, setOffset] = useState(0);
+  const [day, setDay] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const { data: me } = useGetMyProfile();
+  const { data: stats } = useGetDashboardStats();
+  const { data: threads = [] } = useListConversations();
+  const {
+    data: plans = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useListActivities(undefined, {
+    query: { queryKey: ["campus-feed"], refetchInterval: 30000 },
+  });
+  const live = plans.filter(
+    (p) =>
+      new Date(p.scheduledAt) > now && p.userParticipantStatus !== "rejected",
+  );
+  const mine = live.filter(
+    (p) => p.isHost || p.userParticipantStatus === "accepted",
+  );
+  const nearby = live.filter((p) => !p.isHost && !p.userParticipantStatus);
+  const today = startOfDay(now);
+  const selected = addDays(today, offset + day);
+  const onDay = (date: Date) =>
+    mine.filter((a) => isSameDay(date, new Date(a.scheduledAt)));
+  const list = onDay(selected);
+  const hour = now.getHours();
+  const numbers = [
+    {
+      icon: CalendarDays,
+      title: "Upcoming plans",
+      count: stats?.upcomingPlans,
+      url: "/happening-now?mine=1",
+    },
+    {
+      icon: Users,
+      title: "Connections",
+      count: stats?.totalMatches,
+      url: "/matches",
+    },
+    {
+      icon: MessageCircle,
+      title: "New messages",
+      count: stats?.newMessages,
+      url: "/conversations",
+    },
+  ];
+  return (
+    <div className="home">
+      <section className="horizon">
+        <Campus now={now} />
+        <div className="hero-text">
+          <div className="eyebrow">
+            <Sun size={16} />
+            {format(now, "EEEE, d MMMM")}
+          </div>
+          <h1>
+            Good {hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}
+            {me ? ", " + me.name.split(" ")[0] : ""}.
+          </h1>
+          <p>
+            {onDay(today).length
+              ? "You have " +
+                onDay(today).length +
+                " " +
+                (onDay(today).length === 1 ? "plan" : "plans") +
+                " today. Next at " +
+                format(new Date(onDay(today)[0].scheduledAt), "h:mm a") +
+                "."
+              : "Meet people who share your interests and make a plan together."}
+          </p>
+          <div className="flex gap-2.5 flex-wrap">
+            <Link className="action" href="/happening-now">
+              Explore activities <ArrowRight size={16} />
+            </Link>
+            <Link className="new-plan" href="/happening-now?create=1">
+              <Plus size={17} />
+              New plan
+            </Link>
+          </div>
+        </div>
+      </section>
+      <div className="overview">
+        {numbers.map((n) => (
+          <Link key={n.title} href={n.url}>
+            <span>
+              <n.icon size={20} />
+            </span>
+            <div>
+              <strong>{n.count ?? "–"}</strong>
+              <small>{n.title}</small>
+            </div>
+            <ArrowUpRight size={16} />
+          </Link>
+        ))}
+      </div>
+      <div className="home-grid">
+        <div className="space-y-5 min-w-0">
+          <section className="paper agenda">
+            <div className="panel-heading">
+              <h2>My schedule</h2>
+              <div className="flex items-center gap-2">
+                <button
+                  disabled={!offset}
+                  aria-label="Previous week"
+                  onClick={() => setOffset(offset - 7)}
+                >
+                  <ChevronLeft size={17} />
+                </button>
+                <button
+                  className="text-xs font-semibold"
+                  onClick={() => {
+                    setOffset(0);
+                    setDay(0);
+                  }}
+                >
+                  {offset || day ? "Today" : format(selected, "MMM yyyy")}
+                </button>
+                <button
+                  aria-label="Next week"
+                  onClick={() => setOffset(offset + 7)}
+                >
+                  <ChevronRight size={17} />
+                </button>
+              </div>
+            </div>
+            <div className="week">
+              {Array.from({ length: 7 }, (_, i) => {
+                const date = addDays(today, offset + i);
+                return (
+                  <button
+                    key={i}
+                    aria-label={
+                      format(date, "EEEE d MMMM") +
+                      ", " +
+                      onDay(date).length +
+                      " plans"
+                    }
+                    aria-pressed={i === day}
+                    onClick={() => setDay(i)}
+                  >
+                    <small>{format(date, "EEE")}</small>
+                    <b>{format(date, "d")}</b>
+                    <i className={onDay(date).length ? "" : "invisible"} />
+                  </button>
+                );
+              })}
+            </div>
+            <div aria-live="polite">
+              {isLoading ? (
+                <div className="h-24 animate-pulse bg-muted rounded-xl" />
+              ) : isError ? (
+                <button onClick={() => refetch()}>
+                  Retry loading your plans
+                </button>
+              ) : list.length ? (
+                list.map((p) => <PlanRow key={p.id} plan={p} />)
+              ) : (
+                <div className="empty-day">
+                  <CalendarDays size={23} />
+                  <div>
+                    <strong>{format(selected, "EEEE")} is open</strong>
+                    <p className="text-xs text-muted-foreground">
+                      No confirmed plans for {format(selected, "d MMMM")}.
+                    </p>
+                  </div>
+                  <Link
+                    href={
+                      "/happening-now?create=1&date=" +
+                      format(selected, "yyyy-MM-dd")
+                    }
+                  >
+                    Add plan
+                  </Link>
+                </div>
+              )}
+            </div>
+          </section>
+          <section className="paper">
+            <div className="panel-heading">
+              <h2>Open to join</h2>
+              <Link href="/happening-now">
+                See all <ArrowRight size={14} />
+              </Link>
+            </div>
+            {nearby.slice(0, 3).map((p) => (
+              <PlanRow key={p.id} plan={p} />
+            ))}
+            {!nearby.length && !isLoading && !isError && (
+              <Link className="empty-day" href="/happening-now?create=1">
+                <Plus size={20} />
+                Start a new campus activity
+              </Link>
+            )}
+          </section>
+        </div>
+        <aside className="space-y-5 min-w-0">
+          <section className="paper">
+            <div className="panel-heading">
+              <h2>Your circle</h2>
+              <Link href="/matches" aria-label="All connections">
+                <ArrowUpRight size={18} />
+              </Link>
+            </div>
+            {!!stats?.pendingRequests && (
+              <Link className="empty-day" href="/matches?requests=1">
+                {stats.pendingRequests} pending requests{" "}
+                <ArrowRight size={16} />
+              </Link>
+            )}
+            {stats?.recentMatches.map((user) => {
+              if (!user) return null;
+              const chat = threads.find((c) => c.otherUser.id === user.id);
+              return (
+                <div key={user.id} className="friend">
+                  <Link href={"/profile/" + user.id}>
+                    <UserAvatar user={user} className="size-11" />
+                    <div className="min-w-0">
+                      <strong className="block truncate">{user.name}</strong>
+                      <small className="block truncate text-muted-foreground">
+                        {user.university}
+                      </small>
                     </div>
                   </Link>
-                ))}
+                  {chat && (
+                    <Link
+                      aria-label={"Message " + user.name}
+                      className="tool grid"
+                      href={"/conversations/" + chat.id}
+                    >
+                      <MessageCircle size={17} />
+                    </Link>
+                  )}
+                </div>
+              );
+            })}
+            <Link href="/discover" className="more-people">
+              Discover people <ArrowRight size={15} />
+            </Link>
+          </section>
+          {me && (
+            <Link href="/profile" className="paper profile-meter">
+              <div className="panel-heading">
+                <h2>Your profile</h2>
+                <ArrowUpRight size={17} />
               </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-8 text-center text-muted-foreground">
-                <Users className="h-10 w-10 mb-3 opacity-20" />
-                <p className="font-medium text-sm">No matches yet</p>
-                <Link
-                  href="/discover"
-                  className="text-primary hover:underline mt-2 text-sm font-medium"
+              <div className="flex items-center gap-4">
+                <div
+                  className="dial"
+                  style={{
+                    background:
+                      "conic-gradient(hsl(var(--primary)) " +
+                      me.profileCompletion +
+                      "%,hsl(var(--muted)) 0)",
+                  }}
                 >
-                  Start discovering people →
-                </Link>
+                  <b>{me.profileCompletion}%</b>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {me.profileCompletion === 100
+                    ? "Your profile is complete. Keep your interests up to date."
+                    : "Add a little more about yourself to help people find you."}
+                </p>
               </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="border-none shadow-sm">
-          <CardHeader>
-            <CardTitle className="font-display">
-              Upcoming plans by category
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {(stats.activityByCategory ?? []).length > 0 ? (
-              <div className="space-y-4">
-                {(stats.activityByCategory ?? []).map((activity, i) => {
-                  const maxCount = Math.max(
-                    1,
-                    ...(stats.activityByCategory ?? []).map((a) => a.count),
-                  );
-                  const percentage = Math.round(
-                    (activity.count / maxCount) * 100,
-                  );
-
-                  return (
-                    <div key={i} className="flex items-center gap-3">
-                      <div className="w-24 text-sm font-medium truncate capitalize">
-                        {activity.category}
-                      </div>
-                      <div className="flex-1 h-3 bg-secondary rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-primary rounded-full"
-                          style={{ width: `${percentage}%` }}
-                        />
-                      </div>
-                      <div className="w-8 text-right text-xs text-muted-foreground font-mono">
-                        {activity.count}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-8 text-center text-muted-foreground">
-                <p className="font-medium text-sm">Nothing posted yet</p>
-                <Link
-                  href="/happening-now"
-                  className="text-primary hover:underline mt-2 text-sm font-medium"
-                >
-                  Be the first to create an activity →
-                </Link>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            </Link>
+          )}
+        </aside>
       </div>
     </div>
   );

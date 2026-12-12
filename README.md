@@ -4,7 +4,7 @@ A campus activity platform where students find people who share their interests 
 
 ![Circl dashboard with upcoming plans](docs/dashboard1366.png)
 
-[Sign in](docs/sign-in.png) · [Explore activities](docs/happening-now1366.png) · [Mobile dashboard](docs/dashboard390.png) · [Mobile plans](docs/happening-now390.png) · [API contract](lib/api-spec/openapi.yaml) · [Deployment](DEPLOYMENT.md)
+[Sign in](docs/sign-in.png) · [Explore activities](docs/happening-now1366.png) · [Mobile dashboard](docs/dashboard390.png) · [Dark mode](docs/dashboard-dark.png) · [Mobile plans](docs/happening-now390.png) · [API contract](lib/api-spec/openapi.yaml) · [Deployment](DEPLOYMENT.md)
 
 Screenshots show the real application connected to local PostgreSQL with fictional test accounts.
 
@@ -12,9 +12,15 @@ Screenshots show the real application connected to local PostgreSQL with fiction
 
 1. Create a profile with interests, availability, university and what you want to do. Discovery shows shared tags and a compatibility score.
 2. Send a connection request. The recipient can review it and open a one-to-one conversation after accepting.
-3. Open **Happening Now** and select **+** to host a public or connections-only plan. Capacity is the guest count, excluding the host.
+3. Open **Activities** and select **Create** to host a public or connections-only plan. Capacity is the guest count, excluding the host.
 4. Review requests under **My plans**. Only hosts see pending requests. Confirmed participants can see the roster. A withdrawal releases the spot.
 5. Follow updates in Alerts. Settings lets each person mute specific kinds of in-app notifications, change themes and manage blocked accounts.
+
+### Navigation and personalization
+
+Home shows a rolling seven-day calendar with confirmed plans. Pick a free day and select **Add plan** to start with the date filled in. Use **⌘ K** or **Ctrl K** to search current activities, conversations and pages. The search icon opens the same menu on a phone.
+
+Settings offers six palettes with independent Light, Dark and System modes. Preferences are stored by account in the current browser. The campus illustration uses inline SVG and the local clock. Decorative motion respects the device’s reduced-motion preference.
 
 ## Run locally
 

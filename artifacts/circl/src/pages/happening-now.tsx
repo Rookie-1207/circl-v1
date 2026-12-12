@@ -1,8 +1,13 @@
+import { useLocation, useSearch, Link } from "wouter";
+import { PlanIcon } from "@/components/plan-icon";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
+  Link2,
+  SlidersHorizontal,
   MapPin,
   Clock,
   Users,
@@ -129,7 +134,7 @@ function CategoryPill({
       className={cn(
         "flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200",
         active
-          ? "bg-foreground text-background shadow-sm"
+          ? "bg-primary text-primary-foreground shadow-sm"
           : "bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground",
       )}
     >
@@ -255,7 +260,7 @@ function ActivityRoster({
     try {
       await reviewParticipant(activity.id, id, { status });
       toast({
-        title: status === "accepted" ? "Player approved" : "Request declined",
+        title: status === "accepted" ? "Request approved" : "Request declined",
       });
     } catch (error) {
       toast({ title: (error as Error).message, variant: "destructive" });
@@ -304,17 +309,17 @@ function ActivityRoster({
         <p className="mt-2 text-sm text-muted-foreground">
           {activity.location} · {formatScheduled(activity.scheduledAt)}
         </p>
-        {detail.isLoading && <p role="status">Loading players…</p>}
+        {detail.isLoading && <p role="status">Loading group…</p>}
         {detail.isError && (
           <Button variant="outline" onClick={() => detail.refetch()}>
-            Retry loading players
+            Retry loading group
           </Button>
         )}
         {session && (
           <>
             <section className="mt-6 space-y-3">
               <h3 className="font-semibold">
-                Players · {session.participantCount}/{session.maxParticipants}
+                Guests · {session.participantCount}/{session.maxParticipants}
               </h3>
               <p>{session.host.name} · Host</p>
               {session.roster.map((member) => (
@@ -322,7 +327,7 @@ function ActivityRoster({
               ))}
               {session.participantCount === 0 && (
                 <p className="text-sm text-muted-foreground">
-                  No players confirmed yet.
+                  No guests confirmed yet.
                 </p>
               )}
             </section>
@@ -396,21 +401,20 @@ function ActivityCard({
   index: number;
   openRoster: () => void;
 }) {
+  const { toast } = useToast();
   const spotsLeft = activity.maxParticipants - activity.participantCount;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.06 }}
-      className="group rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+      transition={{ duration: 0.3, delay: Math.min(index, 5) * 0.045 }}
+      className="activity-card relative group rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
     >
       {/* Top row */}
-      <div className="flex items-start justify-between mb-3">
+      <div className="flex items-start justify-between mb-3 pr-10">
         <span className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-          <span className="text-base">
-            {getCategoryEmoji(activity.category)}
-          </span>
+          <PlanIcon category={activity.category} />
           <span className="capitalize">{activity.category}</span>
         </span>
         {activity.distanceKm !== null && activity.distanceKm !== undefined && (
@@ -422,6 +426,23 @@ function ActivityCard({
         )}
       </div>
 
+      <button
+        className="copy-plan"
+        aria-label={"Copy link to " + activity.title}
+        title="Copy activity link"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(
+              new URL("?plan=" + activity.id, window.location.href).href,
+            );
+            toast({ title: "Activity link copied" });
+          } catch {
+            toast({ title: "Could not copy the link", variant: "destructive" });
+          }
+        }}
+      >
+        <Link2 size={17} />
+      </button>
       {/* Title */}
       <h3 className="font-semibold text-foreground mb-3 leading-snug">
         {activity.title}
@@ -463,9 +484,12 @@ function ActivityCard({
               {spotsLeft} spot{spotsLeft > 1 ? "s" : ""} left
             </span>
           )}
-          <span className="text-xs text-muted-foreground/70">
-            by {activity.host.name.split(" ")[0]}
-          </span>
+          <Link
+            className="text-xs text-primary font-semibold"
+            href={activity.isHost ? "/profile" : "/profile/" + activity.host.id}
+          >
+            {activity.isHost ? "Hosting" : activity.host.name.split(" ")[0]}
+          </Link>
         </div>
         {activity.isHost ||
         activity.userParticipantStatus === "accepted" ||
@@ -475,7 +499,7 @@ function ActivityCard({
               ? "Manage requests"
               : activity.userParticipantStatus === "pending"
                 ? "Pending · Review"
-                : "View players"}
+                : "View group"}
           </Button>
         ) : (
           <JoinButton activity={activity} onJoin={onJoin} />
@@ -538,17 +562,22 @@ function localDateTimeDefault() {
 }
 
 function CreateActivitySheet({
+  initialDay,
   open,
   onOpenChange,
   onCreated,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
+  initialDay: string | null;
   onCreated: () => void;
 }) {
   const [form, setForm] = useState<CreateForm>({
     ...EMPTY_FORM,
-    scheduledAt: localDateTimeDefault(),
+    scheduledAt:
+      initialDay && new Date(initialDay + "T10:00") > new Date()
+        ? initialDay + "T10:00"
+        : localDateTimeDefault(),
   });
   const [privatePlan, setPrivatePlan] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -597,8 +626,8 @@ function CreateActivitySheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side="bottom"
-        className="rounded-t-3xl px-6 pt-6 pb-safe max-h-[92dvh] overflow-y-auto"
+        side="right"
+        className="w-full sm:max-w-lg p-6 overflow-y-auto"
       >
         <SheetHeader className="mb-6 text-left">
           <SheetTitle className="text-xl font-semibold">
@@ -757,7 +786,31 @@ function CreateActivitySheet({
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function HappeningNow() {
-  const [mine, setMine] = useState(false);
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const [, navigate] = useLocation();
+  const client = useQueryClient();
+  const [mine, setMine] = useState(params.has("mine"));
+  const [filter, setFilter] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [spots, setSpots] = useState(false);
+  const [focus, setFocus] = useState(params.get("plan"));
+  useEffect(() => {
+    const q = new URLSearchParams(search);
+    if (q.has("create") || q.has("plan") || q.has("mine")) {
+      setSelectedCategory("all");
+      setSelectedDate("all");
+      setFilter("");
+      setSpots(false);
+      setMine(q.has("mine"));
+      setFocus(q.get("plan"));
+      setCreateOpen(q.has("create"));
+    }
+  }, [search]);
+  function clearRoute() {
+    setFocus(null);
+    if (search) navigate("/happening-now", { replace: true });
+  }
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedDate, setSelectedDate] = useState("all");
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(
@@ -767,12 +820,35 @@ export default function HappeningNow() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
-  const { activities, isLoading, error, refetch } = useActivities(
-    selectedCategory,
-    selectedDate,
-    mine,
-  );
+  const {
+    activities: feed,
+    isLoading,
+    error,
+    refetch: reloadFeed,
+  } = useActivities(selectedCategory, selectedDate, mine);
 
+  function refetch() {
+    reloadFeed();
+    void client.invalidateQueries({ queryKey: ["activities"] });
+    void client.invalidateQueries({ queryKey: ["campus-feed"] });
+  }
+  const activities = feed.filter(
+    (a) =>
+      (!focus || String(a.id) === focus) &&
+      (!spots || a.status === "open") &&
+      [a.title, a.category, a.location, a.host.name]
+        .join(" ")
+        .toLowerCase()
+        .includes(filter.toLowerCase().trim()),
+  );
+  function reset() {
+    clearRoute();
+    setFilter("");
+    setSpots(false);
+    setSelectedCategory("all");
+    setSelectedDate("all");
+    setMine(false);
+  }
   async function handleJoin(id: number) {
     try {
       const result = await requestPlace(id);
@@ -788,70 +864,114 @@ export default function HappeningNow() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-2 mb-1">
-          <Flame className="h-6 w-6 text-orange-500" />
-          <h1 className="text-2xl font-bold tracking-tight">Happening Now</h1>
+    <div className="activity-page space-y-4">
+      <div className="flex flex-wrap gap-3 items-center justify-between">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Activities</h1>
+          <p className="text-muted-foreground text-sm mt-2 hidden sm:block">
+            Find a plan or bring people together.
+          </p>
         </div>
-        <p className="text-muted-foreground text-sm">
-          Discover activities around you
-        </p>
+        <button
+          className="action"
+          aria-label="Create activity"
+          onClick={() => setCreateOpen(true)}
+        >
+          <Plus size={18} />
+          Create<span className="hidden sm:inline -ml-1"> activity</span>
+        </button>
       </div>
-
-      <div className="inline-flex gap-1 rounded-xl bg-muted p-1">
-        {["Explore", "My plans"].map((label, i) => (
-          <Button
-            key={label}
-            size="sm"
-            aria-pressed={mine === Boolean(i)}
-            variant={mine === Boolean(i) ? "default" : "ghost"}
-            onClick={() => {
-              setMine(Boolean(i));
-              setSelectedCategory("all");
-              setSelectedDate("all");
-            }}
+      {focus ? (
+        <button className="text-primary text-sm font-semibold" onClick={reset}>
+          ← All activities
+        </button>
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex gap-1 rounded-xl bg-muted p-1">
+              {["Explore", "My plans"].map((label, i) => (
+                <Button
+                  key={label}
+                  size="sm"
+                  aria-pressed={mine === Boolean(i)}
+                  variant={mine === Boolean(i) ? "default" : "ghost"}
+                  onClick={() => {
+                    setFilter("");
+                    setSpots(false);
+                    setMine(Boolean(i));
+                    setSelectedCategory("all");
+                    setSelectedDate("all");
+                  }}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="sm:hidden"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              <SlidersHorizontal size={15} /> Filters
+              {filter || spots || selectedDate !== "all" ? " •" : ""}
+            </Button>
+          </div>
+          <div className={cn("space-y-3 sm:block", !expanded && "hidden")}>
+            <div className="flex flex-wrap items-center gap-3">
+              <Input
+                className="flex-1 min-w-44 bg-card"
+                type="search"
+                placeholder="Search activities…"
+                aria-label="Search activities"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+              <Button
+                variant={spots ? "default" : "outline"}
+                aria-pressed={spots}
+                onClick={() => setSpots(!spots)}
+              >
+                Open spots
+              </Button>
+            </div>
+            {/* Date filter */}
+            <div className="flex gap-2 flex-wrap">
+              {DATE_FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => setSelectedDate(f.id)}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium border transition-all duration-200",
+                    selectedDate === f.id
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+                  )}
+                >
+                  <Calendar className="hidden sm:block h-3 w-3" />
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {/* Category scroll */}
+          <div
+            ref={scrollRef}
+            className="flex gap-2 overflow-x-auto pb-1 scrollbar-none"
+            style={{ scrollbarWidth: "none" }}
           >
-            {label}
-          </Button>
-        ))}
-      </div>
-      {/* Category scroll */}
-      <div
-        ref={scrollRef}
-        className="flex gap-2 overflow-x-auto pb-1 scrollbar-none -mx-4 px-4 md:mx-0 md:px-0"
-        style={{ scrollbarWidth: "none" }}
-      >
-        {CATEGORIES.map((cat) => (
-          <CategoryPill
-            key={cat.id}
-            cat={cat}
-            active={selectedCategory === cat.id}
-            onClick={() => setSelectedCategory(cat.id)}
-          />
-        ))}
-      </div>
-
-      {/* Date filter */}
-      <div className="flex gap-2 flex-wrap">
-        {DATE_FILTERS.map((f) => (
-          <button
-            key={f.id}
-            onClick={() => setSelectedDate(f.id)}
-            className={cn(
-              "flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium border transition-all duration-200",
-              selectedDate === f.id
-                ? "bg-foreground text-background border-foreground"
-                : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground",
-            )}
-          >
-            <Calendar className="h-3 w-3" />
-            {f.label}
-          </button>
-        ))}
-      </div>
-
+            {CATEGORIES.map((cat) => (
+              <CategoryPill
+                key={cat.id}
+                cat={cat}
+                active={selectedCategory === cat.id}
+                onClick={() => setSelectedCategory(cat.id)}
+              />
+            ))}
+          </div>
+        </>
+      )}
       {/* Feed */}
       {error ? (
         <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-6 text-center">
@@ -869,17 +989,25 @@ export default function HappeningNow() {
           ))}
         </div>
       ) : activities.length === 0 ? (
-        mine ? (
-          <p>
-            No plans here yet. Explore activities or create one with the +
-            button.
-          </p>
+        focus ||
+        filter ||
+        spots ||
+        selectedDate !== "all" ||
+        selectedCategory !== "all" ? (
+          <div className="paper">
+            No activities found.{" "}
+            <button className="text-primary" onClick={reset}>
+              Show all activities
+            </button>
+          </div>
+        ) : mine ? (
+          <p>No plans here yet. Explore activities or start your own.</p>
         ) : (
           <EmptyState category={selectedCategory} />
         )
       ) : (
         <AnimatePresence mode="popLayout">
-          <div className="space-y-4">
+          <div className="plan-grid">
             {activities.map((activity, i) => (
               <ActivityCard
                 key={activity.id}
@@ -903,21 +1031,19 @@ export default function HappeningNow() {
         />
       )}
 
-      {/* FAB */}
-      <motion.button
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
-        onClick={() => setCreateOpen(true)}
-        className="fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-2xl bg-foreground text-background shadow-xl md:bottom-8 md:right-8"
-        aria-label="Create activity"
-      >
-        <Plus className="h-6 w-6" />
-      </motion.button>
-
       <CreateActivitySheet
+        key={search + String(createOpen)}
+        initialDay={params.get("date")}
         open={createOpen}
-        onOpenChange={setCreateOpen}
-        onCreated={refetch}
+        onOpenChange={(v) => {
+          setCreateOpen(v);
+          if (!v) clearRoute();
+        }}
+        onCreated={() => {
+          reset();
+          setMine(true);
+          refetch();
+        }}
       />
     </div>
   );

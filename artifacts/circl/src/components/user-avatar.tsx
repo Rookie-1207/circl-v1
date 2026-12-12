@@ -8,7 +8,11 @@ interface UserAvatarProps {
   showOnlineStatus?: boolean;
 }
 
-export function UserAvatar({ user, className, showOnlineStatus }: UserAvatarProps) {
+export function UserAvatar({
+  user,
+  className,
+  showOnlineStatus,
+}: UserAvatarProps) {
   const initials = user.name
     ? user.name
         .split(" ")
@@ -21,8 +25,20 @@ export function UserAvatar({ user, className, showOnlineStatus }: UserAvatarProp
   return (
     <div className="relative inline-block">
       <Avatar className={cn("border bg-muted", className)}>
-        {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.name} className="object-cover" />}
-        <AvatarFallback className="font-display font-medium text-muted-foreground">
+        {user.avatarUrl && (
+          <AvatarImage
+            src={user.avatarUrl}
+            alt={user.name}
+            className="object-cover"
+          />
+        )}
+        <AvatarFallback
+          style={{
+            background: "hsl(" + ((user.id * 97) % 360) + " 69% 90%)",
+            color: "hsl(" + ((user.id * 97) % 360) + " 54% 30%)",
+          }}
+          className="font-display font-bold"
+        >
           {initials}
         </AvatarFallback>
       </Avatar>

@@ -1,200 +1,254 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
-  LayoutDashboard,
-  Search,
+  House,
+  Compass,
+  CalendarDays,
   Users,
   MessageCircle,
   Bell,
-  User,
   Settings,
-  Flame,
+  Plus,
+  Search,
+  UserRound,
+  Moon,
+  Sun,
+  ArrowUpRight,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import {
-  getListNotificationsQueryKey,
-  getListConversationsQueryKey,
   useListNotifications,
   useListConversations,
+  getListNotificationsQueryKey,
+  getListConversationsQueryKey,
+  useGetMyProfile,
+  useListActivities,
 } from "@workspace/api-client-react";
+import { useTheme } from "./theme-provider";
+import { UserAvatar } from "./user-avatar";
+import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
+import {
+  Command,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+} from "./ui/command";
 
+export function Brand() {
+  return (
+    <Link href="/dashboard" className="brand">
+      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden>
+        <path
+          d="M30 8a16 16 0 1 0 1 23"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="6.5"
+          strokeLinecap="round"
+        />
+        <circle cx="32" cy="19" r="5" fill="currentColor" />
+        <circle cx="20" cy="20" r="5" fill="currentColor" opacity=".35" />
+      </svg>
+      Circl
+    </Link>
+  );
+}
 export function Layout({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation();
-
-  const { data: notifications } = useListNotifications({
+  const [location, go] = useLocation();
+  const [open, setOpen] = useState(false);
+  const { theme, setTheme } = useTheme();
+  const { data: me } = useGetMyProfile();
+  const { data: notifications = [] } = useListNotifications({
     query: { queryKey: getListNotificationsQueryKey(), refetchInterval: 30000 },
   });
-  const { data: conversations } = useListConversations({
+  const { data: chats = [] } = useListConversations({
     query: { queryKey: getListConversationsQueryKey(), refetchInterval: 30000 },
   });
-
-  const unreadNotifications = (
-    Array.isArray(notifications) ? notifications : []
-  ).filter((n) => !n.isRead).length;
-  const unreadMessages = (
-    Array.isArray(conversations) ? conversations : []
-  ).reduce((acc, curr) => acc + curr.unreadCount, 0);
-
-  const navItems = [
-    { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
-    { icon: Flame, label: "Happening", href: "/happening-now" },
-    { icon: Search, label: "Discover", href: "/discover" },
-    { icon: Users, label: "Matches", href: "/matches" },
+  const { data: activities = [] } = useListActivities(undefined, {
+    query: { enabled: open, queryKey: ["quick-plans"] },
+  });
+  const unread = notifications.filter((n) => !n.isRead).length;
+  const nav = [
+    { icon: House, label: "Home", href: "/dashboard" },
+    { icon: CalendarDays, label: "Activities", href: "/happening-now" },
+    { icon: Compass, label: "Discover", href: "/discover" },
+    { icon: Users, label: "Circle", href: "/matches" },
     {
       icon: MessageCircle,
       label: "Chats",
       href: "/conversations",
-      badge: unreadMessages > 0 ? unreadMessages : null,
+      count: chats.reduce((n, c) => n + c.unreadCount, 0),
     },
-    {
-      icon: Bell,
-      label: "Alerts",
-      href: "/notifications",
-      badge: unreadNotifications > 0 ? unreadNotifications : null,
-    },
-    { icon: User, label: "Profile", href: "/profile" },
+    { icon: Bell, label: "Alerts", href: "/notifications", count: unread },
+    { icon: UserRound, label: "Profile", href: "/profile" },
     { icon: Settings, label: "Settings", href: "/settings" },
   ];
-
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location]);
+  function jump(url: string) {
+    setOpen(false);
+    go(url);
+  }
+  const links = nav.map(({ icon: Icon, label, href, count }) => (
+    <Link
+      key={href}
+      aria-current={
+        location === href || location.startsWith(href + "/")
+          ? "page"
+          : undefined
+      }
+      className="way"
+      href={href}
+    >
+      <Icon size={19} />
+      {label}
+      {!!count && <b>{count}</b>}
+    </Link>
+  ));
   return (
-    <div className="flex min-h-[100dvh] w-full flex-col md:flex-row bg-background">
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 flex-col border-r bg-card px-4 py-6 sticky top-0 h-screen">
-        <div className="mb-8 flex items-center px-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground font-display font-bold text-xl shadow-md">
-            C
-          </div>
-          <span className="ml-3 font-display text-2xl font-bold tracking-tight">
-            Circl
-          </span>
-        </div>
-        <nav className="flex-1 space-y-2">
-          {navItems.map((item) => {
-            const isActive = location === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-all hover-elevate",
-                  isActive
-                    ? "bg-primary text-primary-foreground shadow-sm"
-                    : "text-muted-foreground hover:bg-secondary hover:text-foreground",
-                )}
-              >
-                <item.icon className="h-5 w-5" />
-                {item.label}
-                {item.badge && (
-                  <span
-                    className={cn(
-                      "ml-auto flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold",
-                      isActive
-                        ? "bg-primary-foreground text-primary"
-                        : "bg-destructive text-destructive-foreground",
-                    )}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-      </aside>
-
-      <header className="flex items-center justify-between px-4 pt-3 md:hidden">
-        <Link
-          href="/dashboard"
-          className="font-display font-bold text-xl tracking-tight text-primary"
-        >
-          Circl
+    <div className="shell">
+      <aside className="rail">
+        <Brand />
+        <nav>{links.slice(0, 6)}</nav>
+        <Link className="action mt-5" href="/happening-now?create=1">
+          <Plus size={17} />
+          New activity
         </Link>
-        <Link
-          href="/notifications"
-          aria-label={"Alerts, " + unreadNotifications + " unread"}
-          className="flex items-center gap-1 rounded-full bg-card p-3"
-        >
-          <Bell size={18} />
-          {unreadNotifications > 0 && (
-            <span className="text-xs text-primary">{unreadNotifications}</span>
-          )}
-        </Link>
-      </header>
-      {/* Main Content */}
-      <main className="min-w-0 flex-1 pb-[72px] md:pb-0">
-        <div className="h-full w-full max-w-5xl mx-auto p-4 md:p-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          {children}
-        </div>
-      </main>
-
-      {/* Mobile Bottom Nav */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-t bg-card/80 backdrop-blur-xl px-2 pb-safe pt-2 md:hidden">
-        {navItems.slice(0, 5).map((item) => {
-          const isActive = location === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "relative flex flex-col items-center p-2 text-xs font-medium transition-colors",
-                isActive ? "text-primary" : "text-muted-foreground",
-              )}
-            >
-              <div
-                className={cn(
-                  "mb-1 flex h-10 w-10 items-center justify-center rounded-full transition-all",
-                  isActive ? "bg-primary/10" : "bg-transparent",
-                )}
-              >
-                <item.icon className="h-5 w-5" />
-              </div>
-              <span className="sr-only">{item.label}</span>
-              {item.badge && (
-                <span className="absolute right-2 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-[8px] font-bold text-destructive-foreground">
-                  {item.badge}
+        <div className="mt-auto pt-8">
+          {links[7]}
+          {me && (
+            <Link href="/profile" className="identity">
+              <UserAvatar user={me} />
+              <div className="min-w-0">
+                <strong className="block truncate">{me.name}</strong>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {me.university}
                 </span>
-              )}
+              </div>
             </Link>
-          );
-        })}
-        {/* Mobile Profile Link */}
-        <Link
-          href="/profile"
-          className={cn(
-            "relative flex flex-col items-center p-2 text-xs font-medium transition-colors",
-            location === "/profile" ? "text-primary" : "text-muted-foreground",
           )}
-        >
-          <div
-            className={cn(
-              "mb-1 flex h-10 w-10 items-center justify-center rounded-full transition-all",
-              location === "/profile" ? "bg-primary/10" : "bg-transparent",
-            )}
-          >
-            <User className="h-5 w-5" />
+        </div>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <header className="mast">
+          <Brand />
+          <div className="hidden lg:flex items-center gap-2 text-sm font-medium text-muted-foreground">
+            <span>Campus</span>
+            <span className="opacity-50">/</span>
+            <strong className="text-foreground">
+              {nav.find((n) => location.startsWith(n.href))?.label}
+            </strong>
           </div>
-          <span className="sr-only">Profile</span>
-        </Link>
-
-        {/* Mobile Settings Link — was previously dropped by slice(0, 5) above,
-            leaving mobile users with no way to reach /settings at all. */}
-        <Link
-          href="/settings"
-          className={cn(
-            "relative flex flex-col items-center p-2 text-xs font-medium transition-colors",
-            location === "/settings" ? "text-primary" : "text-muted-foreground",
-          )}
-        >
-          <div
-            className={cn(
-              "mb-1 flex h-10 w-10 items-center justify-center rounded-full transition-all",
-              location === "/settings" ? "bg-primary/10" : "bg-transparent",
-            )}
+          <button
+            className="finder"
+            aria-label="Search Circl"
+            onClick={() => setOpen(true)}
           >
-            <Settings className="h-5 w-5" />
-          </div>
-          <span className="sr-only">Settings</span>
-        </Link>
-      </nav>
+            <Search size={17} />
+            <span>Search Circl</span>
+            <kbd>⌘ K</kbd>
+          </button>
+          <button
+            className="tool hidden sm:grid"
+            aria-label="Toggle dark mode"
+            onClick={() =>
+              setTheme(
+                document.documentElement.classList.contains("dark")
+                  ? "light"
+                  : "dark",
+              )
+            }
+          >
+            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+          <Link
+            className="tool grid lg:hidden"
+            aria-label="Settings"
+            href="/settings"
+          >
+            <Settings size={18} />
+          </Link>
+          <Link
+            className="tool grid"
+            aria-label={unread + " unread alerts"}
+            href="/notifications"
+          >
+            <Bell size={18} />
+            {unread > 0 && <i />}
+          </Link>
+          <Link href="/profile" aria-label="Profile" className="flex">
+            {me ? (
+              <UserAvatar user={me} className="size-10" />
+            ) : (
+              <UserRound size={20} />
+            )}
+          </Link>
+        </header>
+        <main className="stage" key={location}>
+          {children}
+        </main>
+      </div>
+      <nav className="dock">{links.slice(0, 5)}</nav>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="overflow-hidden p-0 gap-0">
+          <DialogTitle className="sr-only">Search Circl</DialogTitle>
+          <Command>
+            <CommandInput placeholder="Search activities, conversations and pages…" />
+            <CommandList className="max-h-[55dvh] p-2">
+              <CommandEmpty>
+                No results. Try another name or activity.
+              </CommandEmpty>
+              <CommandGroup heading="Quick actions">
+                <CommandItem onSelect={() => jump("/happening-now?create=1")}>
+                  <Plus size={16} />
+                  Create activity
+                </CommandItem>
+                {nav.map((n) => (
+                  <CommandItem key={n.href} onSelect={() => jump(n.href)}>
+                    <n.icon size={16} />
+                    {n.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+              <CommandGroup heading="Upcoming activities">
+                {activities.map((a) => (
+                  <CommandItem
+                    key={a.id}
+                    value={a.title + " " + a.location + " " + a.id}
+                    onSelect={() => jump("/happening-now?plan=" + a.id)}
+                  >
+                    <ArrowUpRight size={16} />
+                    {a.title} · {a.location}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+              <CommandGroup heading="Chats">
+                {chats.map((c) => (
+                  <CommandItem
+                    key={c.id}
+                    value={c.otherUser.name + " chat " + c.id}
+                    onSelect={() => jump("/conversations/" + c.id)}
+                  >
+                    <MessageCircle size={16} />
+                    {c.otherUser.name}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

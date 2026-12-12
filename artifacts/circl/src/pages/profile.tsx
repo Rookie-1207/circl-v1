@@ -319,6 +319,14 @@ export default function Profile() {
   }
 
   if (!profile) return null;
+  const changed =
+    form.formState.isDirty ||
+    JSON.stringify([interests, lookingFor, availability]) !==
+      JSON.stringify([
+        profile.interests,
+        profile.lookingFor,
+        profile.availability,
+      ]);
 
   return (
     <div className="space-y-8 max-w-2xl mx-auto pb-10">
@@ -331,7 +339,7 @@ export default function Profile() {
         </p>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 bg-card p-6 rounded-2xl border shadow-sm">
+      <div className="profile-header flex flex-col sm:flex-row items-center sm:items-start gap-6 bg-card p-6 rounded-2xl border shadow-sm">
         <div className="flex flex-col items-center gap-3">
           <UserAvatar user={profile} className="h-24 w-24 text-2xl" />
           <input
@@ -579,6 +587,34 @@ export default function Profile() {
             {/* Interests */}
             <div className="space-y-3">
               <Label>Interests</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  "Design",
+                  "Music",
+                  "Photography",
+                  "Reading",
+                  "Fitness",
+                  "Coding",
+                ]
+                  .filter(
+                    (tag) =>
+                      !interests.some(
+                        (t) => t.toLowerCase() === tag.toLowerCase(),
+                      ),
+                  )
+                  .map((tag) => (
+                    <button
+                      type="button"
+                      className="tag-choice"
+                      key={tag}
+                      onClick={() =>
+                        handleAddItem(tag, setInterests, interests, () => {})
+                      }
+                    >
+                      + {tag}
+                    </button>
+                  ))}
+              </div>
               <div className="flex flex-wrap gap-2">
                 {interests.map((interest) => (
                   <Badge
@@ -639,6 +675,27 @@ export default function Profile() {
             {/* Looking For */}
             <div className="space-y-3">
               <Label>Looking For</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {["Study group", "Project teammates", "Coffee chats", "Sports"]
+                  .filter(
+                    (tag) =>
+                      !lookingFor.some(
+                        (t) => t.toLowerCase() === tag.toLowerCase(),
+                      ),
+                  )
+                  .map((tag) => (
+                    <button
+                      type="button"
+                      className="tag-choice"
+                      key={tag}
+                      onClick={() =>
+                        handleAddItem(tag, setLookingFor, lookingFor, () => {})
+                      }
+                    >
+                      + {tag}
+                    </button>
+                  ))}
+              </div>
               <div className="flex flex-wrap gap-2">
                 {lookingFor.map((item) => (
                   <Badge
@@ -699,6 +756,32 @@ export default function Profile() {
             {/* Availability */}
             <div className="space-y-3">
               <Label>Availability</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {["Mornings", "Afternoons", "Evenings", "Weekends"]
+                  .filter(
+                    (tag) =>
+                      !availability.some(
+                        (t) => t.toLowerCase() === tag.toLowerCase(),
+                      ),
+                  )
+                  .map((tag) => (
+                    <button
+                      type="button"
+                      className="tag-choice"
+                      key={tag}
+                      onClick={() =>
+                        handleAddItem(
+                          tag,
+                          setAvailability,
+                          availability,
+                          () => {},
+                        )
+                      }
+                    >
+                      + {tag}
+                    </button>
+                  ))}
+              </div>
               <div className="flex flex-wrap gap-2">
                 {availability.map((item) => (
                   <Badge
@@ -757,7 +840,12 @@ export default function Profile() {
             </div>
           </div>
 
-          <div className="flex justify-end pt-4">
+          <div
+            className={changed ? "pending-profile" : "flex justify-end pt-4"}
+          >
+            {changed && (
+              <span className="text-xs font-semibold">Unsaved changes</span>
+            )}
             <Button
               type="submit"
               size="lg"

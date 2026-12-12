@@ -11,13 +11,21 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
-import { AlertCircle, MessageCircle, Check, X, MapPin, Users } from "lucide-react";
-import { Link, useLocation } from "wouter";
+import {
+  AlertCircle,
+  MessageCircle,
+  Check,
+  X,
+  MapPin,
+  Users,
+} from "lucide-react";
+import { Link, useLocation, useSearch } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { useGetMyProfile } from "@workspace/api-client-react";
 
 export default function Matches() {
+  const search = useSearch();
   const [, setLocation] = useLocation();
   const { data: profile } = useGetMyProfile();
   const {
@@ -52,17 +60,29 @@ export default function Matches() {
       {
         onSuccess: () => {
           toast({
-            title: status === "accepted" ? "Connection accepted!" : "Request declined.",
+            title:
+              status === "accepted"
+                ? "Connection accepted!"
+                : "Request declined.",
           });
           // Invalidate all affected queries
-          queryClient.invalidateQueries({ queryKey: getListConnectionsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getListConversationsQueryKey() });
-          queryClient.invalidateQueries({ queryKey: getGetDashboardStatsQueryKey() });
+          queryClient.invalidateQueries({
+            queryKey: getListConnectionsQueryKey(),
+          });
+          queryClient.invalidateQueries({
+            queryKey: getListConversationsQueryKey(),
+          });
+          queryClient.invalidateQueries({
+            queryKey: getGetDashboardStatsQueryKey(),
+          });
         },
         onError: () => {
-          toast({ title: "Something went wrong. Please try again.", variant: "destructive" });
+          toast({
+            title: "Something went wrong. Please try again.",
+            variant: "destructive",
+          });
         },
-      }
+      },
     );
   };
 
@@ -72,15 +92,21 @@ export default function Matches() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-display font-bold tracking-tight">Your Network</h1>
+        <h1 className="text-3xl font-display font-bold tracking-tight">
+          Your circle
+        </h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Manage your connections and pending requests.
         </p>
       </div>
 
-      <Tabs defaultValue="matches" className="w-full">
+      <Tabs
+        key={search}
+        defaultValue={search.includes("requests") ? "pending" : "matches"}
+        className="w-full"
+      >
         <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="matches">My Matches</TabsTrigger>
+          <TabsTrigger value="matches">Connections</TabsTrigger>
           <TabsTrigger value="pending">
             Requests
             {incomingPendingConnections.length > 0 && (
@@ -103,9 +129,17 @@ export default function Matches() {
               <div className="h-20 w-20 rounded-full bg-secondary flex items-center justify-center mb-6">
                 <AlertCircle className="h-8 w-8 text-muted-foreground" />
               </div>
-              <h2 className="text-xl font-display font-bold">Couldn't load matches</h2>
-              <p className="text-muted-foreground mt-2 max-w-sm">Try again in a moment.</p>
-              <Button className="mt-6 rounded-full" variant="outline" onClick={() => refetchAccepted()}>
+              <h2 className="text-xl font-display font-bold">
+                Couldn't load connections
+              </h2>
+              <p className="text-muted-foreground mt-2 max-w-sm">
+                Try again in a moment.
+              </p>
+              <Button
+                className="mt-6 rounded-full"
+                variant="outline"
+                onClick={() => refetchAccepted()}
+              >
                 Retry
               </Button>
             </div>
@@ -120,10 +154,17 @@ export default function Matches() {
                 const convId = conversationByUserId.get(user.id);
 
                 return (
-                  <Card key={conn.id} className="border-none shadow-sm hover-elevate transition-all">
+                  <Card
+                    key={conn.id}
+                    className="border-none shadow-sm hover-elevate transition-all"
+                  >
                     <CardContent className="p-4 flex items-center gap-4">
                       <Link href={`/profile/${user.id}`}>
-                        <UserAvatar user={user} className="h-14 w-14 cursor-pointer" showOnlineStatus />
+                        <UserAvatar
+                          user={user}
+                          className="h-14 w-14 cursor-pointer"
+                          showOnlineStatus
+                        />
                       </Link>
                       <div className="flex-1 min-w-0">
                         <Link href={`/profile/${user.id}`}>
@@ -159,7 +200,9 @@ export default function Matches() {
               <div className="h-20 w-20 rounded-full bg-secondary flex items-center justify-center mb-6">
                 <Users className="h-8 w-8 text-muted-foreground" />
               </div>
-              <h2 className="text-xl font-display font-bold">No matches yet</h2>
+              <h2 className="text-xl font-display font-bold">
+                No connections yet
+              </h2>
               <p className="text-muted-foreground mt-2 max-w-sm">
                 Head over to Discover to find people with similar interests.
               </p>
@@ -181,7 +224,11 @@ export default function Matches() {
             <div className="flex flex-col items-center justify-center py-20 text-center text-muted-foreground">
               <AlertCircle className="h-10 w-10 mb-4 opacity-20" />
               <p>Couldn't load pending requests.</p>
-              <Button className="mt-6 rounded-full" variant="outline" onClick={() => refetchPending()}>
+              <Button
+                className="mt-6 rounded-full"
+                variant="outline"
+                onClick={() => refetchPending()}
+              >
                 Retry
               </Button>
             </div>
@@ -192,11 +239,17 @@ export default function Matches() {
                 if (!user) return null;
 
                 return (
-                  <Card key={conn.id} className="border-none shadow-sm animate-in fade-in zoom-in-95">
+                  <Card
+                    key={conn.id}
+                    className="border-none shadow-sm animate-in fade-in zoom-in-95"
+                  >
                     <CardContent className="p-4">
                       <div className="flex items-start gap-4">
                         <Link href={`/profile/${user.id}`}>
-                          <UserAvatar user={user} className="h-14 w-14 cursor-pointer" />
+                          <UserAvatar
+                            user={user}
+                            className="h-14 w-14 cursor-pointer"
+                          />
                         </Link>
                         <div className="flex-1 min-w-0">
                           <Link href={`/profile/${user.id}`}>

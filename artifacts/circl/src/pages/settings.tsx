@@ -174,7 +174,7 @@ export default function Settings() {
           <CardHeader>
             <CardTitle className="font-display">Appearance</CardTitle>
             <CardDescription>
-              Customize how Circl looks on your device.
+              Choose a mode and color palette for this device.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -251,7 +251,9 @@ export default function Settings() {
         <Card className="border-none shadow-sm">
           <CardHeader>
             <CardTitle className="font-display">Notifications</CardTitle>
-            <CardDescription>Control when you get pinged.</CardDescription>
+            <CardDescription>
+              Choose which updates appear in Alerts.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {prefs.isError && (
