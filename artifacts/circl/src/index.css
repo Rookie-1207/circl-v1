@@ -230,3 +230,41 @@
   .hover-elevate-2:hover:not(.no-default-hover-elevate)::after, .active-elevate-2:active:not(.no-default-active-elevate)::after { background-color: var(--elevate-2); }
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after, .border.active-elevate:not(.no-active-interaction-elevate)::after, .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after, .border.active-elevate-2:not(.no-active-interaction-elevate)::after, .border.hover-elevate:not(.no-hover-interaction-elevate)::after { inset: -1px; }
 }
+
+/* The settings swatches and the application use the same palette definitions. */
+[data-palette="Violet"] { --tone: 252; --ink: 252 76% 56%; --highlight: 172; }
+[data-palette="Ocean"] { --tone: 211; --ink: 211 86% 40%; --highlight: 182; }
+[data-palette="Forest"] { --tone: 160; --ink: 160 78% 26%; --highlight: 83; }
+[data-palette="Sunset"] { --tone: 20; --ink: 17 80% 38%; --highlight: 43; }
+[data-palette="Rose"] { --tone: 338; --ink: 338 68% 41%; --highlight: 18; }
+[data-palette="Slate"] { --tone: 219; --ink: 219 19% 34%; --highlight: 205; }
+[data-palette] {
+  --banner: var(--tone) 43% 22%;
+  --primary: var(--ink);
+  --ring: var(--primary);
+  --sidebar-primary: var(--primary);
+  --sidebar-ring: var(--ring);
+  --background: var(--tone) 40% 97%;
+  --muted: var(--tone) 28% 94%;
+  --secondary: var(--muted);
+  --muted-foreground: var(--tone) 14% 39%;
+  --accent: var(--tone) 55% 92%;
+  --accent-foreground: var(--tone) 57% 25%;
+  --border: var(--tone) 22% 86%;
+  --input: var(--border);
+  --card-border: var(--border);
+}
+.dark[data-palette], .dark [data-palette] {
+  --background: var(--tone) 28% 7%;
+  --card: var(--tone) 23% 12%;
+  --popover: var(--card);
+  --muted: var(--tone) 20% 18%;
+  --muted-foreground: var(--tone) 16% 74%;
+  --accent: var(--tone) 34% 23%;
+  --accent-foreground: var(--tone) 70% 92%;
+  --border: var(--tone) 19% 25%;
+  --primary: var(--tone) 78% 76%;
+  --primary-foreground: var(--tone) 46% 11%;
+}
+[data-palette="Slate"] { --banner: 219 18% 22%; }
+.dark[data-palette="Slate"], .dark [data-palette="Slate"] { --primary: 219 17% 79%; }

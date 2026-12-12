@@ -61,16 +61,16 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-8">
-      <section className="relative isolate overflow-hidden rounded-3xl bg-[#282051] p-6 text-white sm:p-9">
+      <section className="relative isolate overflow-hidden rounded-3xl bg-[hsl(var(--banner))] p-6 text-white sm:p-9">
         <div
           aria-hidden
-          className="absolute -right-20 -top-32 -z-10 size-96 rounded-full border-[38px] border-violet-400/20"
+          className="absolute -right-20 -top-32 -z-10 size-96 rounded-full border-[38px] border-white/10"
         />
         <div
           aria-hidden
-          className="absolute -bottom-24 right-8 -z-10 size-56 rounded-full border-[28px] border-teal-300/20"
+          className="absolute -bottom-24 right-8 -z-10 size-56 rounded-full border-[28px] border-[hsl(var(--highlight)_65%_75%/0.22)]"
         />
-        <p className="mb-4 text-xs font-semibold tracking-widest text-teal-200">
+        <p className="mb-4 text-xs font-semibold tracking-widest text-[hsl(var(--highlight)_70%_83%)]">
           {new Date()
             .toLocaleDateString(undefined, {
               weekday: "long",
@@ -82,13 +82,13 @@ export default function Dashboard() {
         <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight">
           What’s the plan?
         </h1>
-        <p className="mt-2 max-w-md text-sm leading-6 text-violet-100">
-          Join a study group, find a badminton partner or invite people to your
-          own campus activity.
+        <p className="mt-2 max-w-md text-sm leading-6 text-white/90">
+          Find people who share your interests. Join a plan that fits your
+          schedule or start your own.
         </p>
         <Link
           href="/happening-now"
-          className="inline-block mt-5 rounded-full bg-white text-[#282051] px-5 py-3 text-sm font-semibold"
+          className="inline-block mt-5 rounded-full bg-white text-[hsl(var(--banner))] px-5 py-3 text-sm font-semibold"
         >
           Explore activities →
         </Link>

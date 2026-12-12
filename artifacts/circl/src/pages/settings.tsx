@@ -5,7 +5,7 @@ import {
   type Preferences,
 } from "@workspace/api-client-react";
 import { useState } from "react";
-import { useTheme } from "@/components/theme-provider";
+import { palettes, useTheme } from "@/components/theme-provider";
 import {
   Card,
   CardContent,
@@ -49,7 +49,7 @@ import { supabase } from "@/lib/supabase";
 import { UserAvatar } from "@/components/user-avatar";
 
 export default function Settings() {
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, palette, setPalette } = useTheme();
   const { data: profile } = useGetMyProfile();
   const { logout, session } = useAuth();
   const { toast } = useToast();
@@ -182,6 +182,7 @@ export default function Settings() {
               <Button
                 variant="outline"
                 className={`h-24 flex-col gap-2 ${theme === "light" ? "border-primary bg-primary/5 text-primary" : ""}`}
+                aria-pressed={theme === "light"}
                 onClick={() => setTheme("light")}
               >
                 <Sun className="h-6 w-6" />
@@ -190,6 +191,7 @@ export default function Settings() {
               <Button
                 variant="outline"
                 className={`h-24 flex-col gap-2 ${theme === "dark" ? "border-primary bg-primary/5 text-primary" : ""}`}
+                aria-pressed={theme === "dark"}
                 onClick={() => setTheme("dark")}
               >
                 <Moon className="h-6 w-6" />
@@ -198,12 +200,51 @@ export default function Settings() {
               <Button
                 variant="outline"
                 className={`h-24 flex-col gap-2 ${theme === "system" ? "border-primary bg-primary/5 text-primary" : ""}`}
+                aria-pressed={theme === "system"}
                 onClick={() => setTheme("system")}
               >
                 <Monitor className="h-6 w-6" />
                 System
               </Button>
             </div>
+            <fieldset>
+              <legend className="mb-3 text-sm font-semibold">
+                Color palette
+              </legend>
+              <div className="grid grid-cols-2 gap-3 min-[460px]:grid-cols-3">
+                {palettes.map((name) => (
+                  <label key={name} className="relative cursor-pointer">
+                    <input
+                      className="peer sr-only"
+                      type="radio"
+                      name="palette"
+                      value={name}
+                      checked={palette === name}
+                      onChange={() => setPalette(name)}
+                    />
+                    <span className="block rounded-xl border p-2.5 peer-checked:border-primary peer-checked:ring-1 peer-checked:ring-primary peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4">
+                      <span
+                        aria-hidden
+                        data-palette={name}
+                        className="mb-2 flex h-8 overflow-hidden rounded-lg"
+                      >
+                        <span className="w-2/5 bg-[hsl(var(--banner))]" />
+                        <span className="w-1/3 bg-primary" />
+                        <span className="flex-1 bg-[hsl(var(--highlight)_63%_73%)]" />
+                      </span>
+                      <span className="flex items-center justify-between text-sm font-medium">
+                        {name}
+                        {palette === name && (
+                          <span aria-hidden className="text-primary">
+                            ✓
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           </CardContent>
         </Card>
 
