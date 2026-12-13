@@ -1,10 +1,11 @@
 import { getBlockedUserIds } from "../lib/blocks";
 import { Router, type IRouter } from "express";
-import { eq, and, desc, inArray } from "drizzle-orm";
+import { eq, and, desc, inArray, or, isNull, notInArray } from "drizzle-orm";
 import { db, notificationsTable, usersTable } from "@workspace/db";
 import { formatUserProfile } from "../lib/userProfile";
 import { z } from "zod";
 import {
+  ClearReadNotificationsResponse,
   ListNotificationsResponse,
   MarkAllNotificationsReadResponse,
   MarkNotificationReadParams,
@@ -60,6 +61,19 @@ router.get("/notifications", async (req, res): Promise<void> => {
   res.json(ListNotificationsResponse.parse(result));
 });
 
+router.delete("/notifications/read", async (req, res) => {
+  const removed = await db
+    .delete(notificationsTable)
+    .where(
+      and(
+        eq(notificationsTable.userId, req.auth.userId),
+        eq(notificationsTable.isRead, true),
+      ),
+    )
+    .returning({ id: notificationsTable.id });
+  res.json(ClearReadNotificationsResponse.parse({ count: removed.length }));
+});
+
 router.patch("/notifications/read-all", async (req, res): Promise<void> => {
   const currentUserId = req.auth.userId;
 
@@ -86,12 +100,17 @@ router.patch("/notifications/:id/read", async (req, res): Promise<void> => {
     return;
   }
 
+  const blocked = [...(await getBlockedUserIds(currentUserId))];
   const [notification] = await db
     .update(notificationsTable)
     .set({ isRead: true })
     .where(
       and(
         eq(notificationsTable.id, pathParams.data.id),
+        or(
+          isNull(notificationsTable.actorId),
+          notInArray(notificationsTable.actorId, blocked),
+        ),
         eq(notificationsTable.userId, currentUserId),
       ),
     )
@@ -109,7 +128,11 @@ router.patch("/notifications/:id/read", async (req, res): Promise<void> => {
       .select()
       .from(usersTable)
       .where(eq(usersTable.id, notification.actorId));
-    if (actorUser) actor = formatUserProfile(actorUser);
+    if (!actorUser || actorUser.deletedAt) {
+      res.status(404).json({ error: "Notification not found" });
+      return;
+    }
+    actor = formatUserProfile(actorUser);
   }
 
   res.json(

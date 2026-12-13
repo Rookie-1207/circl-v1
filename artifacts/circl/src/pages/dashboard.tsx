@@ -85,19 +85,19 @@ export default function Dashboard() {
   const numbers = [
     {
       icon: CalendarDays,
-      title: "Upcoming plans",
+      title: "Plans",
       count: stats?.upcomingPlans,
       url: "/happening-now?mine=1",
     },
     {
       icon: Users,
-      title: "Connections",
+      title: "Friends",
       count: stats?.totalMatches,
       url: "/matches",
     },
     {
       icon: MessageCircle,
-      title: "New messages",
+      title: "Unread",
       count: stats?.newMessages,
       url: "/conversations",
     },

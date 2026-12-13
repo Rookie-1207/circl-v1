@@ -501,6 +501,14 @@ export const ListNotificationsResponse = zod.array(ListNotificationsResponseItem
 
 
 /**
+ * @summary Delete only the signed-in user’s read notifications
+ */
+export const ClearReadNotificationsResponse = zod.object({
+  "count": zod.number()
+})
+
+
+/**
  * @summary Mark all notifications as read
  */
 export const MarkAllNotificationsReadResponse = zod.object({

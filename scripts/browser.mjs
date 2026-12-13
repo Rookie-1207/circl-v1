@@ -212,7 +212,7 @@ try {
   await page.getByText("Forest", { exact: true }).click();
   await page.getByRole("button", { name: "Dark", exact: true }).click();
   await page.reload();
-  await page.getByText("Color palette", {exact:true}).waitFor();
+  await page.getByText("Color palette", { exact: true }).waitFor();
   assert.equal(
     await page.getByRole("radio", { name: "Forest" }).isChecked(),
     true,
@@ -261,6 +261,57 @@ try {
   page.on("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Cancel activity" }).click();
   await page.getByText("Activity cancelled").first().waitFor();
+  await page.setViewportSize({ width: 360, height: 740 });
+  const visitor = user("Asha Kapoor");
+  const sender = await api(visitor, "/users/me");
+  const me = await api(token, "/users/me");
+  await api(visitor, "/connections", { action: "connect", toUserId: me.id });
+  await page.goto(base + "/profile/" + sender.id);
+  await page.getByText("Review request").click();
+  const clickButton = (name) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await clickButton("Accept");
+  await page.getByRole("tab", { name: "Friends" }).click();
+  await page.getByText("Asha Kapoor", { exact: true }).first().waitFor();
+  await page.goto(base + "/notifications");
+  const another = user("Ravi Kumar");
+  await api(another, "/connections", { action: "connect", toUserId: me.id });
+  await page.reload();
+  await page
+    .getByRole("link", { name: /Ravi Kumar/ })
+    .first()
+    .click();
+  await clickButton("Decline");
+  await page.getByText("No pending requests right now.").waitFor();
+  assert.ok(
+    (await api(token, "/notifications")).some(
+      (n) => n.isRead && n.message.includes("Ravi Kumar"),
+    ),
+  );
+  await page.goto(base + "/notifications");
+  await clickButton("Mark all read");
+  await clickButton("Clear read");
+  await clickButton("Cancel");
+  await clickButton("Clear read");
+  await clickButton("Clear read alerts");
+  await page.getByRole("heading", { name: "All caught up" }).waitFor();
+  assert.deepEqual(await api(token, "/notifications"), []);
+  await page.goto(base + "/profile/" + sender.id);
+  await clickButton("More actions");
+  await page.getByRole("menuitem", { name: "Block Asha" }).click();
+  await clickButton("Block");
+  await page.waitForURL("**/discover");
+  await page.goto(base + "/settings");
+  await clickButton("Unblock");
+  await page.getByText("You haven't blocked anyone.").waitFor();
+  const recipient = await api(user("Mira Patel"), "/users/me");
+  await page.goto(base + "/profile/" + recipient.id);
+  await clickButton("Connect");
+  await page.getByRole("button", { name: "Requested" }).waitFor();
+  await page.goto(base + "/matches");
+  await page.getByRole("tab", { name: "Sent" }).click();
+  await page.getByText("Mira Patel", { exact: true }).first().waitFor();
+  console.log("PASS mobile requests, clear alerts, block and unblock");
   assert.deepEqual(errors, []);
   console.log("PASS creation, plans, cancellation");
 } finally {

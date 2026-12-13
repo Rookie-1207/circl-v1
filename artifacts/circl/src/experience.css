@@ -912,3 +912,107 @@ button:active:not(:disabled),
     height: auto;
   }
 }
+
+@media (max-width: 639px) {
+  .mast {
+    gap: 4px;
+    height: 64px;
+  }
+  .mast :is(.tool, .finder) {
+    width: 44px;
+    height: 44px;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    color: hsl(var(--foreground));
+  }
+  .mast :is(.tool, .finder) svg {
+    width: 21px;
+    height: 21px;
+  }
+  .dock .way {
+    font-size: 11px;
+    gap: 3px;
+    min-height: 54px;
+  }
+  .dock .way svg {
+    width: 21px;
+    height: 21px;
+  }
+  .dock [aria-current] svg {
+    stroke-width: 2.5;
+  }
+  .stage :is(input, textarea, select):not([type="radio"]) {
+    font-size: 16px;
+  }
+  .stage button:is(.min-h-9, .min-h-8, .min-h-10, .tag-choice),
+  [role="menuitem"] {
+    min-height: 44px;
+  }
+  .stage button[aria-label="More actions"] {
+    width: 44px;
+    height: 44px;
+  }
+  .people .profile-cover {
+    height: 68px;
+  }
+  .people .profile-cover + div {
+    padding-inline: 16px;
+  }
+  .people .profile-cover + div > div:first-child {
+    margin-bottom: 8px;
+  }
+  .people .profile-cover + div .h-24 {
+    height: 76px;
+    width: 76px;
+  }
+  .people .profile-cover + div .-mt-12 {
+    margin-top: -38px;
+  }
+}
+@media (max-width: 590px) {
+  .horizon {
+    min-height: 250px;
+  }
+  .hero-text {
+    padding: 18px 16px 75px;
+  }
+  .hero-text a {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .hero-text p {
+    font-size: 14px;
+  }
+  .overview a {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    align-items: center;
+    padding: 10px 4px;
+  }
+  .overview a span {
+    display: none;
+  }
+  .overview small {
+    font-size: 13px;
+  }
+  .overview strong {
+    font-size: 22px;
+  }
+  .home {
+    gap: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .mast {
+    gap: 0;
+  }
+  .hero-text a {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .hero-text .action svg {
+    display: none;
+  }
+}

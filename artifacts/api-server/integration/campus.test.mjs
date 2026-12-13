@@ -75,6 +75,23 @@ test(
       { action: "connect", toUserId: other.id },
       201,
     );
+    const [alert] = await call(b, "/notifications");
+    assert.equal(alert.type, "connection_request");
+    await call(
+      a,
+      "/notifications/" + alert.id + "/read",
+      "PATCH",
+      undefined,
+      404,
+    );
+    await call(a, "/connections/" + c.id, "PATCH", { status: "accepted" }, 409);
+    await call(
+      a,
+      "/connections",
+      "POST",
+      { action: "connect", toUserId: other.id },
+      409,
+    );
     await call(b, "/connections/" + c.id, "PATCH", { status: "accepted" });
     await call(b, "/connections/" + c.id, "PATCH", { status: "accepted" });
     await call(b, "/connections/" + c.id, "PATCH", { status: "rejected" }, 409);
@@ -100,11 +117,52 @@ test(
       "Message 50",
     );
     await call(b, "/notifications/read-all", "PATCH");
+    assert.equal((await call(b, "/notifications"))[0].isRead, true);
+    assert.equal((await call(a, "/notifications/read", "DELETE")).count, 0);
+    assert.equal((await call(b, "/notifications/read", "DELETE")).count, 1);
+    assert.deepEqual(await call(b, "/notifications"), []);
+    const [accepted] = await call(a, "/notifications");
+    assert.equal(accepted.isRead, false);
     await call(a, "/dashboard/stats");
     await call(a, "/users/" + other.id + "/block", "POST");
     assert.equal((await call(a, "/users/me/blocks")).length, 1);
     assert.equal((await call(b, "/connections")).length, 0);
+    assert.deepEqual(await call(a, "/notifications"), []);
+    await call(
+      a,
+      "/notifications/" + accepted.id + "/read",
+      "PATCH",
+      undefined,
+      404,
+    );
+    for (const person of [a, b]) {
+      assert.deepEqual(await call(person, "/conversations"), []);
+      await call(person, p, "GET", undefined, 404);
+      await call(person, p, "POST", { content: "Blocked" }, 403);
+    }
+    await call(a, "/users/" + other.id, "GET", undefined, 404);
+    await call(
+      a,
+      "/connections",
+      "POST",
+      { action: "connect", toUserId: other.id },
+      404,
+    );
     await call(a, "/users/" + other.id + "/block", "DELETE");
+    assert.equal((await call(b, "/connections")).length, 1);
+    const third = user("Gamma");
+    const recipient = await call(third, "/users/me");
+    const pending = await call(
+      a,
+      "/connections",
+      "POST",
+      { action: "connect", toUserId: recipient.id },
+      201,
+    );
+    await call(third, "/connections/" + pending.id, "PATCH", {
+      status: "rejected",
+    });
+    assert.deepEqual(await call(third, "/conversations"), []);
     await call(a, "/users/me", "DELETE");
   },
 );

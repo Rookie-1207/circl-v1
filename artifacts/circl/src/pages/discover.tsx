@@ -125,20 +125,22 @@ export default function Discover() {
   const visibleResults = results?.filter((r) => !actedIds.has(r.user.id));
 
   return (
-    <div className="space-y-6">
+    <div className="people space-y-3 sm:space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-end justify-between">
         <div>
           <h1 className="text-3xl font-display font-bold tracking-tight">
             Discover
           </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
+          <p className="hidden sm:block text-muted-foreground mt-1 text-sm">
             Find your next campus connection.
           </p>
         </div>
         <div className="relative w-full md:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search names, bios or universities…"
+            aria-label="Search people"
+            type="search"
+            placeholder="Name, bio or university"
             className="pl-9 bg-card"
             value={search}
             onChange={(e) => (setOffset(0), setSearch(e.target.value))}
@@ -146,22 +148,25 @@ export default function Discover() {
         </div>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-        {categories.map((cat) => (
-          <Button
-            key={cat}
-            variant={category === cat ? "default" : "secondary"}
-            size="sm"
-            className="rounded-full whitespace-nowrap"
-            onClick={() => (setOffset(0), setCategory(cat))}
-          >
-            {cat}
-          </Button>
-        ))}
-      </div>
+      {categories.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+          {categories.map((cat) => (
+            <Button
+              key={cat}
+              aria-pressed={category === cat}
+              variant={category === cat ? "default" : "secondary"}
+              size="sm"
+              className="rounded-full whitespace-nowrap"
+              onClick={() => (setOffset(0), setCategory(cat))}
+            >
+              {cat}
+            </Button>
+          ))}
+        </div>
+      )}
 
       {isLoading ? (
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[...Array(6)].map((_, i) => (
             <Skeleton key={i} className="h-[380px] rounded-2xl" />
           ))}
@@ -186,7 +191,7 @@ export default function Discover() {
           </Button>
         </div>
       ) : visibleResults && visibleResults.length > 0 ? (
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visibleResults.map((result, index) => {
             const shared = me
               ? [
@@ -259,7 +264,7 @@ export default function Discover() {
                       <Badge
                         key={interest}
                         variant="secondary"
-                        className="text-[10px] font-medium px-2 py-0"
+                        className="text-xs font-medium px-2 py-0"
                       >
                         {interest}
                       </Badge>
@@ -267,14 +272,14 @@ export default function Discover() {
                     {result.user.interests.length > 3 && (
                       <Badge
                         variant="secondary"
-                        className="text-[10px] font-medium px-2 py-0"
+                        className="text-xs font-medium px-2 py-0"
                       >
                         +{result.user.interests.length - 3}
                       </Badge>
                     )}
                   </div>
                 </CardContent>
-                <CardFooter className="px-6 py-4 bg-secondary/30 flex gap-3">
+                <CardFooter className="px-4 sm:px-6 py-3 bg-secondary/30 flex gap-3">
                   <Button
                     variant="outline"
                     className="w-full rounded-xl hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"

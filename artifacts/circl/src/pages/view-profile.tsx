@@ -147,9 +147,12 @@ export default function ViewProfile() {
         onSuccess: () => {
           toast({ title: `${user?.name ?? "User"} has been blocked.` });
           setBlockDialogOpen(false);
-          // Invalidate discover so blocked user disappears
           queryClient.invalidateQueries({
-            queryKey: getDiscoverUsersQueryKey(),
+            predicate: (q) =>
+              q.queryKey[0] !== getGetUserProfileQueryKey(userId)[0],
+          });
+          queryClient.removeQueries({
+            queryKey: getGetUserProfileQueryKey(userId),
           });
           setLocation("/discover");
         },
@@ -288,7 +291,10 @@ export default function ViewProfile() {
                 </Link>
               ) : relation?.status === "pending" &&
                 relation.fromUserId === userId ? (
-                <Link className="text-primary font-medium" href="/matches">
+                <Link
+                  className="text-primary font-medium"
+                  href="/matches?requests=1"
+                >
                   Review request
                 </Link>
               ) : relation && relation.status !== "pending" ? (

@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import {
   getPreferences,
   updatePreferences,
@@ -49,6 +49,7 @@ import { supabase } from "@/lib/supabase";
 import { UserAvatar } from "@/components/user-avatar";
 
 export default function Settings() {
+  const queryClient = useQueryClient();
   const { theme, setTheme, palette, setPalette } = useTheme();
   const { data: profile } = useGetMyProfile();
   const { logout, session } = useAuth();
@@ -73,7 +74,12 @@ export default function Settings() {
   const deleteAccount = useDeleteMyAccount();
 
   // Blocked users
-  const { data: blockedUsers, refetch: refetchBlocked } = useListBlockedUsers();
+  const {
+    data: blockedUsers,
+    isError: blocksError,
+    isLoading: blocksLoading,
+    refetch: refetchBlocked,
+  } = useListBlockedUsers();
   const unblockUser = useUnblockUser();
 
   const handleLogout = async () => {
@@ -146,7 +152,7 @@ export default function Settings() {
       {
         onSuccess: () => {
           toast({ title: `${userName} has been unblocked.` });
-          refetchBlocked();
+          queryClient.invalidateQueries();
         },
         onError: () => {
           toast({
@@ -305,7 +311,13 @@ export default function Settings() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {!blockedUsers || blockedUsers.length === 0 ? (
+            {blocksLoading ? (
+              <p>Loading…</p>
+            ) : blocksError ? (
+              <Button onClick={() => refetchBlocked()}>
+                Retry blocked list
+              </Button>
+            ) : !blockedUsers || blockedUsers.length === 0 ? (
               <p className="text-sm text-muted-foreground py-2">
                 You haven't blocked anyone.
               </p>

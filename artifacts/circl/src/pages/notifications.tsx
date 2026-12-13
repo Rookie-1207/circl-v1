@@ -1,6 +1,18 @@
+import {
+  AlertDialog,
+  AlertDialogTrigger,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import {
   useListNotifications,
+  useClearReadNotifications,
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   getListNotificationsQueryKey,
@@ -29,28 +41,33 @@ export default function Notifications() {
     isError,
     refetch,
   } = useListNotifications();
-  const markAllRead = useMarkAllNotificationsRead();
-  const markRead = useMarkNotificationRead();
+  const { toast } = useToast();
+  const fail = () =>
+    toast({
+      title: "Couldn’t update alerts. Try again.",
+      variant: "destructive",
+    });
+  const clear = useClearReadNotifications({
+    mutation: {
+      onSuccess: async () => {
+        await invalidateNotifications();
+        toast({ title: "Read alerts cleared" });
+      },
+      onError: fail,
+    },
+  });
 
   // Invalidate so the layout badge updates immediately
   const invalidateNotifications = () =>
     queryClient.invalidateQueries({ queryKey: getListNotificationsQueryKey() });
 
-  const handleMarkAll = () => {
-    markAllRead.mutate(undefined, {
-      onSuccess: invalidateNotifications,
-    });
-  };
-
+  // Hook callbacks still run when the alert link navigates away.
+  const mutation = { onSuccess: invalidateNotifications, onError: fail };
+  const markAllRead = useMarkAllNotificationsRead({ mutation });
+  const markRead = useMarkNotificationRead({ mutation });
+  const handleMarkAll = () => markAllRead.mutate(undefined);
   const handleNotificationClick = (id: number, isRead: boolean) => {
-    if (!isRead) {
-      markRead.mutate(
-        { id },
-        {
-          onSuccess: invalidateNotifications,
-        },
-      );
-    }
+    if (!isRead) markRead.mutate({ id });
   };
 
   const getIcon = (type: string) => {
@@ -97,15 +114,12 @@ export default function Notifications() {
   const hasUnread = notifications?.some((n) => !n.isRead);
 
   return (
-    <div className="space-y-6 max-w-2xl mx-auto">
+    <div className="space-y-4 max-w-2xl mx-auto">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-display font-bold tracking-tight">
             Alerts
           </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Stay updated with your campus network.
-          </p>
         </div>
         {hasUnread && (
           <Button
@@ -121,8 +135,8 @@ export default function Notifications() {
         )}
       </div>
 
-      <div className="flex gap-2">
-        {["All alerts", "Unread"].map((label, i) => (
+      <div className="flex items-center gap-2">
+        {["All", "Unread"].map((label, i) => (
           <Button
             size="sm"
             key={label}
@@ -133,6 +147,32 @@ export default function Notifications() {
             {label}
           </Button>
         ))}
+        {!unreadOnly && notifications?.some((n) => n.isRead) && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                className="ml-auto px-2"
+                disabled={clear.isPending || markAllRead.isPending}
+              >
+                Clear read
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogTitle>Clear read alerts?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This permanently deletes all your read alerts. Unread alerts,
+                requests and chats stay in place.
+              </AlertDialogDescription>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => clear.mutate(undefined)}>
+                  Clear read alerts
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </div>
       <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
         {isLoading ? (
@@ -172,7 +212,8 @@ export default function Notifications() {
               const link = getLink(notif.type, notif.actorId);
 
               return (
-                <div
+                <Link
+                  href={link}
                   key={notif.id}
                   className={cn(
                     "p-4 flex gap-4 transition-colors hover:bg-secondary/50 cursor-pointer",
@@ -182,7 +223,7 @@ export default function Notifications() {
                     handleNotificationClick(notif.id, notif.isRead)
                   }
                 >
-                  <Link href={link} className="shrink-0 pt-1">
+                  <div className="shrink-0 pt-1">
                     {notif.actor ? (
                       <div className="relative">
                         <UserAvatar user={notif.actor} className="h-10 w-10" />
@@ -205,19 +246,18 @@ export default function Notifications() {
                         {getIcon(notif.type)}
                       </div>
                     )}
-                  </Link>
+                  </div>
 
                   <div className="flex-1 min-w-0">
-                    <Link href={link}>
-                      <p
-                        className={cn(
-                          "text-sm",
-                          !notif.isRead && "font-medium text-foreground",
-                        )}
-                      >
-                        {notif.message}
-                      </p>
-                    </Link>
+                    <p
+                      className={cn(
+                        "text-sm break-words",
+                        !notif.isRead && "font-medium text-foreground",
+                      )}
+                    >
+                      {notif.message}
+                    </p>
+
                     <p className="text-xs text-muted-foreground mt-1 font-medium">
                       {formatDistanceToNow(new Date(notif.createdAt), {
                         addSuffix: true,
@@ -230,7 +270,7 @@ export default function Notifications() {
                       <div className="h-2 w-2 rounded-full bg-primary" />
                     </div>
                   )}
-                </div>
+                </Link>
               );
             })}
           </div>

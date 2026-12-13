@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { Link } from "wouter";
 import { AlertCircle, MessageSquare, ChevronRight } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { format, isToday } from "date-fns";
 import { Button } from "@/components/ui/button";
 
 export default function Conversations() {
@@ -79,7 +79,7 @@ export default function Conversations() {
           <div className="divide-y overflow-y-auto">
             {conversations.map((conv) => (
               <Link key={conv.id} href={`/conversations/${conv.id}`}>
-                <div className="p-4 flex items-center gap-4 hover:bg-secondary/50 transition-colors cursor-pointer group">
+                <div className="p-3 sm:p-4 flex items-center gap-3 sm:gap-4 hover:bg-secondary/50 transition-colors cursor-pointer group">
                   <div className="relative shrink-0">
                     <UserAvatar
                       user={conv.otherUser}
@@ -98,10 +98,13 @@ export default function Conversations() {
                       <h3 className="font-display font-bold truncate pr-2">
                         {conv.otherUser.name}
                       </h3>
-                      <span className="text-[10px] text-muted-foreground whitespace-nowrap font-medium">
-                        {formatDistanceToNow(new Date(conv.updatedAt), {
-                          addSuffix: true,
-                        })}
+                      <span className="text-xs text-muted-foreground whitespace-nowrap font-medium">
+                        {format(
+                          new Date(conv.updatedAt),
+                          isToday(new Date(conv.updatedAt))
+                            ? "h:mm a"
+                            : "d MMM",
+                        )}
                       </span>
                     </div>
                     <p
@@ -111,7 +114,7 @@ export default function Conversations() {
                     </p>
                   </div>
 
-                  <ChevronRight className="h-5 w-5 text-muted-foreground/50 group-hover:text-primary transition-colors shrink-0" />
+                  <ChevronRight className="hidden sm:block h-5 w-5 text-muted-foreground/50 group-hover:text-primary transition-colors shrink-0" />
                 </div>
               </Link>
             ))}

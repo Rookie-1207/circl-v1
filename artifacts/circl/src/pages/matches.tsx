@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   useListConnections,
   useUpdateConnection,
@@ -25,9 +26,15 @@ import { useToast } from "@/hooks/use-toast";
 import { useGetMyProfile } from "@workspace/api-client-react";
 
 export default function Matches() {
+  const [filter, setFilter] = useState("");
   const search = useSearch();
   const [, setLocation] = useLocation();
-  const { data: profile } = useGetMyProfile();
+  const {
+    data: profile,
+    isLoading: profileLoading,
+    isError: profileError,
+    refetch: reloadProfile,
+  } = useGetMyProfile();
   const {
     data: pendingConnections,
     isLoading: pendingLoading,
@@ -86,18 +93,27 @@ export default function Matches() {
     );
   };
 
-  const isLoading = pendingLoading || acceptedLoading;
-  const isError = pendingError || acceptedError;
+  const outgoing =
+    pendingConnections?.filter((c) => c.fromUserId === profile?.id) ?? [];
+  const contacts = acceptedConnections?.filter((c) => {
+    const person = c.toUserId === profile?.id ? c.fromUser : c.toUser;
+    return person?.name.toLowerCase().includes(filter.trim().toLowerCase());
+  });
+  const isLoading = profileLoading || acceptedLoading;
+  const isError = profileError || acceptedError;
 
   return (
-    <div className="space-y-6">
-      <div>
+    <div className="space-y-4 max-w-3xl">
+      <div className="flex items-center justify-between">
         <h1 className="text-3xl font-display font-bold tracking-tight">
           Your circle
         </h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Manage your connections and pending requests.
-        </p>
+        <Link
+          href="/discover"
+          className="flex items-center h-11 text-primary font-semibold text-sm"
+        >
+          + Find people
+        </Link>
       </div>
 
       <Tabs
@@ -105,8 +121,8 @@ export default function Matches() {
         defaultValue={search.includes("requests") ? "pending" : "matches"}
         className="w-full"
       >
-        <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="matches">Connections</TabsTrigger>
+        <TabsList className="grid w-full h-13 rounded-2xl grid-cols-3 [&>button]:h-11 [&>button]:rounded-xl [&>button]:px-1">
+          <TabsTrigger value="matches">Friends</TabsTrigger>
           <TabsTrigger value="pending">
             Requests
             {incomingPendingConnections.length > 0 && (
@@ -115,9 +131,10 @@ export default function Matches() {
               </span>
             )}
           </TabsTrigger>
+          <TabsTrigger value="sent">Sent</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="matches" className="mt-6">
+        <TabsContent value="matches" className="mt-4">
           {isLoading ? (
             <div className="grid gap-4 sm:grid-cols-2">
               {[...Array(4)].map((_, i) => (
@@ -138,14 +155,27 @@ export default function Matches() {
               <Button
                 className="mt-6 rounded-full"
                 variant="outline"
-                onClick={() => refetchAccepted()}
+                onClick={() =>
+                  profileError ? reloadProfile() : refetchAccepted()
+                }
               >
                 Retry
               </Button>
             </div>
           ) : acceptedConnections && acceptedConnections.length > 0 ? (
             <div className="grid gap-4 sm:grid-cols-2">
-              {acceptedConnections.map((conn) => {
+              {acceptedConnections.length > 4 && (
+                <input
+                  type="search"
+                  aria-label="Search friends"
+                  className="w-full px-4 border bg-card sm:col-span-2"
+                  placeholder="Search friends"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                />
+              )}
+              {!contacts?.length && <p role="status">No friends found.</p>}
+              {contacts?.map((conn) => {
                 // Show the other person, not the current user
                 const user =
                   conn.toUserId === profile?.id ? conn.fromUser : conn.toUser;
@@ -180,7 +210,7 @@ export default function Matches() {
                       <Button
                         size="icon"
                         variant="secondary"
-                        className="rounded-full shrink-0"
+                        className="rounded-full shrink-0 size-11 bg-primary/10 text-primary"
                         aria-label={`Message ${user.name}`}
                         onClick={() =>
                           convId
@@ -213,21 +243,63 @@ export default function Matches() {
           )}
         </TabsContent>
 
-        <TabsContent value="pending" className="mt-6">
-          {isLoading ? (
+        <TabsContent value="sent" className="mt-4 space-y-3">
+          {pendingLoading || profileLoading ? (
+            <Skeleton className="h-20" />
+          ) : pendingError || profileError ? (
+            <Button
+              onClick={() =>
+                profileError ? reloadProfile() : refetchPending()
+              }
+            >
+              Retry
+            </Button>
+          ) : outgoing.length ? (
+            outgoing.map(
+              ({ id, toUser }) =>
+                toUser && (
+                  <Link
+                    key={id}
+                    href={`/profile/${toUser.id}`}
+                    className="flex items-center gap-3 p-4 bg-card rounded-2xl shadow-sm"
+                  >
+                    <UserAvatar user={toUser} className="size-12" />
+                    <strong className="truncate">{toUser.name}</strong>
+                    <span className="ml-auto text-xs text-muted-foreground">
+                      Pending
+                    </span>
+                  </Link>
+                ),
+            )
+          ) : (
+            <div className="text-center py-12">
+              <p>No outgoing requests</p>
+              <Link
+                className="inline-flex items-center h-11 font-semibold text-primary"
+                href="/discover"
+              >
+                Discover people
+              </Link>
+            </div>
+          )}
+        </TabsContent>
+        <TabsContent value="pending" className="mt-4">
+          {pendingLoading || profileLoading ? (
             <div className="grid gap-4 sm:grid-cols-2">
               {[...Array(2)].map((_, i) => (
                 <Skeleton key={i} className="h-36 rounded-xl" />
               ))}
             </div>
-          ) : isError ? (
+          ) : pendingError || profileError ? (
             <div className="flex flex-col items-center justify-center py-20 text-center text-muted-foreground">
               <AlertCircle className="h-10 w-10 mb-4 opacity-20" />
               <p>Couldn't load pending requests.</p>
               <Button
                 className="mt-6 rounded-full"
                 variant="outline"
-                onClick={() => refetchPending()}
+                onClick={() =>
+                  profileError ? reloadProfile() : refetchPending()
+                }
               >
                 Retry
               </Button>
@@ -269,14 +341,14 @@ export default function Matches() {
                       <div className="flex gap-2 mt-4">
                         <Button
                           variant="outline"
-                          className="flex-1 rounded-lg"
+                          className="flex-1 rounded-xl h-11"
                           onClick={() => handleUpdate(conn.id, "rejected")}
                           disabled={updateConnection.isPending}
                         >
                           <X className="h-4 w-4 mr-2" /> Decline
                         </Button>
                         <Button
-                          className="flex-1 rounded-lg"
+                          className="flex-1 rounded-xl h-11"
                           onClick={() => handleUpdate(conn.id, "accepted")}
                           disabled={updateConnection.isPending}
                         >

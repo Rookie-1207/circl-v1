@@ -1078,6 +1078,77 @@ export function useListNotifications<TData = Awaited<ReturnType<typeof listNotif
 
 
 
+export const getClearReadNotificationsUrl = () => {
+
+
+
+
+  return `/api/notifications/read`
+}
+
+/**
+ * @summary Delete only the signed-in user’s read notifications
+ */
+export const clearReadNotifications = async ( options?: RequestInit): Promise<ReadAllResult> => {
+
+  return customFetch<ReadAllResult>(getClearReadNotificationsUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getClearReadNotificationsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearReadNotifications>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof clearReadNotifications>>, TError,void, TContext> => {
+
+const mutationKey = ['clearReadNotifications'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof clearReadNotifications>>, void> = () => {
+
+
+          return  clearReadNotifications(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClearReadNotificationsMutationResult = NonNullable<Awaited<ReturnType<typeof clearReadNotifications>>>
+
+    export type ClearReadNotificationsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete only the signed-in user’s read notifications
+ */
+export const useClearReadNotifications = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearReadNotifications>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof clearReadNotifications>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getClearReadNotificationsMutationOptions(options));
+    }
+
 export const getMarkAllNotificationsReadUrl = () => {
 
 

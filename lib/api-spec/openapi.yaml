@@ -276,6 +276,19 @@ paths:
                 items:
                   $ref: "#/components/schemas/Notification"
 
+  /notifications/read:
+    delete:
+      operationId: clearReadNotifications
+      tags: [notifications]
+      summary: Delete only the signed-in user’s read notifications
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadAllResult"
+
   /notifications/read-all:
     patch:
       operationId: markAllNotificationsRead
