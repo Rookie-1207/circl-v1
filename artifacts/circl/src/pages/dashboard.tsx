@@ -1,3 +1,4 @@
+import { SoloBreak } from "@/components/solo-break";
 import { BreakFinder } from "@/components/break-finder";
 import { PlanIcon } from "@/components/plan-icon";
 import { useState, useEffect } from "react";
@@ -162,6 +163,12 @@ export default function Dashboard() {
         <div className="space-y-5 min-w-0">
           {!isLoading && !isError && (
             <BreakFinder plans={nearby} now={now} next={mine[0]} />
+          )}
+          {isError && (
+            <section className="break-card">
+              Schedule unavailable. Check your free time before starting.
+              <SoloBreak />
+            </section>
           )}
           <section className="paper agenda">
             <div className="panel-heading">

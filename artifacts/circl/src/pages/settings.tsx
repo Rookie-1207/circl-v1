@@ -132,6 +132,14 @@ export default function Settings() {
             "Your account has been scheduled for permanent deletion in 30 days. You have been signed out.",
         });
         setDeleteDialogOpen(false);
+        try {
+          localStorage.removeItem("circl:solo:v1:" + session.user.id);
+        } catch {
+          toast({
+            title:
+              "Clear this browser’s site data to remove local focus history.",
+          });
+        }
         // Step 3: Sign out immediately
         await logout();
       },

@@ -102,6 +102,7 @@ try {
   await api(other, "/conversations/" + chat.id + "/messages", {
     content: "See you at the courts!",
   });
+  let invitation;
   for (const [i, [category, title, location]] of [
     ["study", "Algorithms study circle", "Central Library · Room 4"],
     ["badminton", "Evening doubles", "North Court"],
@@ -114,6 +115,7 @@ try {
       scheduledAt: new Date(Date.now() + 3600000 * (i + 2)).toISOString(),
       maxParticipants: 4,
     });
+    if (i === 2) invitation = "/happening-now?plan=" + plan.id;
     if (i === 1) await api(other, "/activities/" + plan.id + "/join", {});
     if (i === 0) {
       await api(token, "/activities/" + plan.id + "/join", {});
@@ -126,6 +128,8 @@ try {
       );
     }
   }
+  await page.goto(base + invitation);
+  await page.waitForURL("**/login");
   await page.addInitScript(
     (session) =>
       localStorage.setItem(
@@ -135,6 +139,10 @@ try {
     auth,
   );
   page.setDefaultTimeout(12000);
+  await page.reload();
+  await page.waitForURL(base + invitation);
+  await page.getByRole("heading", { name: "Coffee between classes" }).waitFor();
+  console.log("PASS invitation after session restoration");
   for (const width of [390, 1366]) {
     await page.setViewportSize({ width, height: 850 });
     for (const route of [
@@ -262,6 +270,28 @@ try {
   await page.getByRole("button", { name: "Cancel activity" }).click();
   await page.getByText("Activity cancelled").first().waitFor();
   await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(base + "/dashboard");
+  await page.getByRole("button", { name: /Solo focus/ }).click();
+  await page.getByRole("button", { name: "Interview", exact: true }).click();
+  await page.getByRole("button", { name: "5 min", exact: true }).click();
+  await page.reload();
+  await page.getByRole("timer").waitFor();
+  await page.getByRole("button", { name: "Yes", exact: true }).click();
+  await page.getByText(/1 finished · 7 days/).click();
+  await page.getByText(/1 finished · 1 useful/).waitFor();
+  const download = page.waitForEvent("download");
+  await page.getByText("Export", { exact: true }).click();
+  assert.equal((await download).suggestedFilename(), "circl-focus.json");
+  await page.getByRole("button", { name: "Erase", exact: true }).click();
+  await page.reload();
+  await page.getByText(/Try a short task/).waitFor();
+  await page.route("**/api/activities*", (r) => r.abort());
+  await page.reload();
+  await page.getByText(/Schedule unavailable/).waitFor();
+  await page.unroute("**/api/activities*");
+  console.log(
+    "PASS solo task, reload, feedback, export, erasure, feed unavailable",
+  );
   await api(other, "/activities", {
     title: "Sketch break",
     category: "study",

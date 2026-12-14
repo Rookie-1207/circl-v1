@@ -1,3 +1,4 @@
+import { SoloBreak } from "./solo-break";
 import { useState } from "react";
 import { Link } from "wouter";
 import { addMinutes, format, isSameDay } from "date-fns";
@@ -179,6 +180,11 @@ export function BreakFinder({
           )}
         </div>
       )}
+      <SoloBreak
+        deadline={
+          minutes ? +end : next ? Date.parse(next.scheduledAt) : undefined
+        }
+      />
     </section>
   );
 }
