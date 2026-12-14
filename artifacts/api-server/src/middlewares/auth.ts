@@ -350,7 +350,10 @@ async function findOrCreateUser(
       name: displayName.slice(0, 80),
       university: university.slice(0, 120),
       avatarUrl:
-        avatarUrl && avatarUrl.length <= 300 && /^https:\/\//i.test(avatarUrl)
+        !process.env.CIRCL_CAMPUS &&
+        avatarUrl &&
+        avatarUrl.length <= 300 &&
+        /^https:\/\//i.test(avatarUrl)
           ? avatarUrl
           : null,
       interests: [],

@@ -40,9 +40,9 @@ export function formatUserProfile(user: UserRow, self = false, friend = false) {
     lookingFor,
     availability,
     goals,
-    avatarUrl,
     isOnline,
   } = user;
+  const avatarUrl = process.env.CIRCL_CAMPUS ? null : user.avatarUrl;
   if (!self && !friend && !user.discoverable) {
     return {
       id,

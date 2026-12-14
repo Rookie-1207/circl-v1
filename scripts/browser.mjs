@@ -446,6 +446,15 @@ try {
     await page.locator("#directory").getAttribute("aria-checked"),
     "false",
   );
+  await api(token, "/activities", {
+    title: "My campus session",
+    location: "Student centre",
+    category: "study",
+    durationMinutes: 15,
+    scheduledAt: new Date(Date.now() + 21600000).toISOString(),
+    latitude: 12,
+    longitude: 77,
+  });
   const nearby = await api(other, "/activities", {
     title: "Library lab",
     durationMinutes: 15,

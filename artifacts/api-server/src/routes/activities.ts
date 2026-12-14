@@ -111,14 +111,18 @@ function formatActivity(
   participantCount: number,
   userParticipantStatus: string | null,
   distanceKm: number | null,
+  isHost: boolean,
 ) {
+  const showVenue =
+    isHost ||
+    (userParticipantStatus === "accepted" && activity.status !== "cancelled");
   return {
     id: activity.id,
     category: activity.category,
     title: activity.title,
-    location: activity.location,
-    latitude: activity.latitude ?? null,
-    longitude: activity.longitude ?? null,
+    location: showVenue ? activity.location : "Location after joining",
+    latitude: showVenue ? (activity.latitude ?? null) : null,
+    longitude: showVenue ? (activity.longitude ?? null) : null,
     scheduledAt: activity.scheduledAt.toISOString(),
     instant: activity.instant,
     durationMinutes: activity.durationMinutes ?? undefined,
@@ -319,6 +323,8 @@ router.get("/activities", async (req, res): Promise<void> => {
     // Distance
     let distanceKm: number | null = null;
     if (
+      (a.hostUserId === currentUserId ||
+        userStatusMap.get(a.id) === "accepted") &&
       lat !== undefined &&
       lng !== undefined &&
       a.latitude != null &&
@@ -335,6 +341,7 @@ router.get("/activities", async (req, res): Promise<void> => {
         participantCount,
         userStatusMap.get(a.id) ?? null,
         distanceKm,
+        a.hostUserId === currentUserId,
       ),
       isHost: a.hostUserId === currentUserId,
       _scheduledAt: a.scheduledAt,
@@ -459,6 +466,7 @@ router.get("/activities/:id", async (req, res): Promise<void> => {
       accepted.length,
       mine?.status ?? null,
       null,
+      isHost,
     ),
     isHost,
     roster:
@@ -521,7 +529,7 @@ router.post("/activities", async (req, res): Promise<void> => {
     .where(eq(usersTable.id, currentUserId));
 
   res.status(201).json({
-    ...formatActivity(activity, formatUserProfile(host!), 0, null, null),
+    ...formatActivity(activity, formatUserProfile(host!), 0, null, null, true),
     isHost: true,
   });
 });

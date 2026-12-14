@@ -27,6 +27,25 @@ router.use(
     message: { error: "Too many requests. Please try again later." },
   }),
 );
+// Per-subject write budgets stay independent of reads on shared campus Wi-Fi.
+for (const [path, limit, identifier] of [
+  ["/connections", 15, "invitations"],
+  ["/conversations/:id/messages", 90, "messages"],
+  ["/activities", 12, "hosting"],
+] as const) {
+  router.post(
+    path,
+    rateLimit({
+      windowMs: 900000,
+      limit,
+      identifier,
+      standardHeaders: "draft-8",
+      legacyHeaders: false,
+      keyGenerator: (req) => identifier + "-" + req.auth.userId,
+      message: { error: "Too many submissions. Try again in a few minutes." },
+    }),
+  );
+}
 router.use(casesRouter);
 router.use(usersRouter);
 router.use(connectionsRouter);

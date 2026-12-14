@@ -93,6 +93,12 @@ router.patch("/users/me", async (req, res): Promise<void> => {
     return;
   }
 
+  if (process.env.CIRCL_CAMPUS && parsed.data.avatarUrl) {
+    res
+      .status(403)
+      .json({ error: "Profile photos are disabled for this campus" });
+    return;
+  }
   const [updated] = await db
     .update(usersTable)
     .set(parsed.data)

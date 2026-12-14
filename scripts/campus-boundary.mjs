@@ -86,3 +86,25 @@ assert.deepEqual(
   ["Session 202"],
 );
 console.log("PASS", campus, "isolated routes and interval beyond row 200");
+const photo = await fetch(base + "/api/users/me", {
+  method: "PATCH",
+  headers: {
+    authorization: "Bearer " + me,
+    "content-type": "application/json",
+  },
+  body: JSON.stringify({ avatarUrl: "https://example.invalid/avatar.png" }),
+});
+assert.equal(photo.status, 403);
+for (let i = 0; i < 16; i++) {
+  const r = await fetch(base + "/api/connections", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer " + me,
+      "content-type": "application/json",
+    },
+    body: "{}",
+  });
+  assert.equal(r.status, i === 15 ? 429 : 400);
+}
+await get(me, "users/me");
+console.log("PASS disabled photos and bounded invitation attempts");

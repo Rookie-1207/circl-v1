@@ -837,8 +837,10 @@ function CreateActivitySheet({
 
           <p className="text-xs text-muted-foreground">
             {privatePlan
-              ? "Only your connections can see the meeting details."
-              : "All signed-in users can see the meeting location, including people from other schools. Choose a public place."}
+              ? "Your connections can see the title and description."
+              : "The title and description are visible to everyone in Circl."}{" "}
+            Keep exact directions in Location. Confirmed guests see it,
+            including anyone who joins instantly. Choose a public meeting point.
           </p>
           <label className="flex gap-2 text-sm">
             <input

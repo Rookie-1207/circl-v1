@@ -53,6 +53,8 @@ test(
       category: "badminton",
       location: "Campus court",
       scheduledAt: new Date(Date.now() + 86400000).toISOString(),
+      latitude: 12,
+      longitude: 77,
       durationMinutes: 20,
       maxParticipants: 2,
     };
@@ -67,6 +69,17 @@ test(
       body: { requests },
     } = await api(host, path);
     assert.equal(requests.length, 4);
+    const pendingDetail = (await api(players[0], path)).body;
+    const pendingList = (await api(players[0], "?lat=12&lng=77")).body.find(
+      (p) => p.id === activity.id,
+    );
+    for (const plan of [pendingDetail, pendingList]) {
+      assert.equal(plan.location, "Location after joining");
+      assert.deepEqual(
+        [plan.latitude, plan.longitude, plan.distanceKm],
+        [null, null, null],
+      );
+    }
     assert.deepEqual((await api(players[0], path)).body.requests, []);
     const decide = (token, index, status, expected) =>
       api(
@@ -89,6 +102,8 @@ test(
     );
     assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
     const confirmed = (await api(players[0], path)).body;
+    assert.equal(confirmed.location, create.location);
+    assert.equal(confirmed.latitude, 12);
     assert.equal(confirmed.status, "full");
     assert.equal(confirmed.roster.length, 2);
     assert.deepEqual(confirmed.requests, []);
@@ -100,6 +115,7 @@ test(
 
     await api(players[0], path + "/join", "DELETE");
     assert.equal((await api(host, path)).body.status, "open");
+    assert.equal((await api(players[0], path)).body.latitude, null);
     const waiting = results.findIndex((r) => r.status === 409) + 1;
     await api(players[waiting], path + "/join", "DELETE");
     assert.equal((await api(host, path)).body.requests.length, 0);

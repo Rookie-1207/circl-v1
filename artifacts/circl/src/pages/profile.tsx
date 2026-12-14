@@ -342,24 +342,28 @@ export default function Profile() {
       <div className="profile-header flex flex-col sm:flex-row items-center sm:items-start gap-6 bg-card p-6 rounded-2xl border shadow-sm">
         <div className="flex flex-col items-center gap-3">
           <UserAvatar user={profile} className="h-24 w-24 text-2xl" />
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handlePhotoSelected}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="rounded-full"
-            disabled={isUploadingPhoto || updateProfile.isPending}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload className="h-4 w-4 mr-2" />
-            {isUploadingPhoto ? "Uploading..." : "Upload photo"}
-          </Button>
+          {import.meta.env.VITE_ALLOW_PHOTOS === "true" && (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handlePhotoSelected}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                disabled={isUploadingPhoto || updateProfile.isPending}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                {isUploadingPhoto ? "Uploading..." : "Upload photo"}
+              </Button>
+            </>
+          )}
         </div>
         <div className="text-center sm:text-left">
           <h2 className="text-2xl font-display font-bold">{profile.name}</h2>
@@ -559,24 +563,26 @@ export default function Profile() {
               />
             </div>
 
-            <FormField
-              control={form.control}
-              name="avatarUrl"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Avatar URL (Optional)</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      value={field.value || ""}
-                      className="bg-secondary/50"
-                      placeholder="https://..."
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {import.meta.env.VITE_ALLOW_PHOTOS === "true" && (
+              <FormField
+                control={form.control}
+                name="avatarUrl"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Avatar URL (Optional)</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        value={field.value || ""}
+                        className="bg-secondary/50"
+                        placeholder="https://..."
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
           </div>
 
           <div className="bg-card p-6 rounded-2xl border shadow-sm space-y-8">
