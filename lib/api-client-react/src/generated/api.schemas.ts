@@ -160,6 +160,7 @@ export const NotificationType = {
   match: 'match',
   activity: 'activity',
   safety: 'safety',
+  expired: 'expired',
 } as const;
 
 export interface Notification {
@@ -314,6 +315,8 @@ export const ActivityUserParticipantStatus = {
   accepted: 'accepted',
   rejected: 'rejected',
   pending: 'pending',
+  expired: 'expired',
+  cancelled: 'cancelled',
 } as const;
 
 export type ActivityHost = {
@@ -419,6 +422,7 @@ export type GetMessagesParams = {
 };
 
 export type ListActivitiesParams = {
+  instantOnly?: boolean;
   finishBy?: string;
   afterStart?: string;
   afterId?: number;

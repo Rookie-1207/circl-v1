@@ -472,7 +472,7 @@ export const listNotificationsResponseActorProfileCompletionMax = 100;
 
 export const ListNotificationsResponseItem = zod.object({
   "id": zod.int(),
-  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match', 'activity', 'safety']),
+  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match', 'activity', 'safety', 'expired']),
   "activityId": zod.int().nullish(),
   "message": zod.string(),
   "isRead": zod.boolean(),
@@ -532,7 +532,7 @@ export const markNotificationReadResponseActorProfileCompletionMax = 100;
 
 export const MarkNotificationReadResponse = zod.object({
   "id": zod.int(),
-  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match', 'activity', 'safety']),
+  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match', 'activity', 'safety', 'expired']),
   "activityId": zod.int().nullish(),
   "message": zod.string(),
   "isRead": zod.boolean(),
@@ -705,6 +705,7 @@ export const UpdatePreferencesResponse = zod.object({
 
 
 export const ListActivitiesQueryParams = zod.object({
+  "instantOnly": zod.coerce.boolean().optional(),
   "finishBy": zod.coerce.string().optional(),
   "afterStart": zod.coerce.string().optional(),
   "afterId": zod.coerce.number().int().optional(),
@@ -750,7 +751,7 @@ export const ListActivitiesResponseItem = zod.object({
   "status": zod.enum(['open', 'full', 'cancelled', 'completed']),
   "participantCount": zod.int(),
   "distanceKm": zod.number().nullish(),
-  "userParticipantStatus": zod.union([zod.literal('accepted'),zod.literal('rejected'),zod.literal('pending'),zod.literal(null)]).nullable(),
+  "userParticipantStatus": zod.union([zod.literal('accepted'),zod.literal('rejected'),zod.literal('pending'),zod.literal('expired'),zod.literal('cancelled'),zod.literal(null)]).nullable(),
   "createdAt": zod.coerce.date(),
   "host": zod.object({
   "id": zod.int(),
@@ -821,7 +822,7 @@ export const CreateActivityResponse = zod.object({
   "status": zod.enum(['open', 'full', 'cancelled', 'completed']),
   "participantCount": zod.int(),
   "distanceKm": zod.number().nullish(),
-  "userParticipantStatus": zod.union([zod.literal('accepted'),zod.literal('rejected'),zod.literal('pending'),zod.literal(null)]).nullable(),
+  "userParticipantStatus": zod.union([zod.literal('accepted'),zod.literal('rejected'),zod.literal('pending'),zod.literal('expired'),zod.literal('cancelled'),zod.literal(null)]).nullable(),
   "createdAt": zod.coerce.date(),
   "host": zod.object({
   "id": zod.int(),
@@ -871,7 +872,7 @@ export const ActivityDetailsResponse = zod.object({
   "status": zod.enum(['open', 'full', 'cancelled', 'completed']),
   "participantCount": zod.int(),
   "distanceKm": zod.number().nullish(),
-  "userParticipantStatus": zod.union([zod.literal('accepted'),zod.literal('rejected'),zod.literal('pending'),zod.literal(null)]).nullable(),
+  "userParticipantStatus": zod.union([zod.literal('accepted'),zod.literal('rejected'),zod.literal('pending'),zod.literal('expired'),zod.literal('cancelled'),zod.literal(null)]).nullable(),
   "createdAt": zod.coerce.date(),
   "host": zod.object({
   "id": zod.int(),

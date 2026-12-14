@@ -2,7 +2,7 @@ import { useTimetable } from "./timetable";
 import { useOutcome } from "./outcomes";
 import { SoloBreak } from "./solo-break";
 import { useState, useEffect, useRef } from "react";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { addMinutes, format, isSameDay } from "date-fns";
 import { ChevronRight, Plus, Timer, X } from "lucide-react";
 import { useListActivities, type Activity } from "@workspace/api-client-react";
@@ -16,10 +16,14 @@ export const ideas = [
 const windows = [15, 30, 60, 90];
 
 export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
+  const instantLink = new URLSearchParams(useSearch()).get("instant") === "1";
+  const [instant, setInstant] = useState(instantLink);
   const [slot, setSlot] = useState<{
     minutes: number;
     deadline: number;
-  } | null>(null);
+  } | null>(
+    instantLink ? { minutes: 30, deadline: Date.now() + 1800000 } : null,
+  );
   const calendar = useTimetable(now);
   const [reserve, setReserve] = useState(10);
   const [walk, setWalk] = useState(false);
@@ -37,10 +41,14 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
   const [intent, setIntent] = useState("");
   const finish = new Date(finishBy).toISOString();
   const search = useListActivities(
-    { finishBy: finish, category: intent || undefined },
+    {
+      instantOnly: instant || undefined,
+      finishBy: finish,
+      category: intent || undefined,
+    },
     {
       query: {
-        queryKey: ["campus-feed", "fit", finish, intent],
+        queryKey: ["campus-feed", "fit", finish, intent, instant],
         enabled: !!minutes && available > 0,
         refetchInterval: 30000,
         retry: (failures, error) =>
@@ -208,6 +216,14 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
                   ))}
                 </select>
               )}
+              <button
+                type="button"
+                aria-pressed={instant}
+                className="min-h-11 text-sm font-semibold rounded-xl px-3 block mb-2 border aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                onClick={() => setInstant(!instant)}
+              >
+                {instant ? "✓ Instant join only" : "Instant join only"}
+              </button>
               <strong className="text-sm">
                 {search.isError ? (
                   <button onClick={() => search.refetch()}>
@@ -217,6 +233,8 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
                   "Checking your break…"
                 ) : fits.length ? (
                   "Plans that fit"
+                ) : instant ? (
+                  "No instant places fit. Turn off the filter to include requests."
                 ) : (
                   "No open plans fit this break yet."
                 )}

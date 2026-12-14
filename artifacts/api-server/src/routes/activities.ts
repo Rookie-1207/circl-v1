@@ -66,6 +66,7 @@ const CreateActivitySchema = z.object({
 });
 
 const ListActivitiesSchema = z.object({
+  instantOnly: z.enum(["true", "false"]).optional(),
   finishBy: z.string().datetime({ offset: true }).optional(),
   afterStart: z.string().datetime({ offset: true }).optional(),
   afterId: z.coerce.number().int().positive().max(2147483647).optional(),
@@ -175,6 +176,8 @@ router.get("/activities", async (req, res): Promise<void> => {
     ...(isIndoor !== undefined ? [eq(activitiesTable.isIndoor, isIndoor)] : []),
   ];
 
+  if (query.data.instantOnly === "true")
+    conditions.push(eq(activitiesTable.instant, true));
   const { finishBy, afterStart, afterId } = query.data;
   if (Boolean(afterStart) !== Boolean(afterId)) {
     res.status(400).json({ error: "Incomplete cursor" });
@@ -189,7 +192,7 @@ router.get("/activities", async (req, res): Promise<void> => {
     conditions.push(
       lte(activitiesTable.scheduledAt, new Date(finishBy)),
       sql`
-      activities.status='open' and activities.host_user_id<>${currentUserId}
+      activities.status='open' and not exists(select 1 from reports where subject_id=activities.host_user_id and status in ('restricted','appealed','upheld')) and activities.host_user_id<>${currentUserId}
       and activities.duration_minutes>0
       and activities.scheduled_at + activities.duration_minutes * interval '1 minute' <= ${finishBy}::timestamptz
       and not exists(select 1 from activity_participants p where p.activity_id=activities.id and p.user_id=${currentUserId})

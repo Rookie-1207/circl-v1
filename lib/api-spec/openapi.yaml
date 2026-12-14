@@ -446,6 +446,7 @@ paths:
       operationId: listActivities
       tags: [activities]
       parameters:
+        - { in: query, name: instantOnly, schema: { type: boolean } }
         - { in: query, name: finishBy, schema: { type: string } }
         - { in: query, name: afterStart, schema: { type: string } }
         - { in: query, name: afterId, schema: { type: integer } }
@@ -744,7 +745,7 @@ components:
           type: integer
         type:
           type: string
-          enum: [connection_request, connection_accepted, message, match, activity, safety]
+          enum: [connection_request, connection_accepted, message, match, activity, safety, expired]
         activityId:
           type: ["integer", "null"]
         message:
@@ -894,7 +895,7 @@ components:
             status: { type: string, enum: [open, full, cancelled, completed] }
             participantCount: { type: integer }
             distanceKm: { type: [number, 'null'] }
-            userParticipantStatus: { type: [string, 'null'], enum: [accepted, rejected, pending, null] }
+            userParticipantStatus: { type: [string, 'null'], enum: [accepted, rejected, pending, expired, cancelled, null] }
             createdAt: { type: string, format: date-time }
             host:
               type: object

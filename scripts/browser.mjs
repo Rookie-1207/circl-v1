@@ -329,6 +329,10 @@ try {
   });
   await finder.getByText("1 hr", { exact: true }).click();
   await finder.getByText("Sketch break").waitFor();
+  await finder.getByText("Instant join only", { exact: true }).click();
+  await finder.getByText(/No instant places fit/).waitFor();
+  await finder.getByText("✓ Instant join only").click();
+  await finder.getByText("Sketch break").waitFor();
   await finder.getByLabel("Keep 10 min to get to class").check();
   await finder.getByText("No open plans fit this break yet.").waitFor();
   await finder.getByLabel("Keep 10 min to get to class").uncheck();

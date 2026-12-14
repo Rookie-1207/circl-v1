@@ -92,7 +92,21 @@ if (expressHandler) {
   const expire = async () => {
     try {
       await pool.query(
-        `delete from activity_participants p using activities a where p.activity_id=a.id and p.status='pending' and (a.scheduled_at<=now() or a.status='cancelled')`,
+        `WITH changed AS (
+ UPDATE activity_participants p SET status=CASE WHEN a.status='cancelled' THEN 'cancelled' ELSE 'expired' END
+ FROM activities a WHERE p.activity_id=a.id AND p.status='pending'
+ AND (a.scheduled_at<=now() OR a.status='cancelled')
+ RETURNING p.user_id,p.status,a.title,a.host_user_id,a.scheduled_at
+)
+INSERT INTO notifications(user_id,type,message)
+SELECT c.user_id,'expired',c.title || ' started without a reply. Find a plan you can join now.'
+FROM changed c JOIN users u ON u.id=c.user_id JOIN users h ON h.id=c.host_user_id
+WHERE c.status='expired' AND c.scheduled_at>now()-interval '24 hours'
+AND u.deleted_at IS NULL AND h.deleted_at IS NULL
+AND NOT ('activity'=ANY(u.muted_notifications))
+AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE
+(b.blocker_id=c.user_id AND b.blocked_id=c.host_user_id)
+OR (b.blocker_id=c.host_user_id AND b.blocked_id=c.user_id))`,
       );
     } catch {
       logger.warn("Request cleanup failed, retrying next minute");

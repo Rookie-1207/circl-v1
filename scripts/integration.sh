@@ -30,3 +30,4 @@ node --test lib/db/purge.test.mjs
 if [[ "${CIRCL_BROWSER:-}" == 1 ]]; then
   node scripts/browser.mjs
 fi
+node --test lib/db/expiry.test.mjs

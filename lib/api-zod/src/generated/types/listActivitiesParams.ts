@@ -7,6 +7,7 @@
  */
 
 export type ListActivitiesParams = {
+  instantOnly?: boolean;
   finishBy?: string;
   afterStart?: string;
   afterId?: number;

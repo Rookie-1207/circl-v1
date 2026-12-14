@@ -16,4 +16,6 @@ export const ActivityUserParticipantStatus = {
   accepted: 'accepted',
   rejected: 'rejected',
   pending: 'pending',
+  expired: 'expired',
+  cancelled: 'cancelled',
 } as const;

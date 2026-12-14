@@ -16,4 +16,5 @@ export const NotificationType = {
   match: 'match',
   activity: 'activity',
   safety: 'safety',
+  expired: 'expired',
 } as const;
