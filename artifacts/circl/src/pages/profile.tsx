@@ -465,7 +465,7 @@ export default function Profile() {
                 name="section"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Section</FormLabel>
+                    <FormLabel>Section (private)</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
@@ -483,7 +483,7 @@ export default function Profile() {
                 name="studentType"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Hostel / Day Scholar</FormLabel>
+                    <FormLabel>Hostel / Day Scholar (private)</FormLabel>
                     <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger className="bg-secondary/50">

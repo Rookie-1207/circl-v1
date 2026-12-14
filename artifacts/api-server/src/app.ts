@@ -48,11 +48,8 @@ const allowedOrigins = (process.env["CORS_ORIGIN"] ?? "")
 
 app.use(
   cors({
-    origin:
-      process.env["NODE_ENV"] === "production" && allowedOrigins.length > 0
-        ? allowedOrigins
-        : true,
-    credentials: true,
+    origin: process.env["NODE_ENV"] === "production" ? allowedOrigins : true,
+    credentials: false,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
   }),
@@ -92,7 +89,14 @@ const limiter = rateLimit({
   message: { error: "Too many requests, please try again later" },
   skip: (req) => ["/healthz", "/readyz"].includes(req.path),
 });
-app.use("/api", limiter);
+app.use(
+  "/api",
+  (_req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next();
+  },
+  limiter,
+);
 
 // ── Body parsing ──────────────────────────────────────────────────────────────
 // Explicit 1 MB limit prevents oversized-body DoS.
@@ -115,6 +119,13 @@ app.use("/api", (_req, res) => {
 });
 if (process.env.CIRCL_WEB_DIR) {
   const root = path.resolve(process.env.CIRCL_WEB_DIR);
+  app.use(
+    "/assets",
+    express.static(path.join(root, "assets"), {
+      immutable: true,
+      maxAge: "1y",
+    }),
+  );
   app.use(express.static(root));
   app.get("/{*path}", (_req, res) =>
     res.sendFile(path.join(root, "index.html")),

@@ -67,7 +67,10 @@ function normalizeSupabaseUrl(): string {
 }
 
 function getExpectedIssuer(): string {
-  return process.env["SUPABASE_JWT_ISSUER"]?.trim() || `${normalizeSupabaseUrl()}/auth/v1`;
+  return (
+    process.env["SUPABASE_JWT_ISSUER"]?.trim() ||
+    `${normalizeSupabaseUrl()}/auth/v1`
+  );
 }
 
 function getExpectedAudience(): string {
@@ -109,9 +112,12 @@ async function fetchJwks(forceRefresh = false): Promise<Jwk[]> {
     return jwksCache.keys;
   }
 
-  const response = await fetch(`${normalizeSupabaseUrl()}/auth/v1/.well-known/jwks.json`, {
-    headers: { accept: "application/json" },
-  });
+  const response = await fetch(
+    `${normalizeSupabaseUrl()}/auth/v1/.well-known/jwks.json`,
+    {
+      headers: { accept: "application/json" },
+    },
+  );
 
   if (!response.ok) {
     throw new Error(`Unable to fetch Supabase JWKS: ${response.status}`);
@@ -163,7 +169,10 @@ function verifyHmacSignature(
     throw new Error(`Unsupported HMAC JWT algorithm: ${alg}`);
   }
 
-  const expected = crypto.createHmac(digest, secret).update(signingInput).digest("base64url");
+  const expected = crypto
+    .createHmac(digest, secret)
+    .update(signingInput)
+    .digest("base64url");
   return timingSafeEqualString(expected, signature);
 }
 
@@ -179,8 +188,10 @@ function ecJwtSignatureToDer(rawSig: Buffer): Buffer {
 
   // Strip leading zeros but keep at least one byte; prepend 0x00 if high bit set
   // (DER encodes integers as signed, so a leading 1-bit means "negative" without the pad)
-  while (r.length > 1 && r[0] === 0x00 && (r[1] & 0x80) === 0) r = r.subarray(1);
-  while (s.length > 1 && s[0] === 0x00 && (s[1] & 0x80) === 0) s = s.subarray(1);
+  while (r.length > 1 && r[0] === 0x00 && (r[1] & 0x80) === 0)
+    r = r.subarray(1);
+  while (s.length > 1 && s[0] === 0x00 && (s[1] & 0x80) === 0)
+    s = s.subarray(1);
   if (r[0] & 0x80) r = Buffer.concat([Buffer.from([0x00]), r]);
   if (s[0] & 0x80) s = Buffer.concat([Buffer.from([0x00]), s]);
 
@@ -213,7 +224,9 @@ function verifyAsymmetricSignature(
   throw new Error(`Unsupported JWT algorithm: ${alg}`);
 }
 
-function assertClaims(payload: SupabaseJwtPayload): asserts payload is SupabaseJwtPayload & { sub: string } {
+function assertClaims(
+  payload: SupabaseJwtPayload,
+): asserts payload is SupabaseJwtPayload & { sub: string } {
   const now = Math.floor(Date.now() / 1000);
   const expectedIssuer = getExpectedIssuer();
   const expectedAudience = getExpectedAudience();
@@ -226,15 +239,12 @@ function assertClaims(payload: SupabaseJwtPayload): asserts payload is SupabaseJ
     throw new Error("JWT issuer is invalid");
   }
 
- const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
+  const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
 
-if (!audiences.includes(expectedAudience)) {
-  logger.warn(
-    { audiences, expectedAudience },
-    "JWT audience mismatch",
-  );
-  throw new Error("JWT audience is invalid");
-}
+  if (!audiences.includes(expectedAudience)) {
+    logger.warn({ audiences, expectedAudience }, "JWT audience mismatch");
+    throw new Error("JWT audience is invalid");
+  }
 
   if (!payload.exp || payload.exp < now - CLOCK_TOLERANCE_SECONDS) {
     throw new Error("JWT is expired");
@@ -245,13 +255,19 @@ if (!audiences.includes(expectedAudience)) {
   }
 }
 
-async function verifySupabaseJwt(token: string): Promise<SupabaseJwtPayload & { sub: string }> {
+async function verifySupabaseJwt(
+  token: string,
+): Promise<SupabaseJwtPayload & { sub: string }> {
   const parts = token.split(".");
   if (parts.length !== 3 || parts.some((part) => part.length === 0)) {
     throw new Error("JWT format is invalid");
   }
 
-  const [encodedHeader, encodedPayload, signature] = parts as [string, string, string];
+  const [encodedHeader, encodedPayload, signature] = parts as [
+    string,
+    string,
+    string,
+  ];
   const header = decodeJsonPart<JwtHeader>(encodedHeader);
   const payload = decodeJsonPart<SupabaseJwtPayload>(encodedPayload);
 
@@ -260,15 +276,14 @@ async function verifySupabaseJwt(token: string): Promise<SupabaseJwtPayload & { 
   }
 
   const signingInput = `${encodedHeader}.${encodedPayload}`;
-  const verified =
-    header.alg.startsWith("HS")
-      ? verifyHmacSignature(signingInput, signature, header.alg)
-      : verifyAsymmetricSignature(
-          signingInput,
-          signature,
-          header.alg,
-          await getJwkForHeader(header),
-        );
+  const verified = header.alg.startsWith("HS")
+    ? verifyHmacSignature(signingInput, signature, header.alg)
+    : verifyAsymmetricSignature(
+        signingInput,
+        signature,
+        header.alg,
+        await getJwkForHeader(header),
+      );
 
   if (!verified) {
     throw new Error("JWT signature is invalid");
@@ -286,7 +301,9 @@ function getMetadataString(
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-async function findOrCreateUser(payload: SupabaseJwtPayload & { sub: string }): Promise<AuthenticatedUser> {
+async function findOrCreateUser(
+  payload: SupabaseJwtPayload & { sub: string },
+): Promise<AuthenticatedUser> {
   const [existingUser] = await db
     .select()
     .from(usersTable)
@@ -295,7 +312,9 @@ async function findOrCreateUser(payload: SupabaseJwtPayload & { sub: string }): 
   if (existingUser) {
     // Deny access for soft-deleted accounts
     if (existingUser.deletedAt) {
-      throw Object.assign(new Error("Account has been deleted"), { statusCode: 401 });
+      throw Object.assign(new Error("Account has been deleted"), {
+        statusCode: 401,
+      });
     }
 
     return {
@@ -308,7 +327,6 @@ async function findOrCreateUser(payload: SupabaseJwtPayload & { sub: string }): 
   const displayName =
     getMetadataString(payload.user_metadata, "name") ??
     getMetadataString(payload.user_metadata, "full_name") ??
-    payload.email?.split("@")[0] ??
     "New user";
 
   const university =
@@ -324,9 +342,12 @@ async function findOrCreateUser(payload: SupabaseJwtPayload & { sub: string }): 
     .insert(usersTable)
     .values({
       supabaseUserId: payload.sub,
-      name: displayName,
-      university,
-      avatarUrl,
+      name: displayName.slice(0, 80),
+      university: university.slice(0, 120),
+      avatarUrl:
+        avatarUrl && avatarUrl.length <= 300 && /^https:\/\//i.test(avatarUrl)
+          ? avatarUrl
+          : null,
       interests: [],
       lookingFor: [],
       availability: [],
@@ -340,6 +361,10 @@ async function findOrCreateUser(payload: SupabaseJwtPayload & { sub: string }): 
       .from(usersTable)
       .where(eq(usersTable.supabaseUserId, payload.sub));
 
+    if (racedUser?.deletedAt)
+      throw Object.assign(new Error("Account unavailable"), {
+        statusCode: 401,
+      });
     if (!racedUser) {
       throw new Error("Authenticated user profile could not be provisioned");
     }
@@ -363,9 +388,11 @@ export async function requireAuth(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
+  let verified = false;
   try {
     const token = extractBearerToken(req);
     const payload = await verifySupabaseJwt(token);
+    verified = true;
     req.auth = await findOrCreateUser(payload);
     next();
   } catch (err) {
@@ -375,9 +402,14 @@ export async function requireAuth(
       "statusCode" in err &&
       typeof err.statusCode === "number"
         ? err.statusCode
-        : 401;
-
-    logger.warn({ err }, "Authentication failed");
-    res.status(statusCode).json({ error: "Unauthorized" });
+        : verified
+          ? 503
+          : 401;
+    logger.warn({ statusCode }, "Authentication failed");
+    res
+      .status(statusCode)
+      .json({
+        error: statusCode === 503 ? "Profile unavailable" : "Unauthorized",
+      });
   }
 }

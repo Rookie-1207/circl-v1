@@ -67,7 +67,7 @@ router.get("/users/me", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(GetMyProfileResponse.parse(formatUserProfile(user)));
+  res.json(GetMyProfileResponse.parse(formatUserProfile(user, true)));
 });
 
 router.patch("/users/me", async (req, res): Promise<void> => {
@@ -90,7 +90,7 @@ router.patch("/users/me", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(UpdateMyProfileResponse.parse(formatUserProfile(updated)));
+  res.json(UpdateMyProfileResponse.parse(formatUserProfile(updated, true)));
 });
 
 // DELETE /users/me — soft-delete account, schedules permanent deletion in 30 days

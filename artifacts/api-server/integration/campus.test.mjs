@@ -16,14 +16,14 @@ test(
       issuer,
       "Set CIRCL_TEST_ISSUER to the local API's expected test issuer",
     );
-    function user(name) {
+    function user(name, lifetime = 600) {
       const encode = (value) =>
         Buffer.from(JSON.stringify(value)).toString("base64url");
       const claims = {
         sub: randomUUID(),
         aud: "authenticated",
         iss: issuer,
-        exp: Math.floor(Date.now() / 1000) + 600,
+        exp: Math.floor(Date.now() / 1000) + lifetime,
         user_metadata: { name },
       };
       const parts = encode({ alg: "HS256" }) + "." + encode(claims);
@@ -42,6 +42,7 @@ test(
         },
         body: data && JSON.stringify(data),
       });
+      assert.match(response.headers.get("cache-control"), /no-store/);
       if (expected !== null)
         assert.equal(response.status, expected, method + " " + path);
       return { status: response.status, body: await response.json() };
@@ -52,6 +53,7 @@ test(
       const { body } = await api(t, path, m, data, code);
       return body;
     }
+    await call(user("Expired", -3600), "/users/me", "GET", undefined, 401);
     await call(a, "/users/me", "PATCH", { bio: "Audit", interests: ["Chess"] });
     assert.equal(
       (await call(a, "/users/me", "PATCH", { department: "CS" })).bio,
@@ -60,6 +62,8 @@ test(
     assert.equal((await call(a, "/users/me", "PATCH", { bio: "" })).bio, null);
     const other = await call(b, "/users/me", "PATCH", {
       name: "Beta " + randomUUID(),
+      section: "B",
+      studentType: "hostel",
       interests: ["chess"],
     });
     assert.equal(
@@ -67,7 +71,11 @@ test(
         .compatibilityScore,
       45,
     );
-    await call(a, "/users/" + other.id);
+    assert.equal(other.section, "B");
+    const publicUser = await call(a, "/users/" + other.id);
+    assert.equal(publicUser.section, null);
+    assert.equal(publicUser.studentType, null);
+    assert.equal(publicUser.supabaseUserId, undefined);
     const c = await call(
       a,
       "/connections",

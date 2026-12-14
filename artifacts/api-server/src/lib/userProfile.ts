@@ -25,25 +25,41 @@ export function getProfileCompletion(user: UserRow): number {
   return Math.round((completed / checks.length) * 100);
 }
 
-export function formatUserProfile(user: UserRow) {
+// Allow-list public fields so future account settings stay private by default.
+export function formatUserProfile(user: UserRow, self = false) {
   const {
-    mutedNotifications,
-    supabaseUserId,
-    deletedAt,
-    scheduledDeletionAt,
-    ...profile
+    id,
+    name,
+    university,
+    bio,
+    department,
+    year,
+    githubUrl,
+    linkedinUrl,
+    interests,
+    lookingFor,
+    availability,
+    goals,
+    avatarUrl,
+    isOnline,
   } = user;
   return {
-    ...profile,
-    bio: user.bio ?? null,
-    department: user.department ?? null,
-    year: user.year ?? null,
-    section: user.section ?? null,
-    studentType: user.studentType ?? null,
-    githubUrl: user.githubUrl ?? null,
-    linkedinUrl: user.linkedinUrl ?? null,
-    goals: user.goals ?? null,
-    avatarUrl: user.avatarUrl ?? null,
+    id,
+    name,
+    university,
+    bio,
+    department,
+    year,
+    githubUrl,
+    linkedinUrl,
+    interests,
+    lookingFor,
+    availability,
+    goals,
+    avatarUrl,
+    isOnline,
+    section: self ? user.section : null,
+    studentType: self ? user.studentType : null,
     profileCompletion: getProfileCompletion(user),
     createdAt: user.createdAt.toISOString(),
   };

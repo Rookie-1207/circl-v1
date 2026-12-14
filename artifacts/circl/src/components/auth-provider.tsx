@@ -9,7 +9,11 @@ import {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { AuthError, Session, User } from "@supabase/supabase-js";
-import { getAuthRedirectUrl, isSupabaseConfigured, supabase } from "@/lib/supabase";
+import {
+  getAuthRedirectUrl,
+  isSupabaseConfigured,
+  supabase,
+} from "@/lib/supabase";
 
 type AuthContextValue = {
   isAuthenticated: boolean;
@@ -27,7 +31,10 @@ type AuthContextValue = {
     metadata: { name: string; university: string },
   ) => Promise<AuthError | null>;
   logout: () => Promise<AuthError | null>;
-  resetPassword: (email: string, redirectTo?: string) => Promise<AuthError | null>;
+  resetPassword: (
+    email: string,
+    redirectTo?: string,
+  ) => Promise<AuthError | null>;
   updatePassword: (newPassword: string) => Promise<AuthError | null>;
 };
 
@@ -48,21 +55,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let isMounted = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!isMounted) return;
-      setSession(data.session);
-      setIsLoading(false);
-    });
+    let subject: string | undefined;
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!isMounted) return;
+      if (subject && subject !== nextSession?.user.id) queryClient.clear();
+      subject = nextSession?.user.id;
       setSession(nextSession);
       setIsLoading(false);
 
       if (!nextSession && event === "SIGNED_OUT") {
-        queryClient.clear();
         // If the logout was NOT triggered intentionally (user clicked "Log out"),
         // mark the session as expired so the AuthGate can show a friendly message.
         if (!isIntentionalLogout.current) {
@@ -136,7 +140,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async resetPassword(email, redirectTo) {
         if (!supabase) {
-          return { name: "AuthConfigError", message: "Supabase is not configured." } as AuthError;
+          return {
+            name: "AuthConfigError",
+            message: "Supabase is not configured.",
+          } as AuthError;
         }
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: redirectTo ?? getAuthRedirectUrl("reset-password"),
@@ -145,16 +152,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async updatePassword(newPassword) {
         if (!supabase) {
-          return { name: "AuthConfigError", message: "Supabase is not configured." } as AuthError;
+          return {
+            name: "AuthConfigError",
+            message: "Supabase is not configured.",
+          } as AuthError;
         }
-        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        const { error } = await supabase.auth.updateUser({
+          password: newPassword,
+        });
         return error;
       },
     }),
     [isLoading, queryClient, session, sessionExpired],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider key={session?.user.id ?? "guest"} value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

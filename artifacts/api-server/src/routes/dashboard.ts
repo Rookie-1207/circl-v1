@@ -41,8 +41,8 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
     notInArray(connectionsTable.toUserId, hidden),
   );
   // Total matches (accepted connections)
-  const matches = await db
-    .select()
+  const [matches] = await db
+    .select({ total: count() })
     .from(connectionsTable)
     .where(
       and(
@@ -56,8 +56,8 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
     );
 
   // Pending requests sent to current user
-  const pendingRequests = await db
-    .select()
+  const [pendingRequests] = await db
+    .select({ total: count() })
     .from(connectionsTable)
     .where(
       and(
@@ -171,8 +171,8 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
 
   res.json(
     GetDashboardStatsResponse.parse({
-      totalMatches: matches.length,
-      pendingRequests: pendingRequests.length,
+      totalMatches: matches.total,
+      pendingRequests: pendingRequests.total,
       newMessages,
       upcomingPlans: plans.reduce((total, item) => total + item.count, 0),
       recentMatches,

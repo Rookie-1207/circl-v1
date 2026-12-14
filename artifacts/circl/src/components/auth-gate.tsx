@@ -38,7 +38,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (!isAuthenticated && !isAuthRoute) {
       // Preserve the intended destination so we can redirect back after login
       if (location !== "/" && location !== "/dashboard") {
-        sessionStorage.setItem(REDIRECT_KEY, location);
+        const query = new URLSearchParams(window.location.search);
+        const plan = query.get("plan");
+        const suffix =
+          location === "/happening-now" && plan && /^\d+$/.test(plan)
+            ? "?plan=" + plan
+            : location === "/matches" && query.has("requests")
+              ? "?requests=1"
+              : "";
+        sessionStorage.setItem(REDIRECT_KEY, location + suffix);
       }
 
       if (sessionExpired) {
@@ -58,7 +66,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
       const pending = sessionStorage.getItem(REDIRECT_KEY);
       if (pending) {
         sessionStorage.removeItem(REDIRECT_KEY);
-        setLocation(pending, { replace: true });
+        setLocation(
+          /^\/[a-z-]+(?:\/\d+)?(?:\?(?:requests|plan)=\d+)?$/.test(pending)
+            ? pending
+            : "/dashboard",
+          { replace: true },
+        );
       } else {
         setLocation("/dashboard", { replace: true });
       }

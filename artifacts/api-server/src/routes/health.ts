@@ -12,6 +12,7 @@ router.get("/healthz", (_req, res) => {
 router.get("/readyz", async (_req, res) => {
   try {
     await pool.query("select muted_notifications from users limit 0");
+    await pool.query("select duration_minutes from activities limit 0");
     res.json({ status: "ready" });
   } catch {
     res.status(503).json({ status: "unavailable" });

@@ -1,4 +1,9 @@
-import type { ErrorRequestHandler, NextFunction, Request, Response } from "express";
+import type {
+  ErrorRequestHandler,
+  NextFunction,
+  Request,
+  Response,
+} from "express";
 import { logger } from "../lib/logger";
 
 function toError(value: unknown): Error {
@@ -8,10 +13,16 @@ function toError(value: unknown): Error {
 
 function getStatusCode(err: unknown): number {
   if (typeof err === "object" && err !== null) {
-    if ("statusCode" in err && typeof (err as { statusCode: unknown }).statusCode === "number") {
+    if (
+      "statusCode" in err &&
+      typeof (err as { statusCode: unknown }).statusCode === "number"
+    ) {
       return (err as { statusCode: number }).statusCode;
     }
-    if ("status" in err && typeof (err as { status: unknown }).status === "number") {
+    if (
+      "status" in err &&
+      typeof (err as { status: unknown }).status === "number"
+    ) {
       return (err as { status: number }).status;
     }
   }
@@ -29,9 +40,15 @@ export const errorHandler: ErrorRequestHandler = (
   const error = toError(err);
 
   if (status >= 500) {
-    logger.error({ err, req: { method: req.method, url: req.url } }, "Unhandled server error");
+    logger.error(
+      { status, method: req.method, requestId: req.id },
+      "Unhandled server error",
+    );
   } else {
-    logger.warn({ err, req: { method: req.method, url: req.url } }, "Client error");
+    logger.warn(
+      { status, method: req.method, requestId: req.id },
+      "Client error",
+    );
   }
 
   if (res.headersSent) return;
@@ -39,7 +56,11 @@ export const errorHandler: ErrorRequestHandler = (
   const isProduction = process.env["NODE_ENV"] === "production";
 
   res.status(status).json({
-    error: status >= 500 && isProduction ? "Internal server error" : error.message,
+    error: isProduction
+      ? status >= 500
+        ? "Internal server error"
+        : "Invalid request"
+      : error.message,
     ...(isProduction ? {} : { stack: error.stack }),
   });
 };
