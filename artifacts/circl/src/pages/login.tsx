@@ -307,7 +307,7 @@ export default function Login() {
                     <Label htmlFor="login-password">Password</Label>
                     <Link
                       href="/forgot-password"
-                      className="text-xs text-muted-foreground hover:text-primary transition-colors"
+                      className="inline-flex min-h-11 items-center text-xs text-muted-foreground hover:text-primary transition-colors"
                     >
                       Forgot password?
                     </Link>
