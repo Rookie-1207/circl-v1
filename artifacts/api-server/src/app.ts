@@ -3,7 +3,7 @@ import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import rateLimit, { MemoryStore, type RateLimitInfo } from "express-rate-limit";
 import compression from "compression";
 import router from "./routes";
 import { logger } from "./lib/logger";
@@ -13,7 +13,7 @@ const app: Express = express();
 
 // Trust the first proxy hop (Replit / Railway / Vercel all sit behind one).
 // Required for rate-limiter to see real client IPs, not proxy IPs.
-app.set("trust proxy", 1);
+app.set("trust proxy", process.env.CIRCL_PROXY_HOPS === "1" ? 1 : false);
 
 // ── Security headers (Helmet) ─────────────────────────────────────────────────
 
@@ -81,12 +81,13 @@ app.use(compression());
 // ── Rate limiting ─────────────────────────────────────────────────────────────
 // Charge unsuccessful authentication and in-flight work to the network.
 // Verified students have separate quotas after authentication.
+const attempts = new MemoryStore();
 const limiter = rateLimit({
+  store: attempts,
   windowMs: 15 * 60 * 1000,
   limit: 500,
   identifier: "unauthenticated",
-  skipSuccessfulRequests: true,
-  requestWasSuccessful: (req) => Boolean(req.auth),
+
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Too many requests, please try again later" },
@@ -99,6 +100,11 @@ app.use(
     next();
   },
   limiter,
+  (req, res, next) => {
+    const info = (req as typeof req & { rateLimit?: RateLimitInfo }).rateLimit;
+    if (info) res.locals.releaseAttempt = () => attempts.decrement(info.key);
+    next();
+  },
 );
 
 // ── Body parsing ──────────────────────────────────────────────────────────────

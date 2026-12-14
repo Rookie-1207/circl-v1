@@ -415,6 +415,7 @@ try {
   );
   const nearby = await api(other, "/activities", {
     title: "Library lab",
+    durationMinutes: 15,
     category: "study",
     location: "Central",
     latitude: 12,

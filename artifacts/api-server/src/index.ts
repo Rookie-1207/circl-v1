@@ -33,13 +33,22 @@ const server = createServer((req: IncomingMessage, res: ServerResponse) => {
   } else {
     // Full app not ready yet (still initializing or env vars missing).
     res.writeHead(503, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ error: "Service is starting, please retry shortly" }));
+    res.end(
+      JSON.stringify({ error: "Service is starting, please retry shortly" }),
+    );
   }
 });
 
-server.listen(port, () => {
-  logger.info({ port }, "Server listening");
-});
+server.listen(
+  {
+    port,
+    host: process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1",
+    backlog: 2048,
+  },
+  () => {
+    logger.info({ port }, "Server listening");
+  },
+);
 
 // ── Env-var validation ────────────────────────────────────────────────────────
 // Runs AFTER server.listen() so the health probe can already respond.
@@ -76,4 +85,32 @@ if (missingVars.length > 0) {
   expressHandler = app as unknown as Handler;
 
   logger.info("Full app ready — all routes active");
+}
+
+if (expressHandler) {
+  const { pool } = await import("@workspace/db");
+  const expire = async () => {
+    try {
+      await pool.query(
+        `delete from activity_participants p using activities a where p.activity_id=a.id and p.status='pending' and (a.scheduled_at<=now() or a.status='cancelled')`,
+      );
+    } catch {
+      logger.warn("Request cleanup failed, retrying next minute");
+    }
+  };
+  void expire();
+  const timer = setInterval(expire, 60000);
+  timer.unref();
+  let draining = false;
+  function drain() {
+    if (draining) return;
+    draining = true;
+    clearInterval(timer);
+    setTimeout(() => process.exit(1), 15000).unref();
+    server.close(() => {
+      void pool.end().then(() => process.exit(0));
+    });
+  }
+  process.once("SIGTERM", drain);
+  process.once("SIGINT", drain);
 }

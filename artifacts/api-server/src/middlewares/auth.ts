@@ -401,6 +401,8 @@ export async function requireAuth(
       res.status(403).json({ error: "Campus approval required" });
       return;
     }
+    // End the shared network charge as soon as verification succeeds.
+    res.locals.releaseAttempt?.();
     verified = true;
     req.auth = await findOrCreateUser(payload);
     const now = Math.floor(Date.now() / 1000);
