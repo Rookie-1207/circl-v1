@@ -11,6 +11,8 @@ import type { UserProfile } from './userProfile';
 export interface Notification {
   id: number;
   type: NotificationType;
+  /** @nullable */
+  activityId?: number | null;
   message: string;
   isRead: boolean;
   /** @nullable */

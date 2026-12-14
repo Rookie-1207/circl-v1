@@ -51,6 +51,7 @@ router.get("/notifications", async (req, res): Promise<void> => {
     .map((n) => ({
       id: n.id,
       type: n.type,
+      activityId: n.activityId,
       message: n.message,
       isRead: n.isRead,
       actorId: n.actorId ?? null,
@@ -139,6 +140,7 @@ router.patch("/notifications/:id/read", async (req, res): Promise<void> => {
     MarkNotificationReadResponse.parse({
       id: notification.id,
       type: notification.type,
+      activityId: notification.activityId,
       message: notification.message,
       isRead: notification.isRead,
       actorId: notification.actorId ?? null,

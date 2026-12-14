@@ -13,6 +13,7 @@ export const notificationsTable = pgTable(
     type: text("type").notNull(), // connection_request | connection_accepted | message | match
     message: text("message").notNull(),
     isRead: boolean("is_read").notNull().default(false),
+    activityId:integer("activity_id"),
     actorId: integer("actor_id").references(() => usersTable.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

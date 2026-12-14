@@ -1,5 +1,6 @@
+import { useOutcome } from "./outcomes";
 import { SoloBreak } from "./solo-break";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { addMinutes, format, isSameDay } from "date-fns";
 import { ChevronRight, Plus, Timer, X } from "lucide-react";
@@ -44,6 +45,22 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
     (p) => Date.parse(p.scheduledAt) > +now && available > 0,
   );
   const [clock, setClock] = useState("");
+  const { record } = useOutcome();
+  const results = useRef<HTMLDivElement>(null);
+  const first = fits[0]?.id;
+  useEffect(() => {
+    if (!first || !results.current || !minutes) return;
+    record("displayed");
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        record("viewed");
+        observer.disconnect();
+      }
+    });
+    observer.observe(results.current);
+    return () => observer.disconnect();
+  }, [first, finish, intent, minutes]);
   const until = format(end, isSameDay(now, end) ? "h:mm a" : "EEE h:mm a");
   return (
     <section className="break-card">
@@ -165,50 +182,54 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
               "No open plans fit this break yet."
             )}
           </strong>
-          {fits.slice(0, 3).map((p) => (
-            <Link
-              key={p.id}
-              href={"/happening-now?plan=" + p.id}
-              className="flex items-center gap-3 py-3"
-            >
-              <PlanIcon category={p.category} />
-              <div className="flex-1 min-w-0">
-                <b className="block truncate text-sm">{p.title}</b>
-                <span className="block text-xs text-muted-foreground truncate">
-                  {format(new Date(p.scheduledAt), "h:mm")}–
-                  {format(
-                    addMinutes(new Date(p.scheduledAt), p.durationMinutes!),
-                    "h:mm a",
-                  )}{" "}
-                  · {p.location}
-                </span>
-                <div
-                  aria-hidden
-                  className="mt-2 h-1.5 overflow-hidden rounded-full bg-primary/10"
-                >
+          <div ref={results}>
+            {fits.slice(0, 3).map((p) => (
+              <Link
+                key={p.id}
+                onClick={() => record("selected")}
+                href={"/happening-now?plan=" + p.id}
+                className="flex items-center gap-3 py-3"
+              >
+                <PlanIcon category={p.category} />
+                <div className="flex-1 min-w-0">
+                  <b className="block truncate text-sm">{p.title}</b>
+                  <span className="block text-xs text-muted-foreground truncate">
+                    {format(new Date(p.scheduledAt), "h:mm")}–
+                    {format(
+                      addMinutes(new Date(p.scheduledAt), p.durationMinutes!),
+                      "h:mm a",
+                    )}{" "}
+                    · {p.location}
+                  </span>
                   <div
-                    className="h-full bg-primary rounded-full"
-                    style={{
-                      marginLeft:
-                        (100 * (Date.parse(p.scheduledAt) - +now)) /
-                          (+end - +now) +
-                        "%",
-                      width:
-                        (100 * p.durationMinutes! * 60000) / (+end - +now) +
-                        "%",
-                    }}
-                  />
+                    aria-hidden
+                    className="mt-2 h-1.5 overflow-hidden rounded-full bg-primary/10"
+                  >
+                    <div
+                      className="h-full bg-primary rounded-full"
+                      style={{
+                        marginLeft:
+                          (100 * (Date.parse(p.scheduledAt) - +now)) /
+                            (+end - +now) +
+                          "%",
+                        width:
+                          (100 * p.durationMinutes! * 60000) / (+end - +now) +
+                          "%",
+                      }}
+                    />
+                  </div>
+                  <span className="block mt-1 text-xs font-medium text-primary">
+                    {p.durationMinutes} min ·{" "}
+                    {Math.floor(
+                      (finishBy - Date.parse(p.scheduledAt)) / 60000,
+                    ) - p.durationMinutes!}{" "}
+                    min left after
+                  </span>
                 </div>
-                <span className="block mt-1 text-xs font-medium text-primary">
-                  {p.durationMinutes} min ·{" "}
-                  {Math.floor((finishBy - Date.parse(p.scheduledAt)) / 60000) -
-                    p.durationMinutes!}{" "}
-                  min left after
-                </span>
-              </div>
-              <ChevronRight size={18} />
-            </Link>
-          ))}
+                <ChevronRight size={18} />
+              </Link>
+            ))}
+          </div>
           {available >= 15 ? (
             <div className="mt-3">
               <p className="text-xs font-semibold text-muted-foreground mb-2">

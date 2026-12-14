@@ -1,3 +1,4 @@
+import { useOutcome } from "@/components/outcomes";
 import { ideas } from "@/components/break-finder";
 import { format, addMinutes } from "date-fns";
 import { useLocation, useSearch, Link } from "wouter";
@@ -941,10 +942,12 @@ export default function HappeningNow() {
     setSelectedDate("all");
     setMine(false);
   }
+  const { record } = useOutcome();
   async function handleJoin(id: number) {
     try {
       const result = await requestPlace(id);
       if (result.status === "pending") {
+        record("requested");
         toast({ title: "Request sent! Waiting for the host to accept." });
       } else {
         toast({ title: "You're in!" });

@@ -147,7 +147,7 @@ router.post("/cases/:id", async (req, res) => {
       await tx
         .insert(notificationsTable)
         .values({
-          type: "activity",
+          type: "safety",
           userId: r.reporterId,
           message: "Report reviewed. See Settings → Safety cases.",
         });
@@ -155,7 +155,7 @@ router.post("/cases/:id", async (req, res) => {
         await tx
           .insert(notificationsTable)
           .values({
-            type: "activity",
+            type: "safety",
             userId: r.subjectId,
             message: "Account decision updated. See Settings → Safety cases.",
           });

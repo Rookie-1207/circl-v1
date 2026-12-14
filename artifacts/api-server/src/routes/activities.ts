@@ -560,6 +560,7 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
         userId: current.hostUserId,
         actorId: currentUserId,
         type: "activity",
+        activityId,
         message: "New join request for " + current.title,
       });
       return { code: 201, status: joined.status };
@@ -666,6 +667,7 @@ router.patch(
         actorId: currentUserId,
         userId: member.userId,
         type: "activity",
+        activityId,
         message:
           activity.title +
           (decision === "accepted"
@@ -725,6 +727,7 @@ router.delete(["/activities/:id", "/activities/:id/join"], async (req, res) => {
         userId: session.hostUserId,
         actorId: userId,
         type: "activity",
+        activityId: id,
         message: "A participant withdrew from " + session.title,
       });
     } else {

@@ -1,3 +1,4 @@
+import { Outcomes } from "@/components/outcomes";
 import { SoloBreak } from "@/components/solo-break";
 import { BreakFinder } from "@/components/break-finder";
 import { PlanIcon } from "@/components/plan-icon";
@@ -153,6 +154,7 @@ export default function Dashboard() {
         </div>
       </section>
       {!isLoading && !isError && <BreakFinder now={now} next={mine[0]} />}
+      <Outcomes />
       <div className="overview">
         {numbers.map((n) => (
           <Link key={n.title} href={n.url}>

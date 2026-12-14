@@ -159,11 +159,14 @@ export const NotificationType = {
   message: 'message',
   match: 'match',
   activity: 'activity',
+  safety: 'safety',
 } as const;
 
 export interface Notification {
   id: number;
   type: NotificationType;
+  /** @nullable */
+  activityId?: number | null;
   message: string;
   isRead: boolean;
   /** @nullable */

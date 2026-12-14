@@ -744,7 +744,9 @@ components:
           type: integer
         type:
           type: string
-          enum: [connection_request, connection_accepted, message, match, activity]
+          enum: [connection_request, connection_accepted, message, match, activity, safety]
+        activityId:
+          type: ["integer", "null"]
         message:
           type: string
         isRead:

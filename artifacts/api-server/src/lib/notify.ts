@@ -5,6 +5,7 @@ import { areUsersBlocked } from "./blocks";
 export async function notify(
   tx: Pick<typeof db, "select" | "insert">,
   event: {
+    activityId?: number;
     userId: number;
     actorId: number;
     message: string;

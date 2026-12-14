@@ -472,7 +472,8 @@ export const listNotificationsResponseActorProfileCompletionMax = 100;
 
 export const ListNotificationsResponseItem = zod.object({
   "id": zod.int(),
-  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match', 'activity']),
+  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match', 'activity', 'safety']),
+  "activityId": zod.int().nullish(),
   "message": zod.string(),
   "isRead": zod.boolean(),
   "actorId": zod.int().nullish(),
@@ -531,7 +532,8 @@ export const markNotificationReadResponseActorProfileCompletionMax = 100;
 
 export const MarkNotificationReadResponse = zod.object({
   "id": zod.int(),
-  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match', 'activity']),
+  "type": zod.enum(['connection_request', 'connection_accepted', 'message', 'match', 'activity', 'safety']),
+  "activityId": zod.int().nullish(),
   "message": zod.string(),
   "isRead": zod.boolean(),
   "actorId": zod.int().nullish(),

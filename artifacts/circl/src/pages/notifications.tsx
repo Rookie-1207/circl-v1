@@ -209,7 +209,12 @@ export default function Notifications() {
         ) : displayed && displayed.length > 0 ? (
           <div className="divide-y">
             {displayed.map((notif) => {
-              const link = getLink(notif.type, notif.actorId);
+              const link =
+                notif.type === "safety"
+                  ? "/settings"
+                  : notif.activityId
+                    ? "/happening-now?plan=" + notif.activityId
+                    : getLink(notif.type, notif.actorId);
 
               return (
                 <Link
