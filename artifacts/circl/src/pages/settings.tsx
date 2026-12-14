@@ -135,7 +135,12 @@ export default function Settings() {
         });
         setDeleteDialogOpen(false);
         try {
-          localStorage.removeItem("circl:solo:v1:" + session.user.id);
+          for (const prefix of [
+            "circl:solo:v1:",
+            "circl:classes:",
+            "circl:pilot:v1:",
+          ])
+            localStorage.removeItem(prefix + session.user.id);
         } catch {
           toast({
             title:

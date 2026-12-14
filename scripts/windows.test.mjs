@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agenda } from "../artifacts/circl/src/lib/windows.ts";
+import { agenda, overlapsLocal } from "../artifacts/circl/src/lib/windows.ts";
 const course = {
   name: "Math",
   time: "09:00",
@@ -30,4 +30,12 @@ test("overlap across midnight and touching end", () => {
     +new Date("2026-03-02T01:10"),
   );
   assert.equal(agenda(rows, new Date("2026-03-02T01:10")).rows.length, 0);
+});
+
+test("personal event conflicts exclude a touching endpoint", () => {
+  assert.equal(
+    overlapsLocal([course], new Date("2026-03-08T08:30"), 30),
+    false,
+  );
+  assert.equal(overlapsLocal([course], new Date("2026-03-08T08:30"), 31), true);
 });

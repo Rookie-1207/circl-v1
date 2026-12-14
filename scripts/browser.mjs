@@ -324,6 +324,9 @@ try {
   await page.getByRole("button", { name: "30 min", exact: true }).click();
   const finder = page.locator(".break-card");
   await finder.getByText("No open plans fit this break yet.").waitFor();
+  await page.route("**/api/activities?*finishBy*", (route) => route.abort(), {
+    times: 1,
+  });
   await finder.getByText("1 hr", { exact: true }).click();
   await finder.getByText("Sketch break").waitFor();
   await finder.getByLabel("Keep 10 min to get to class").check();

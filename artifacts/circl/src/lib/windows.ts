@@ -40,3 +40,27 @@ export function agenda(items: Commitment[], now: Date) {
   }
   return { rows, until, next: rows.find((r) => r.start > until) };
 }
+
+export function overlapsLocal(
+  items: Commitment[],
+  start: Date,
+  length: number,
+) {
+  return agenda(items, start).rows.some(
+    (r) => r.start < +start + length * 60000 && r.end > +start,
+  );
+}
+export function deviceConflict(
+  id: string | undefined,
+  start: string,
+  minutes: number,
+) {
+  try {
+    const rows = JSON.parse(
+      localStorage.getItem("circl:classes:" + id) || "[]",
+    );
+    return overlapsLocal(rows, new Date(start), minutes);
+  } catch {
+    return false;
+  }
+}

@@ -43,6 +43,9 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
         queryKey: ["campus-feed", "fit", finish, intent],
         enabled: !!minutes && available > 0,
         refetchInterval: 30000,
+        retry: (failures, error) =>
+          failures === 0 && error instanceof TypeError,
+        retryDelay: () => 250 + Math.random() * 750,
       },
     },
   );
@@ -103,7 +106,9 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
         calendar.next && (
           <p className="mt-3 text-sm text-primary font-medium break-words">
             {calendar.next.name} · {format(calendar.next.start, "EEE h:mm a")} ·{" "}
-            {Math.floor((calendar.next.start - +now) / 60000)} min away
+            {calendar.next.start - +now < 3600000
+              ? Math.floor((calendar.next.start - +now) / 60000) + " min away"
+              : "up next"}
           </p>
         )
       )}
@@ -175,7 +180,7 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
           </div>
           {minutes && (
             <div aria-live="polite" key={minutes} className="break-results">
-              {next && slot?.deadline === Date.parse(next.scheduledAt) && (
+              {next && +end === Date.parse(next.scheduledAt) && (
                 <p className="text-xs mb-3">
                   Stops at your next plan, {next?.title}.
                 </p>

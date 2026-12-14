@@ -120,6 +120,35 @@ for (const n of [100, 500, 1000, -1000]) {
   await new Promise((r) => setTimeout(r, 1500));
 }
 
+// Separate experiment. Count the first failures even when a retry recovers.
+const path =
+  "activities?finishBy=" + new Date(Date.now() + 3600000).toISOString();
+let retries = 0;
+const began = performance.now();
+const recovered = await Promise.all(
+  ids.map(async (token) => {
+    let result = await run(token, path);
+    if (typeof result.status === "string") {
+      retries++;
+      await new Promise((resolve) =>
+        setTimeout(resolve, 250 + Math.random() * 750),
+      );
+      result = await run(token, path);
+    }
+    return { ...result, ms: performance.now() - began };
+  }),
+);
+const ok = recovered
+  .filter((r) => r.status === 200)
+  .sort((a, b) => a.ms - b.ms);
+console.log(
+  "RECOVERY",
+  retries,
+  ok.length,
+  ...[0.5, 0.95, 0.99].map((p) =>
+    Math.round(ok[Math.ceil(ok.length * p) - 1].ms),
+  ),
+);
 const plan = await run(ids[0], "activities", {
   title: "Benchmark",
   location: "Hall",

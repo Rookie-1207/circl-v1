@@ -550,6 +550,11 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
     return;
   }
 
+  if (!(await canViewActivity(currentUserId, activity))) {
+    res.status(404).json({ error: "Activity not found" });
+    return;
+  }
+
   if (activity.status === "full" && activity.scheduledAt > new Date()) {
     const [mine] = await db
       .select()
@@ -568,11 +573,6 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
   }
   if (activity.status !== "open") {
     res.status(400).json({ error: "Activity is not open" });
-    return;
-  }
-
-  if (!(await canViewActivity(currentUserId, activity))) {
-    res.status(404).json({ error: "Activity not found" });
     return;
   }
 

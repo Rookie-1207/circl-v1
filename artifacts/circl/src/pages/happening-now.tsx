@@ -1,3 +1,4 @@
+import { deviceConflict } from "@/lib/windows";
 import { useOutcome } from "@/components/outcomes";
 import { ideas } from "@/components/break-finder";
 import { format, addMinutes } from "date-fns";
@@ -197,6 +198,7 @@ function JoinButton({
   onJoin: (id: number) => Promise<void>;
 }) {
   const [loading, setLoading] = useState(false);
+  const { user: viewer } = useAuth();
   const status = activity.userParticipantStatus;
   const isFull = activity.participantCount >= activity.maxParticipants;
 
@@ -230,7 +232,15 @@ function JoinButton({
       disabled={isFull || loading}
       onClick={async () => {
         setLoading(true);
-        await onJoin(activity.id);
+        if (
+          !deviceConflict(
+            viewer?.id,
+            activity.scheduledAt,
+            activity.durationMinutes ?? 30,
+          ) ||
+          confirm("This overlaps your private timetable. Continue anyway?")
+        )
+          await onJoin(activity.id);
         setLoading(false);
       }}
     >
@@ -608,6 +618,7 @@ function CreateActivitySheet({
   });
   const [instant, setInstant] = useState(false);
   const [privatePlan, setPrivatePlan] = useState(false);
+  const { user: creator } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
@@ -618,6 +629,11 @@ function CreateActivitySheet({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (isSubmitting) return;
+    if (
+      deviceConflict(creator?.id, form.scheduledAt, Number(duration)) &&
+      !confirm("This overlaps your private timetable. Host anyway?")
+    )
+      return;
     setIsSubmitting(true);
 
     try {
@@ -967,7 +983,12 @@ export default function HappeningNow() {
       }
       refetch();
     } catch (err) {
-      toast({ title: (err as Error).message, variant: "destructive" });
+      refetch();
+      toast({
+        title: "Couldn’t confirm a place",
+        description: "Check My plans before retrying or choose another time.",
+        variant: "destructive",
+      });
     }
   }
 
