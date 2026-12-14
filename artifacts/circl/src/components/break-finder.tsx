@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { addMinutes, format, isSameDay } from "date-fns";
 import { ChevronRight, Plus, Timer, X } from "lucide-react";
-import type { Activity } from "@workspace/api-client-react";
+import { useListActivities, type Activity } from "@workspace/api-client-react";
 import { PlanIcon } from "./plan-icon";
 
 export const ideas = [
@@ -13,15 +13,7 @@ export const ideas = [
 ];
 const windows = [30, 60, 90, 120];
 
-export function BreakFinder({
-  now,
-  plans,
-  next,
-}: {
-  now: Date;
-  plans: Activity[];
-  next?: Activity;
-}) {
+export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
   const [slot, setSlot] = useState<{
     minutes: number;
     deadline: number;
@@ -36,11 +28,22 @@ export function BreakFinder({
   );
   const finishBy = +end - (walk ? 10 * 60000 : 0);
   const available = Math.floor((finishBy - +now) / 60000);
-  const fits = plans.filter(
-    (p) =>
-      p.durationMinutes &&
-      Date.parse(p.scheduledAt) + p.durationMinutes * 60000 <= finishBy,
+  const [intent, setIntent] = useState("");
+  const finish = new Date(finishBy).toISOString();
+  const search = useListActivities(
+    { finishBy: finish, category: intent || undefined },
+    {
+      query: {
+        queryKey: ["campus-feed", "fit", finish, intent],
+        enabled: !!minutes && available > 0,
+        refetchInterval: 30000,
+      },
+    },
   );
+  const fits = (search.data ?? []).filter(
+    (p) => Date.parse(p.scheduledAt) > +now && available > 0,
+  );
+  const [clock, setClock] = useState("");
   const until = format(end, isSameDay(now, end) ? "h:mm a" : "EEE h:mm a");
   return (
     <section className="break-card">
@@ -50,17 +53,20 @@ export function BreakFinder({
         </span>
         <div className="flex-1">
           <h2 className="font-display text-lg font-bold tracking-tight">
-            Free between classes?
+            Circl Now
           </h2>
           <p className="text-sm text-muted-foreground">
-            {minutes ? "Free until " + until : "Pick a break to find a plan."}
+            {minutes ? "Free until " + until : "How long are you free?"}
           </p>
         </div>
         {minutes && (
           <button
             className="size-11 grid place-items-center"
             aria-label="Close break finder"
-            onClick={() => setSlot(null)}
+            onClick={() => {
+              setClock("");
+              setSlot(null);
+            }}
           >
             <X size={18} />
           </button>
@@ -76,6 +82,7 @@ export function BreakFinder({
                 Date.now() + m * 60000,
                 next ? Date.parse(next.scheduledAt) : Infinity,
               );
+              setClock("");
               setSlot({ minutes: m, deadline });
               const card = e.currentTarget.closest("section");
               if (window.innerWidth < 640 && card)
@@ -94,6 +101,41 @@ export function BreakFinder({
           </button>
         ))}
       </div>
+      <div className="flex items-center justify-between gap-2 pt-3">
+        <label className="text-sm font-medium">
+          Back by{" "}
+          <input
+            type="time"
+            className="rounded-xl bg-background border p-2 min-h-11"
+            value={clock}
+            onChange={(e) => {
+              const value = e.target.value;
+              setClock(value);
+              if (!value) {
+                setSlot(null);
+                return;
+              }
+              const [h, m] = value.split(":").map(Number);
+              const d = new Date();
+              d.setHours(h, m, 0, 0);
+              if (+d <= Date.now()) d.setDate(d.getDate() + 1);
+              setSlot({ minutes: -1, deadline: +d });
+            }}
+          />
+        </label>
+        <select
+          aria-label="Private intention"
+          value={intent}
+          onChange={(e) => setIntent(e.target.value)}
+          className="rounded-xl bg-background border px-2 min-h-11 text-sm"
+        >
+          <option value="">Anything</option>
+          <option value="study">Study</option>
+          <option value="coffee">Coffee</option>
+          <option value="build">Projects</option>
+          <option value="sports">Sports</option>
+        </select>
+      </div>
       {minutes && (
         <div aria-live="polite" key={minutes} className="break-results">
           {next && slot?.deadline === Date.parse(next.scheduledAt) && (
@@ -111,9 +153,17 @@ export function BreakFinder({
             Keep 10 min to get to class
           </label>
           <strong className="text-sm">
-            {fits.length
-              ? "Plans that fit"
-              : "No open plans fit this break yet."}
+            {search.isError ? (
+              <button onClick={() => search.refetch()}>
+                Couldn’t check plans · Retry
+              </button>
+            ) : search.isLoading ? (
+              "Checking your break…"
+            ) : fits.length ? (
+              "Plans that fit"
+            ) : (
+              "No open plans fit this break yet."
+            )}
           </strong>
           {fits.slice(0, 3).map((p) => (
             <Link
@@ -151,7 +201,7 @@ export function BreakFinder({
                 </div>
                 <span className="block mt-1 text-xs font-medium text-primary">
                   {p.durationMinutes} min ·{" "}
-                  {Math.floor((+end - Date.parse(p.scheduledAt)) / 60000) -
+                  {Math.floor((finishBy - Date.parse(p.scheduledAt)) / 60000) -
                     p.durationMinutes!}{" "}
                   min left after
                 </span>

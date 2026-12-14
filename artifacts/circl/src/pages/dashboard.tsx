@@ -152,6 +152,7 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+      {!isLoading && !isError && <BreakFinder now={now} next={mine[0]} />}
       <div className="overview">
         {numbers.map((n) => (
           <Link key={n.title} href={n.url}>
@@ -168,9 +169,6 @@ export default function Dashboard() {
       </div>
       <div className="home-grid">
         <div className="space-y-5 min-w-0">
-          {!isLoading && !isError && (
-            <BreakFinder plans={nearby} now={now} next={mine[0]} />
-          )}
           {isError && (
             <section className="break-card">
               Schedule unavailable. Check your free time before starting.

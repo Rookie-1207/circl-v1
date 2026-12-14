@@ -703,6 +703,9 @@ export const UpdatePreferencesResponse = zod.object({
 
 
 export const ListActivitiesQueryParams = zod.object({
+  "finishBy": zod.coerce.string().optional(),
+  "afterStart": zod.coerce.string().optional(),
+  "afterId": zod.coerce.number().int().optional(),
   "mine": zod.coerce.string().optional(),
   "category": zod.coerce.string().optional(),
   "date": zod.coerce.string().optional(),

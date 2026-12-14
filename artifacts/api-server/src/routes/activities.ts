@@ -47,6 +47,9 @@ const CreateActivitySchema = z.object({
 });
 
 const ListActivitiesSchema = z.object({
+  finishBy: z.string().datetime({ offset: true }).optional(),
+  afterStart: z.string().datetime({ offset: true }).optional(),
+  afterId: z.coerce.number().int().positive().max(2147483647).optional(),
   mine: z.literal("true").optional(),
   category: z.string().optional(),
   dayStart: z.string().datetime().optional(),
@@ -152,6 +155,35 @@ router.get("/activities", async (req, res): Promise<void> => {
     ...(isIndoor !== undefined ? [eq(activitiesTable.isIndoor, isIndoor)] : []),
   ];
 
+  const { finishBy, afterStart, afterId } = query.data;
+  if (Boolean(afterStart) !== Boolean(afterId)) {
+    res.status(400).json({ error: "Incomplete cursor" });
+    return;
+  }
+  if (afterStart && afterId)
+    conditions.push(
+      sql`(activities.scheduled_at, activities.id) > (${afterStart}::timestamptz,${afterId})`,
+    );
+  if (finishBy) {
+    // Apply interval and audience constraints before pagination. Intervals are half-open.
+    conditions.push(
+      lte(activitiesTable.scheduledAt, new Date(finishBy)),
+      sql`
+      activities.status='open' and activities.host_user_id<>${currentUserId}
+      and activities.duration_minutes>0
+      and activities.scheduled_at + activities.duration_minutes * interval '1 minute' <= ${finishBy}::timestamptz
+      and not exists(select 1 from activity_participants p where p.activity_id=activities.id and p.user_id=${currentUserId})
+      and (select count(*) from activity_participants p where p.activity_id=activities.id and p.status='accepted') < activities.max_participants
+      and not exists(select 1 from activity_participants p join user_blocks b on
+       ((b.blocker_id=p.user_id and b.blocked_id=${currentUserId}) or (b.blocked_id=p.user_id and b.blocker_id=${currentUserId}))
+       where p.activity_id=activities.id and p.status='accepted')
+      and not exists(select 1 from activities busy where busy.status in ('open','full')
+       and (busy.host_user_id=${currentUserId} or exists(select 1 from activity_participants mine where mine.activity_id=busy.id and mine.user_id=${currentUserId} and mine.status='accepted'))
+       and busy.scheduled_at < activities.scheduled_at + activities.duration_minutes * interval '1 minute'
+       and busy.scheduled_at + coalesce(busy.duration_minutes,480)*interval '1 minute' > activities.scheduled_at)
+    `,
+    );
+  }
   if (query.data.mine)
     conditions.push(
       or(
@@ -220,7 +252,7 @@ router.get("/activities", async (req, res): Promise<void> => {
     .from(activitiesTable)
     .where(and(...conditions))
     .orderBy(activitiesTable.scheduledAt, activitiesTable.id)
-    .limit(200); // safety cap — prevent unbounded scans at scale
+    .limit(finishBy ? 20 : 200); // safety cap — prevent unbounded scans at scale
 
   if (activities.length === 0) {
     res.json([]);

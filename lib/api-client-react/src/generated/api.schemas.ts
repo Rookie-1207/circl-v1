@@ -415,6 +415,9 @@ export type GetMessagesParams = {
 };
 
 export type ListActivitiesParams = {
+  finishBy?: string;
+  afterStart?: string;
+  afterId?: number;
   mine?: string;
   category?: string;
   date?: string;

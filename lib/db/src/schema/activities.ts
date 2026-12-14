@@ -41,6 +41,7 @@ export const activitiesTable = pgTable(
   (table) => [
     index("activities_host_user_id_idx").on(table.hostUserId),
     index("activities_scheduled_at_idx").on(table.scheduledAt),
+    index("activities_timefit_idx").on(table.status, table.scheduledAt, table.id),
     index("activities_status_idx").on(table.status),
     index("activities_category_idx").on(table.category),
   ],
