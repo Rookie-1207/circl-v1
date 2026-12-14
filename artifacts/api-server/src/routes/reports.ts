@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import { db, reportsTable } from "@workspace/db";
 import { z } from "zod";
@@ -23,9 +24,22 @@ router.post("/reports", async (req, res): Promise<void> => {
 
   const { targetType, targetId, reason, description } = parsed.data;
 
+  const target = await db.execute(
+    targetType === "user"
+      ? sql`select id from users where id=${targetId} and deleted_at is null`
+      : targetType === "activity"
+        ? sql`select host_user_id as id from activities where id=${targetId}`
+        : sql`select sender_id as id from messages m join conversations c on c.id=m.conversation_id where m.id=${targetId} and ${currentUserId} in(c.user1_id,c.user2_id)`,
+  );
+  const subjectId = Number(target.rows[0]?.id);
+  if (!subjectId || subjectId === currentUserId) {
+    res.status(404).json({ error: "Target unavailable" });
+    return;
+  }
   const [report] = await db
     .insert(reportsTable)
     .values({
+      subjectId,
       reporterId: currentUserId,
       targetType,
       targetId,

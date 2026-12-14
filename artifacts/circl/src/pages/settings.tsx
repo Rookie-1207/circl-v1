@@ -1,3 +1,4 @@
+import {Cases} from "@/components/cases";
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import {
   getPreferences,
@@ -394,6 +395,7 @@ export default function Settings() {
           </CardContent>
         </Card>
 
+        <Cases/>
         {/* Account */}
         <Card className="border-none shadow-sm border-destructive/20">
           <CardHeader>

@@ -16,7 +16,7 @@ test(
       issuer,
       "Set CIRCL_TEST_ISSUER to the local API's expected test issuer",
     );
-    function user(name, lifetime = 600, age = 0) {
+    function user(name, lifetime = 600, age = 0, sub = randomUUID()) {
       const encode = (value) =>
         Buffer.from(JSON.stringify(value)).toString("base64url");
       const claims = {
@@ -29,7 +29,7 @@ test(
                   timestamp: Math.floor(Date.now() / 1000) - age,
                 },
               ],
-        sub: randomUUID(),
+        sub,
         aud: "authenticated",
         iss: issuer,
         exp: Math.floor(Date.now() / 1000) + lifetime,
@@ -303,5 +303,48 @@ test(
       null,
     );
     assert.equal((await call(guest, "/notifications")).some(cancelled), false);
+    const mod = user("Reviewer", 600, 0, process.env.CIRCL_MODERATORS);
+    const report = await call(
+      guest,
+      "/reports",
+      "POST",
+      { targetType: "user", targetId: eli.id, reason: "Test case" },
+      201,
+    );
+    const path = "/cases/" + report.id;
+    const decide = (who, state, status = 200) =>
+      call(who, path, "POST", { state, note: "test decision" }, status);
+    await decide(guest, "review", 403);
+    await decide(mod, "urgent");
+    await decide(mod, "restricted");
+    assert.equal((await call(peer, "/cases")).rows[0].description, undefined);
+    await call(peer, "/activities", "POST", {}, 403);
+    await decide(peer, "appealed");
+    await decide(mod, "lifted");
+    assert.equal(
+      (await call(mod, "/cases")).rows.find((r) => r.id === report.id).history
+        .length,
+      4,
+    );
+    const start = Date.now() + 3600000;
+    const exact = await call(
+      peer,
+      "/activities",
+      "POST",
+      {
+        title: "Exact fit",
+        category: "study",
+        scheduledAt: new Date(start).toISOString(),
+        durationMinutes: 30,
+        location: "Hall",
+      },
+      201,
+    );
+    const fits = async (ms) =>
+      (
+        await call(guest, "/activities?finishBy=" + new Date(ms).toISOString())
+      ).some((x) => x.id === exact.id);
+    assert.equal(await fits(start + 1800000), true);
+    assert.equal(await fits(start + 1799999), false);
   },
 );

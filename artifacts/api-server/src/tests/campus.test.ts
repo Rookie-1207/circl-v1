@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { admitted } from "./campus";
+import { admitted } from "../lib/campus";
 it("isolates two operator-approved cohorts even on a shared domain", () => {
   for (const campus of ["north", "south"]) {
     const env = {

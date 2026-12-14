@@ -1,3 +1,4 @@
+import casesRouter from "./cases";
 import rateLimit from "express-rate-limit";
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
@@ -26,6 +27,7 @@ router.use(
     message: { error: "Too many requests. Please try again later." },
   }),
 );
+router.use(casesRouter);
 router.use(usersRouter);
 router.use(connectionsRouter);
 router.use(conversationsRouter);

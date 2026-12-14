@@ -4,6 +4,7 @@ set -euo pipefail
 : "${DATABASE_URL:?Set a disposable local DATABASE_URL}"
 node -e 'let url=new URL(process.env.DATABASE_URL);if(!["localhost","127.0.0.1"].includes(url.hostname)||!url.pathname.endsWith("_test")||url.search)throw Error("Expected a local *_test database without query parameters")'
 export PORT="${CIRCL_TEST_PORT:-39871}"
+export CIRCL_MODERATORS="$(node -p "crypto.randomUUID()")"
 export SUPABASE_URL=https://placeholder.supabase.co
 export SUPABASE_JWT_SECRET="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
 export CIRCL_TEST_API="http://127.0.0.1:$PORT" CIRCL_TEST_ISSUER="$SUPABASE_URL/auth/v1" CIRCL_TEST_JWT_SECRET="$SUPABASE_JWT_SECRET"
