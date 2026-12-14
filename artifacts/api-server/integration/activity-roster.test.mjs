@@ -108,5 +108,28 @@ test(
       (await api(host, "?mine=true")).body.some((a) => a.id === activity.id),
       false,
     );
+    // Either transaction may win. Once cancellation commits, no retry may book.
+    const instant = await api(
+      host,
+      "",
+      "POST",
+      { ...create, instant: true },
+      201,
+    );
+    const racePath = "/" + instant.body.id;
+    const [joining, cancelling] = await Promise.all([
+      api(players[0], racePath + "/join", "POST", undefined, null),
+      api(host, racePath, "DELETE"),
+    ]);
+    assert.equal(cancelling.status, 200);
+    assert.ok([201, 400, 409].includes(joining.status));
+    await api(players[0], racePath + "/join", "POST", undefined, 400);
+    assert.equal(
+      (await api(host, "?mine=true")).body.some(
+        (a) => a.id === instant.body.id,
+      ),
+      false,
+    );
+    await api(players[0], "", "POST", create, 201);
   },
 );
