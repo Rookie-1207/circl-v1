@@ -1,3 +1,4 @@
+import { admitted } from "../lib/campus";
 import crypto from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
 import { eq } from "drizzle-orm";
@@ -23,6 +24,7 @@ type SupabaseJwtPayload = {
   amr?: { method: string; timestamp: number }[];
   iss?: string;
   email?: string;
+  app_metadata?: Record<string, unknown>;
   user_metadata?: Record<string, unknown>;
 };
 
@@ -395,6 +397,10 @@ export async function requireAuth(
   try {
     const token = extractBearerToken(req);
     const payload = await verifySupabaseJwt(token);
+    if (!admitted(payload)) {
+      res.status(403).json({ error: "Campus approval required" });
+      return;
+    }
     verified = true;
     req.auth = await findOrCreateUser(payload);
     const now = Math.floor(Date.now() / 1000);

@@ -1,6 +1,7 @@
 import { notify } from "../lib/notify";
 import { Router, type IRouter } from "express";
 import {
+  sql,
   eq,
   and,
   or,
@@ -22,6 +23,11 @@ import { z } from "zod";
 import { formatUserProfile } from "../lib/userProfile";
 import { areUsersBlocked, getBlockedUserIds } from "../lib/blocks";
 
+function incompatible(plan: number, student: number) {
+  return sql`select 1 from activity_participants p join user_blocks b on
+ ((b.blocker_id=p.user_id and b.blocked_id=${student}) or (b.blocked_id=p.user_id and b.blocker_id=${student}))
+ where p.activity_id=${plan} and p.status='accepted' limit 1`;
+}
 const router: IRouter = Router();
 
 // ─── Validation schemas ───────────────────────────────────────────────────────
@@ -510,6 +516,8 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
       current.scheduledAt <= new Date()
     )
       return;
+    if ((await tx.execute(incompatible(activityId, currentUserId))).rows.length)
+      return;
     const [joined] = await tx
       .insert(activityParticipantsTable)
       .values({ activityId, userId: currentUserId, status: "pending" })
@@ -600,7 +608,9 @@ router.patch(
       }
       if (
         decision === "accepted" &&
-        (await areUsersBlocked(currentUserId, member.userId, tx))
+        ((await areUsersBlocked(currentUserId, member.userId, tx)) ||
+          (await tx.execute(incompatible(activityId, member.userId))).rows
+            .length)
       ) {
         return { code: 409, body: { error: "Request unavailable" } };
       }

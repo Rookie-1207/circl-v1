@@ -222,6 +222,34 @@ test(
       });
     }
     assert.equal((await call(b, route)).status, "full");
+    const stranger = user("Fourth");
+    await call(stranger, "/users/me");
+    const shared = await call(
+      stranger,
+      "/activities",
+      "POST",
+      {
+        title: "Open table",
+        category: "study",
+        location: "Hall",
+        maxParticipants: 5,
+        scheduledAt: new Date(Date.now() + 3600000).toISOString(),
+      },
+      201,
+    );
+    const sharedPath = "/activities/" + shared.id;
+    await call(a, sharedPath + "/join", "POST", undefined, 201);
+    await call(
+      stranger,
+      sharedPath +
+        "/participants/" +
+        (await call(stranger, sharedPath)).requests[0].id,
+      "PATCH",
+      { status: "accepted" },
+    );
+    await call(a, "/users/" + recipient.id + "/block", "POST");
+    await call(third, sharedPath + "/join", "POST", undefined, 409);
+    await call(a, "/users/" + recipient.id + "/block", "DELETE");
     await call(a, p, "POST", { content: "See you" }, 201);
     assert.equal((await call(b, "/dashboard/stats")).newMessages, 1);
     await call(a, "/users/me", "DELETE");
