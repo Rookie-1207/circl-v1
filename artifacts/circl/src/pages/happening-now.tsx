@@ -238,6 +238,8 @@ function JoinButton({
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
       ) : isFull ? (
         "Full"
+      ) : activity.instant ? (
+        "Join now"
       ) : (
         "Request spot"
       )}
@@ -604,6 +606,7 @@ function CreateActivitySheet({
         ? initialDay + "T10:00"
         : localDateTimeDefault(),
   });
+  const [instant, setInstant] = useState(false);
   const [privatePlan, setPrivatePlan] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
@@ -619,6 +622,7 @@ function CreateActivitySheet({
 
     try {
       await createActivity({
+        instant,
         visibility: privatePlan ? "connections_only" : "public",
         category: form.category,
         title: form.title.trim(),
@@ -725,6 +729,15 @@ function CreateActivitySheet({
           </div>
 
           <div className="space-y-1.5">
+            <label className="flex gap-3 items-center py-3 text-sm">
+              <input
+                type="checkbox"
+                className="size-5 accent-primary"
+                checked={instant}
+                onChange={(e) => setInstant(e.target.checked)}
+              />
+              Allow instant joining without my approval
+            </label>
             <Label htmlFor="duration">Duration in minutes</Label>
             <Input
               id="duration"

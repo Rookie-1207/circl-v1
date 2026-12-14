@@ -381,5 +381,27 @@ test(
       ).some((x) => x.id === exact.id);
     assert.equal(await fits(start + 1800000), true);
     assert.equal(await fits(start + 1799999), false);
+    const drop = {
+      title: "Drop in",
+      category: "study",
+      location: "Hall",
+      scheduledAt: new Date(Date.now() + 86400000).toISOString(),
+      durationMinutes: 20,
+      instant: true,
+    };
+    const hosts = [guest, peer];
+    const plans = await Promise.all(
+      hosts.map((t) => call(t, "/activities", "POST", drop, 201)),
+    );
+    const paths = plans.map((p) => "/activities/" + p.id + "/join");
+    const race = await Promise.all(
+      paths.map((p) => api(third, p, "POST", undefined, null)),
+    );
+    assert.deepEqual(race.map((r) => r.status).sort(), [201, 409]);
+    const winner = race.findIndex((r) => r.status === 201);
+    assert.equal((await call(third, paths[winner], "POST")).status, "accepted");
+    await call(third, "/activities", "POST", drop, 409);
+    await call(hosts[winner], paths[winner].replace("/join", ""), "DELETE");
+    await call(third, paths[1 - winner], "POST", undefined, 201);
   },
 );

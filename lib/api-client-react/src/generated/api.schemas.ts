@@ -272,6 +272,7 @@ export interface NewActivity {
   /** @maxLength 200 */
   location: string;
   scheduledAt: string;
+  instant?: boolean;
   /**
      * @minimum 5
      * @maximum 480

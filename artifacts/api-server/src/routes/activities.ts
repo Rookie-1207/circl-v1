@@ -28,6 +28,23 @@ function incompatible(plan: number, student: number) {
  ((b.blocker_id=p.user_id and b.blocked_id=${student}) or (b.blocked_id=p.user_id and b.blocker_id=${student}))
  where p.activity_id=${plan} and p.status='accepted' limit 1`;
 }
+type BookingTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+// Serialize even when two different hosts confirm the same guest simultaneously.
+// Under READ COMMITTED the separate query after the lock sees the winning commit.
+async function overlaps(
+  tx: BookingTx,
+  student: number,
+  start: Date,
+  minutes: number | null | undefined,
+) {
+  await tx.execute(sql`select pg_advisory_xact_lock(417,${student})`);
+  const result =
+    await tx.execute(sql`select 1 from activities a where a.status in ('open','full')
+ and (a.host_user_id=${student} or exists(select 1 from activity_participants p where p.activity_id=a.id and p.user_id=${student} and p.status='accepted'))
+ and a.scheduled_at < ${new Date(+start + (minutes ?? 30) * 60000).toISOString()}::timestamptz
+ and a.scheduled_at+coalesce(a.duration_minutes,30)*interval '1 minute'>${start.toISOString()}::timestamptz limit 1`);
+  return result.rows.length > 0;
+}
 const router: IRouter = Router();
 
 // ─── Validation schemas ───────────────────────────────────────────────────────
@@ -39,6 +56,7 @@ const CreateActivitySchema = z.object({
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
   scheduledAt: z.string().datetime(),
+  instant: z.boolean().default(false),
   durationMinutes: z.number().int().min(5).max(480).optional(),
   maxParticipants: z.number().int().min(2).max(50).default(4),
   description: z.string().trim().max(500).optional(),
@@ -100,6 +118,7 @@ function formatActivity(
     latitude: activity.latitude ?? null,
     longitude: activity.longitude ?? null,
     scheduledAt: activity.scheduledAt.toISOString(),
+    instant: activity.instant,
     durationMinutes: activity.durationMinutes ?? undefined,
     maxParticipants: activity.maxParticipants,
     participantCount,
@@ -180,7 +199,7 @@ router.get("/activities", async (req, res): Promise<void> => {
       and not exists(select 1 from activities busy where busy.status in ('open','full')
        and (busy.host_user_id=${currentUserId} or exists(select 1 from activity_participants mine where mine.activity_id=busy.id and mine.user_id=${currentUserId} and mine.status='accepted'))
        and busy.scheduled_at < activities.scheduled_at + activities.duration_minutes * interval '1 minute'
-       and busy.scheduled_at + coalesce(busy.duration_minutes,480)*interval '1 minute' > activities.scheduled_at)
+       and busy.scheduled_at + coalesce(busy.duration_minutes,30)*interval '1 minute' > activities.scheduled_at)
     `,
     );
   }
@@ -442,7 +461,12 @@ router.get("/activities/:id", async (req, res): Promise<void> => {
       isHost || mine?.status === "accepted"
         ? visible.filter((p) => p.status === "accepted")
         : [],
-    requests: isHost ? visible.filter((p) => p.status === "pending") : [],
+    requests:
+      isHost &&
+      activity.scheduledAt > new Date() &&
+      activity.status !== "cancelled"
+        ? visible.filter((p) => p.status === "pending")
+        : [],
   });
 });
 
@@ -462,15 +486,31 @@ router.post("/activities", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Choose a future time" });
     return;
   }
-  const [activity] = await db
-    .insert(activitiesTable)
-    .values({
-      ...rest,
-      hostUserId: currentUserId,
-      scheduledAt: new Date(scheduledAt),
-    })
-    .returning();
-
+  const activity = await db.transaction(async (tx) => {
+    if (
+      await overlaps(
+        tx,
+        currentUserId,
+        new Date(scheduledAt),
+        rest.durationMinutes,
+      )
+    )
+      return;
+    const [row] = await tx
+      .insert(activitiesTable)
+      .values({
+        ...rest,
+        durationMinutes: rest.durationMinutes ?? 30,
+        hostUserId: currentUserId,
+        scheduledAt: new Date(scheduledAt),
+      })
+      .returning();
+    return row;
+  });
+  if (!activity) {
+    res.status(409).json({ error: "You already have a plan at this time." });
+    return;
+  }
   const [host] = await db
     .select()
     .from(usersTable)
@@ -510,6 +550,22 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
     return;
   }
 
+  if (activity.status === "full" && activity.scheduledAt > new Date()) {
+    const [mine] = await db
+      .select()
+      .from(activityParticipantsTable)
+      .where(
+        and(
+          eq(activityParticipantsTable.activityId, activityId),
+          eq(activityParticipantsTable.userId, currentUserId),
+          eq(activityParticipantsTable.status, "accepted"),
+        ),
+      );
+    if (mine) {
+      res.json({ status: "accepted" });
+      return;
+    }
+  }
   if (activity.status !== "open") {
     res.status(400).json({ error: "Activity is not open" });
     return;
@@ -550,18 +606,64 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
       return;
     if ((await tx.execute(incompatible(activityId, currentUserId))).rows.length)
       return;
+    if (current.instant) {
+      const [prior] = await tx
+        .select()
+        .from(activityParticipantsTable)
+        .where(
+          and(
+            eq(activityParticipantsTable.activityId, activityId),
+            eq(activityParticipantsTable.userId, currentUserId),
+          ),
+        );
+      if (prior?.status === "accepted")
+        return { code: 200, status: "accepted" };
+      if (
+        await overlaps(
+          tx,
+          currentUserId,
+          current.scheduledAt,
+          current.durationMinutes,
+        )
+      )
+        return;
+    }
     const [joined] = await tx
       .insert(activityParticipantsTable)
-      .values({ activityId, userId: currentUserId, status: "pending" })
+      .values({
+        activityId,
+        userId: currentUserId,
+        status: current.instant ? "accepted" : "pending",
+      })
       .onConflictDoNothing()
       .returning();
     if (joined) {
+      if (current.instant) {
+        const [seats] = await tx
+          .select({ used: count() })
+          .from(activityParticipantsTable)
+          .where(
+            and(
+              eq(activityParticipantsTable.activityId, activityId),
+              eq(activityParticipantsTable.status, "accepted"),
+            ),
+          );
+        if (seats.used > current.maxParticipants)
+          throw Error("Capacity invariant");
+        if (seats.used === current.maxParticipants)
+          await tx
+            .update(activitiesTable)
+            .set({ status: "full" })
+            .where(eq(activitiesTable.id, activityId));
+      }
       await notify(tx, {
         userId: current.hostUserId,
         actorId: currentUserId,
         type: "activity",
         activityId,
-        message: "New join request for " + current.title,
+        message:
+          (current.instant ? "Someone joined " : "New join request for ") +
+          current.title,
       });
       return { code: 201, status: joined.status };
     }
@@ -659,6 +761,16 @@ router.patch(
       if (decision === "accepted" && seats.used >= activity.maxParticipants) {
         return { code: 409, body: { error: "This session is full" } };
       }
+      if (
+        decision === "accepted" &&
+        (await overlaps(
+          tx,
+          member.userId,
+          activity.scheduledAt,
+          activity.durationMinutes,
+        ))
+      )
+        return { code: 409, body: { error: "Request unavailable" } };
       await tx
         .update(activityParticipantsTable)
         .set({ status: decision })
