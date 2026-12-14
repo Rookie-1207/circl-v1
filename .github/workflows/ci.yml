@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/circl-release]
   pull_request:
-    branches: [main]
+    branches: [main, feature/circl-release]
 
 jobs:
   ci:
@@ -71,3 +71,8 @@ jobs:
         env:
           CIRCL_BROWSER: "1"
           DATABASE_URL: postgresql://circl:local_test@127.0.0.1:5432/circl_test
+
+      - name: Check timetable recurrence and midnight boundaries
+        run: |
+          TZ=Asia/Kolkata node --experimental-strip-types --test scripts/windows.test.mjs
+          TZ=America/New_York node --experimental-strip-types --test scripts/windows.test.mjs
