@@ -140,11 +140,11 @@ export default function Dashboard() {
                 " today. Next at " +
                 format(new Date(onDay(today)[0].scheduledAt), "h:mm a") +
                 "."
-              : "Meet people who share your interests and make a plan together."}
+              : "Pick a break below to see what fits."}
           </p>
           <div className="flex gap-2.5 flex-wrap">
             <Link className="action" href="/happening-now">
-              Explore activities <ArrowRight size={16} />
+              Browse plans <ArrowRight size={16} />
             </Link>
             <Link className="new-plan" href="/happening-now?create=1">
               <Plus size={17} />
@@ -211,17 +211,14 @@ export default function Dashboard() {
                 return (
                   <button
                     key={i}
-                    aria-label={
-                      format(date, "EEEE d MMMM") +
-                      ", " +
-                      onDay(date).length +
-                      " plans"
-                    }
                     aria-pressed={i === day}
                     onClick={() => setDay(i)}
                   >
                     <small>{format(date, "EEE")}</small>
                     <b>{format(date, "d")}</b>
+                    <span className="sr-only">
+                      {format(date, "MMMM")}, {onDay(date).length} plans
+                    </span>
                     <i className={onDay(date).length ? "" : "invisible"} />
                   </button>
                 );
@@ -325,24 +322,11 @@ export default function Dashboard() {
                 <h2>Your profile</h2>
                 <ArrowUpRight size={17} />
               </div>
-              <div className="flex items-center gap-4">
-                <div
-                  className="dial"
-                  style={{
-                    background:
-                      "conic-gradient(hsl(var(--primary)) " +
-                      me.profileCompletion +
-                      "%,hsl(var(--muted)) 0)",
-                  }}
-                >
-                  <b>{me.profileCompletion}%</b>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {me.profileCompletion === 100
-                    ? "Your profile is complete. Keep your interests up to date."
-                    : "Add a little more about yourself to help people find you."}
-                </p>
-              </div>
+              <p className="text-sm text-muted-foreground">
+                {me.interests.length
+                  ? "Update the interests you want to share."
+                  : "Add an interest to help others start a conversation."}
+              </p>
             </Link>
           )}
         </aside>

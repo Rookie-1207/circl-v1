@@ -187,7 +187,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <Bell size={18} />
             {unread > 0 && <i />}
           </Link>
-          <Link href="/profile" aria-label="Profile" className="flex">
+          <Link href="/profile" className="flex">
+            <span className="sr-only">Profile</span>
             {me ? (
               <UserAvatar user={me} className="size-10" />
             ) : (

@@ -216,9 +216,9 @@ export default function Discover() {
                   </div>
 
                   <Link href={`/profile/${result.user.id}`}>
-                    <h3 className="font-display font-bold text-xl hover:text-primary transition-colors">
+                    <h2 className="font-display font-bold text-xl hover:text-primary transition-colors">
                       {result.user.name}
-                    </h3>
+                    </h2>
                   </Link>
                   <div className="flex items-center gap-1.5 text-muted-foreground text-sm mt-1">
                     <MapPin className="h-3.5 w-3.5" />

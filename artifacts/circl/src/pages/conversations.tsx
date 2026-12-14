@@ -95,9 +95,9 @@ export default function Conversations() {
 
                   <div className="flex-1 min-w-0">
                     <div className="flex justify-between items-baseline mb-1">
-                      <h3 className="font-display font-bold truncate pr-2">
+                      <h2 className="font-display font-bold truncate pr-2">
                         {conv.otherUser.name}
-                      </h3>
+                      </h2>
                       <span className="text-xs text-muted-foreground whitespace-nowrap font-medium">
                         {format(
                           new Date(conv.updatedAt),

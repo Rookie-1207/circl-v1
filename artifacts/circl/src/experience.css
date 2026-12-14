@@ -1104,3 +1104,15 @@ button:active:not(:disabled),
 .break-card :focus-visible {outline: 2px solid hsl(var(--primary));outline-offset:3px}
 .break-times button { height:auto;min-height:44px }
 @media(max-width:340px){.break-times{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){
+  .welcome-art {padding: 21px;min-height:0}
+  .welcome-art:before {background:linear-gradient(100deg,hsl(var(--tone) 42% 16% / .97),hsl(var(--tone) 42% 16% / .62))}
+  .welcome-art h1 {line-height:1.12}
+  .welcome-screen input,.welcome-screen button {min-height:44px}
+}
+@media(max-width:590px){
+  .horizon {min-height:176px}
+  .hero-text {padding:16px 14px 22px}
+  .horizon:before {background:linear-gradient(105deg,hsl(var(--tone) 42% 16% / .98),hsl(var(--tone) 42% 16% / .5))}
+  .hero-text p {max-width:100%;margin-bottom:10px}
+}

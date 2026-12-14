@@ -110,6 +110,7 @@ export default function Login() {
     () => (location === "/signup" ? "signup" : "login"),
     [location],
   );
+  const [gap, setGap] = useState(0);
   const [mode, setMode] = useState<AuthMode>(initialMode);
 
   // Login fields
@@ -197,7 +198,7 @@ export default function Login() {
   };
 
   return (
-    <div className="welcome-screen">
+    <main className="welcome-screen">
       <section className="welcome-art">
         <Campus now={new Date()} />
         <div className="relative">
@@ -206,13 +207,50 @@ export default function Login() {
             Circl
           </div>
           <h1 className="font-display text-4xl font-bold tracking-tight sm:text-6xl">
-            Find your people
-            <br /> <span className="text-[#90edda]">on campus.</span>
+            Between classes?
+            <br /> <span className="text-[#90edda]">Make a plan.</span>
           </h1>
           <p className="mt-5 text-base leading-7 text-violet-100">
-            Meet people who share your interests, make plans around your
-            schedule and turn introductions into friendships.
+            See what fits before your next class. Join a campus plan or use the
+            time on your own.
           </p>
+          <div className="mt-4 max-w-sm">
+            <div className="text-sm font-semibold">
+              Try a solo break · no account needed
+            </div>
+            <div
+              className="flex gap-2 mt-2"
+              role="group"
+              aria-label="Time until class"
+            >
+              {[15, 30, 60].map((m) => (
+                <button
+                  type="button"
+                  key={m}
+                  onClick={() => setGap(gap === m ? 0 : m)}
+                  aria-pressed={gap === m}
+                  className="min-h-11 flex-1 rounded-full bg-[#302859] border border-white/50 text-sm font-semibold aria-pressed:bg-[#90edda] aria-pressed:text-[#201940]"
+                >
+                  {m} min
+                </button>
+              ))}
+            </div>
+            <div role="status">
+              {gap > 0 && (
+                <div className="bg-[#201940] mt-3 p-3 rounded-xl text-sm leading-6">
+                  <b className="text-[#90edda]">
+                    {gap - 5} minutes + 5 to walk
+                  </b>
+                  <br />
+                  {gap === 15
+                    ? "Write down three ideas from your last lecture. Check your notes for one thing you missed."
+                    : gap === 30
+                      ? "Try one practice question for 20 minutes. Use five more to explain the answer aloud."
+                      : "Spend 40 minutes building one small feature. Use 15 to test it and note your next step."}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </section>
       <Card className="w-full max-w-md rounded-3xl border-none shadow-2xl">
@@ -222,8 +260,8 @@ export default function Login() {
           </CardTitle>
           <CardDescription>
             {mode === "login"
-              ? "Sign in to see your plans and messages."
-              : "Create your account to get started."}
+              ? "Sign in for campus plans and your timetable."
+              : "Campus access needs approval after signup."}
           </CardDescription>
         </CardHeader>
 
@@ -511,6 +549,6 @@ export default function Login() {
           </Tabs>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

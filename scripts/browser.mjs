@@ -89,6 +89,14 @@ try {
   await page.waitForLoadState("networkidle");
   if (process.env.CIRCL_SCREENSHOTS)
     await page.screenshot({ path: "docs/sign-in.png" });
+  const previewStart = Date.now();
+  await page.getByRole("button", { name: "15 min", exact: true }).click();
+  await page.getByText("10 minutes + 5 to walk").waitFor();
+  console.log(
+    "PASS unauthenticated break in one click",
+    Date.now() - previewStart,
+    "ms after login loaded",
+  );
   async function api(t, path, data, method = data ? "POST" : "GET") {
     const r = await fetch(base + "/api" + path, {
       method,
@@ -482,6 +490,16 @@ try {
   console.log(
     "PASS reversible skip, directory opt-out, local distance, direct invite without feed and request",
   );
+  if (process.env.VITE_OUTCOMES === "true") {
+    await page.goto(base + "/dashboard");
+    await page.getByText("How did your campus plan go?").click();
+    await clickButton("Enable diary");
+    await clickButton("Saved time");
+    await page.getByText("Saved on this device · Saved time").waitFor();
+    await clickButton("Erase and turn off");
+    await page.getByRole("button", { name: "Enable diary" }).waitFor();
+    console.log("PASS voluntary feedback and erasure");
+  }
   assert.deepEqual(errors, []);
   console.log("PASS creation, plans, cancellation");
 } finally {

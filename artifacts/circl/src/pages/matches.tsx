@@ -198,9 +198,9 @@ export default function Matches() {
                       </Link>
                       <div className="flex-1 min-w-0">
                         <Link href={`/profile/${user.id}`}>
-                          <h3 className="font-display font-bold truncate hover:text-primary cursor-pointer">
+                          <h2 className="font-display font-bold truncate hover:text-primary cursor-pointer">
                             {user.name}
-                          </h3>
+                          </h2>
                         </Link>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5 truncate">
                           <MapPin className="h-3 w-3 shrink-0" />
@@ -325,9 +325,9 @@ export default function Matches() {
                         </Link>
                         <div className="flex-1 min-w-0">
                           <Link href={`/profile/${user.id}`}>
-                            <h3 className="font-display font-bold truncate hover:text-primary cursor-pointer">
+                            <h2 className="font-display font-bold truncate hover:text-primary cursor-pointer">
                               {user.name}
-                            </h3>
+                            </h2>
                           </Link>
                           <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5 truncate">
                             <MapPin className="h-3 w-3 shrink-0" />

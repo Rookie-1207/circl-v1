@@ -1,16 +1,29 @@
 import { useAuth } from "./auth-provider";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+const feedback = [
+  ["found", "Found what I needed"],
+  ["missing", "Couldn’t find it"],
+  ["completed", "I attended"],
+  ["abandoned", "It didn’t happen"],
+  ["saved", "Saved time"],
+  ["slow", "Took longer"],
+  ["relevant", "Good suggestion"],
+  ["irrelevant", "Poor fit"],
+  ["return", "I’d use it again"],
+  ["no-return", "I wouldn’t return"],
+  ["confusing", "Something was unclear"],
+  ["unsafe", "I felt unsafe"],
+  ["helpful", "Alerts helped"],
+  ["unhelpful", "Alerts didn’t help"],
+] as const;
 type EventName =
+  | (typeof feedback)[number][0]
   | "opened"
   | "displayed"
   | "viewed"
   | "selected"
-  | "requested"
-  | "completed"
-  | "abandoned"
-  | "helpful"
-  | "unhelpful";
+  | "requested";
 type Entry = { day: number; event: EventName; elapsed: number };
 const enabled = import.meta.env.VITE_OUTCOMES === "true";
 const start = Date.now();
@@ -36,7 +49,10 @@ export function useOutcome() {
     });
     try {
       localStorage.setItem(key, JSON.stringify(data.slice(-300)));
-    } catch {}
+      return true;
+    } catch {
+      return false;
+    }
   }
   return { record, key };
 }
@@ -73,27 +89,26 @@ export function Outcomes() {
           <Button onClick={change}>Enable diary</Button>
         ) : (
           <>
-            {(["completed", "abandoned", "helpful", "unhelpful"] as const).map(
-              (e, i) => (
-                <Button
-                  key={e}
-                  variant="outline"
-                  onClick={() => {
-                    record(e);
-                    say("Recorded · " + e);
-                  }}
-                >
-                  {
-                    [
-                      "I attended",
-                      "I couldn’t go",
-                      "Alerts helped",
-                      "Alerts didn’t help",
-                    ][i]
-                  }
-                </Button>
-              ),
-            )}
+            <p className="text-sm">
+              Choose any that apply. This diary cannot alert anyone. To report a
+              concern, open the person’s profile or the message menu.
+            </p>
+            {feedback.map(([key, label]) => (
+              <Button
+                type="button"
+                variant="outline"
+                key={key}
+                onClick={() =>
+                  say(
+                    record(key)
+                      ? "Saved on this device · " + label
+                      : "Could not save feedback",
+                  )
+                }
+              >
+                {label}
+              </Button>
+            ))}
             <Button
               onClick={() => {
                 const a = document.createElement("a");

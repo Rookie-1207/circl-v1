@@ -371,18 +371,6 @@ export default function Profile() {
           <div className="mt-2 text-xs font-mono bg-secondary px-2 py-1 rounded inline-block">
             Member since {new Date(profile.createdAt).getFullYear()}
           </div>
-          <div className="mt-4 w-56 max-w-full">
-            <div className="flex items-center justify-between text-xs font-medium mb-1">
-              <span>Profile completion</span>
-              <span>{profile.profileCompletion}%</span>
-            </div>
-            <div className="h-2 rounded-full bg-secondary overflow-hidden">
-              <div
-                className="h-full bg-primary"
-                style={{ width: `${profile.profileCompletion}%` }}
-              />
-            </div>
-          </div>
         </div>
       </div>
 

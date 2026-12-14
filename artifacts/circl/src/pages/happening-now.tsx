@@ -340,9 +340,9 @@ function ActivityRoster({
         {session && (
           <>
             <section className="mt-6 space-y-3">
-              <h3 className="font-semibold">
+              <h2 className="font-semibold">
                 Guests · {session.participantCount}/{session.maxParticipants}
-              </h3>
+              </h2>
               <p>{session.host.name} · Host</p>
               {session.roster.map((member) => (
                 <p key={member.id}>{member.name}</p>
@@ -355,9 +355,9 @@ function ActivityRoster({
             </section>
             {session.isHost && (
               <section className="mt-8 space-y-3">
-                <h3 className="font-semibold">
+                <h2 className="font-semibold">
                   Join requests · {session.requests.length}
-                </h3>
+                </h2>
                 {session.requests.length === 0 && (
                   <p className="text-sm text-muted-foreground">
                     New requests will appear here.
@@ -466,9 +466,9 @@ function ActivityCard({
         <Link2 size={17} />
       </button>
       {/* Title */}
-      <h3 className="font-semibold text-foreground mb-3 leading-snug">
+      <h2 className="font-semibold text-foreground mb-3 leading-snug">
         {activity.title}
-      </h3>
+      </h2>
 
       {activity.description && (
         <p className="mb-3 break-words text-sm text-muted-foreground">
@@ -543,9 +543,9 @@ function EmptyState({ category }: { category: string }) {
       <div className="text-5xl mb-4">
         {category === "all" ? "🌅" : getCategoryEmoji(category)}
       </div>
-      <h3 className="text-lg font-semibold text-foreground mb-1">
+      <h2 className="text-lg font-semibold text-foreground mb-1">
         Nothing happening yet
-      </h3>
+      </h2>
       <p className="text-sm text-muted-foreground max-w-xs">
         {category === "all"
           ? "Be the first to create an activity and invite others to join you."

@@ -405,7 +405,7 @@ export default function Settings() {
         {/* Account */}
         <Card className="border-none shadow-sm border-destructive/20">
           <CardHeader>
-            <CardTitle className="font-display text-destructive">
+            <CardTitle className="font-display text-foreground">
               Account
             </CardTitle>
             <CardDescription>Manage your session and data.</CardDescription>
@@ -478,7 +478,7 @@ export default function Settings() {
 
             <div className="flex flex-col sm:flex-row gap-3">
               <Button
-                variant="destructive"
+                variant="outline"
                 className="w-full sm:w-auto"
                 onClick={handleLogout}
               >
@@ -495,7 +495,7 @@ export default function Settings() {
                 <AlertDialogTrigger asChild>
                   <Button
                     variant="outline"
-                    className="w-full sm:w-auto border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    className="w-full sm:w-auto border-destructive/40 text-red-800 dark:text-red-300 hover:bg-destructive/10"
                   >
                     <Trash2 className="h-4 w-4 mr-2" /> Delete account
                   </Button>
