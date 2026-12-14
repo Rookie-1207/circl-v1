@@ -4,13 +4,19 @@ RUN npm install -g pnpm@10.26.1
 COPY . .
 RUN pnpm install --frozen-lockfile
 RUN pnpm --filter @workspace/api-server build
+ARG CIRCL_STAGE_BUILD=false
+ARG VITE_OUTCOMES=false
+ARG VITE_SYNTHETIC=true
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
 RUN test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_ANON_KEY" && pnpm --filter @workspace/circl build
 
+RUN mkdir -p /release && if [ "$CIRCL_STAGE_BUILD" = true ]; then printf "%s" "$VITE_SUPABASE_URL" > /release/staging-origin; fi
+
 FROM node:22-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production CIRCL_WEB_DIR=/app/public PORT=8080
+COPY --from=build /release/ ./
 COPY --from=build /app/artifacts/api-server/dist ./dist
 COPY --from=build /app/artifacts/circl/dist/public ./public
 USER node

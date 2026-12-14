@@ -1,6 +1,20 @@
+import { readFileSync, existsSync } from "node:fs";
+import { checkStaging } from "./lib/staging";
 import { createServer, type IncomingMessage, type ServerResponse } from "http";
 import { logger } from "./lib/logger";
 import { initMonitoring } from "./lib/monitoring";
+
+const stagingMarker = "/app/staging-origin";
+if (process.env.CIRCL_STAGING_REF || existsSync(stagingMarker)) {
+  try {
+    checkStaging(process.env, readFileSync(stagingMarker, "utf8").trim());
+  } catch {
+    logger.error(
+      "Staging isolation check failed. Verify project references and build origin.",
+    );
+    process.exit(1);
+  }
+}
 
 const rawPort = process.env["PORT"] ?? "8080";
 const port = Number(rawPort);
