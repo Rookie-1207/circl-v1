@@ -285,8 +285,9 @@ test(
     const afterDelete = await call(b, route);
     await call(b, "/users/" + recipient.id + "/block", "POST");
     const afterBlock = await call(b, route);
+    const subject = randomUUID();
     const guest = user("Dana"),
-      peer = user("Eli");
+      peer = user("Eli", 600, 0, subject);
     const dana = await call(guest, "/users/me");
     const eli = await call(peer, "/users/me");
     await call(
@@ -346,10 +347,38 @@ test(
     const decide = (who, state, status = 200) =>
       call(who, path, "POST", { state, note: "test decision" }, status);
     await decide(guest, "review", 403);
+    const hold = await call(
+      guest,
+      "/activities",
+      "POST",
+      {
+        title: "Tutoring",
+        location: "Library",
+        category: "study",
+        scheduledAt: new Date(Date.now() + 36000000).toISOString(),
+      },
+      201,
+    );
+    const admission = "/activities/" + hold.id;
+    await call(peer, admission + "/join", "POST", undefined, 201);
+    const pendingPath =
+      admission +
+      "/participants/" +
+      (await call(guest, admission)).requests[0].id;
     await decide(mod, "urgent");
     await decide(mod, "restricted");
     assert.equal((await call(peer, "/cases")).rows[0].description, undefined);
     await call(peer, "/activities", "POST", {}, 403);
+    await call(user("Eli", 1200, 1, subject), "/activities", "POST", {}, 403);
+    await call(guest, pendingPath, "PATCH", { status: "accepted" }, 409);
+    await call(
+      guest,
+      "/connections/" + reverse.body.id,
+      "PATCH",
+      { status: "accepted" },
+      409,
+    );
+    await call(mod, "/cases?page=-1", "GET", undefined, 400);
     await decide(peer, "appealed");
     await decide(mod, "lifted", 403);
     await decide(
@@ -361,6 +390,10 @@ test(
         .length,
       4,
     );
+    await call(guest, pendingPath, "PATCH", { status: "accepted" });
+    await call(guest, "/connections/" + reverse.body.id, "PATCH", {
+      status: "accepted",
+    });
     const start = Date.now() + 3600000;
     const exact = await call(
       peer,

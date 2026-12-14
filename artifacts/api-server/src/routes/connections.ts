@@ -1,3 +1,4 @@
+import { restricted } from "../lib/restrictions";
 import { notify } from "../lib/notify";
 import { Router, type IRouter } from "express";
 import { eq, and, or, sql, inArray, ne } from "drizzle-orm";
@@ -238,6 +239,11 @@ router.patch("/connections/:id", async (req, res): Promise<void> => {
     )
       return;
     if (request.status === bodyParsed.data.status) return request;
+    if (
+      bodyParsed.data.status === "accepted" &&
+      (await restricted([currentUserId, request.fromUserId], tx))
+    )
+      return;
     // Only the recipient (toUserId) can accept/reject a connection
     const [connection] = await tx
       .update(connectionsTable)

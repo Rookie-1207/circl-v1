@@ -1,3 +1,4 @@
+import { restricted } from "../lib/restrictions";
 import { Router, type IRouter } from "express";
 import {
   db,
@@ -5,7 +6,7 @@ import {
   decisionsTable,
   notificationsTable,
 } from "@workspace/db";
-import { sql, and, eq, or, desc, inArray } from "drizzle-orm";
+import { and, eq, or, desc, inArray } from "drizzle-orm";
 import { z } from "zod";
 const router: IRouter = Router();
 function staff(sub: string) {
@@ -19,6 +20,16 @@ function staff(sub: string) {
 router.get("/cases", async (req, res) => {
   const id = req.auth.userId;
   const moderator = staff(req.auth.supabaseUserId);
+  const page = z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(100000)
+    .safeParse(req.query.page ?? 0);
+  if (!page.success) {
+    res.status(400).json({ error: "Invalid page" });
+    return;
+  }
   const rows = await db
     .select()
     .from(cases)
@@ -38,11 +49,15 @@ router.get("/cases", async (req, res) => {
             ),
           ),
     )
-    .orderBy(desc(cases.priority), desc(cases.updatedAt))
-    .limit(100);
+    .orderBy(desc(cases.priority), desc(cases.updatedAt), desc(cases.id))
+    .offset(page.data * 25)
+    .limit(26);
+  const more = rows.length > 25;
+  if (more) rows.pop();
   if (!moderator) {
     res.json({
       moderator,
+      more,
       rows: rows.map((r) => ({
         id: r.id,
         status: r.status,
@@ -63,6 +78,7 @@ router.get("/cases", async (req, res) => {
     .orderBy(decisionsTable.id);
   res.json({
     moderator,
+    more,
     rows: rows.map((r) => ({
       ...(r.subjectId === id || r.reporterId === id
         ? { id: r.id, status: r.status }
@@ -185,10 +201,7 @@ router.use(async (req, res, next) => {
     req.method === "POST" &&
     /^\/(activities|connections|conversations)(\/|$)/i.test(req.path)
   ) {
-    const result = await db.execute(
-      sql`select 1 from reports where subject_id=${req.auth.userId} and status in ('restricted','appealed','upheld') limit 1`,
-    );
-    if (result.rows.length) {
+    if (await restricted([req.auth.userId])) {
       res
         .status(403)
         .json({ error: "Posting restricted. See Safety cases in Settings." });

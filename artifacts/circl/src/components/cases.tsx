@@ -23,12 +23,15 @@ const actions: Record<string, string[]> = {
 };
 export function Cases() {
   const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(0);
   const q = useQuery({
-    queryKey: ["safety-cases"],
+    queryKey: ["safety-cases", page],
     enabled: open,
     gcTime: 0,
     queryFn: () =>
-      customFetch<{ moderator: boolean; rows: Row[] }>("/api/cases"),
+      customFetch<{ moderator: boolean; more: boolean; rows: Row[] }>(
+        "/api/cases?page=" + page,
+      ),
   });
   const change = useMutation({
     mutationFn: ({
@@ -134,6 +137,16 @@ export function Cases() {
           </article>
         );
       })}
+      <div className="flex justify-between gap-2">
+        {page > 0 && (
+          <Button variant="outline" onClick={() => setPage(page - 1)}>
+            Previous cases
+          </Button>
+        )}
+        {q.data?.more && (
+          <Button onClick={() => setPage(page + 1)}>More cases</Button>
+        )}
+      </div>
     </details>
   );
 }

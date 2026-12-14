@@ -1,3 +1,4 @@
+import { restricted } from "../lib/restrictions";
 import { notify } from "../lib/notify";
 import { Router, type IRouter } from "express";
 import {
@@ -590,6 +591,7 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
       .for("share");
     if (
       active.length !== 2 ||
+      (await restricted([currentUserId, activity.hostUserId], tx)) ||
       (await areUsersBlocked(currentUserId, activity.hostUserId, tx))
     )
       return;
@@ -743,7 +745,8 @@ router.patch(
       }
       if (
         decision === "accepted" &&
-        ((await areUsersBlocked(currentUserId, member.userId, tx)) ||
+        ((await restricted([currentUserId, member.userId], tx)) ||
+          (await areUsersBlocked(currentUserId, member.userId, tx)) ||
           (await tx.execute(incompatible(activityId, member.userId))).rows
             .length)
       ) {
