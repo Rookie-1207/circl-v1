@@ -70,7 +70,14 @@ try {
       errors.push("location sent");
   });
   page.on("pageerror", (e) => errors.push(e.message));
+  let simulatingDenial = false;
   page.on("response", (r) => {
+    if (
+      simulatingDenial &&
+      r.url() === base + "/api/users/me" &&
+      r.status() === 403
+    )
+      return;
     if (r.status() >= 400 && r.url().startsWith(base))
       errors.push(r.status() + " " + r.url().split("?")[0]);
   });
@@ -164,6 +171,25 @@ try {
   await page.waitForURL(base + invitation);
   await page.getByRole("heading", { name: "Coffee between classes" }).waitFor();
   console.log("PASS invitation after session restoration");
+  simulatingDenial = true;
+  await page.route(
+    "**/api/users/me",
+    (route) =>
+      route.fulfill({
+        status: 403,
+        json: { error: "Campus approval required" },
+      }),
+    { times: 1 },
+  );
+  await page.goto(base + "/dashboard");
+  await page
+    .getByRole("heading", { name: "Campus approval required" })
+    .waitFor();
+  assert.equal(await page.getByText("Circl Now", { exact: true }).count(), 0);
+  simulatingDenial = false;
+  await page.getByRole("button", { name: "Check again" }).click();
+  await page.getByText("Circl Now", { exact: true }).waitFor();
+  console.log("PASS blocked campus shell and restored access");
   for (const width of [390, 1366]) {
     await page.setViewportSize({ width, height: 850 });
     for (const route of [

@@ -1,3 +1,8 @@
+import {
+  useGetMyProfile,
+  getGetMyProfileQueryKey,
+} from "@workspace/api-client-react";
+import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Spinner } from "@/components/ui/spinner";
@@ -92,5 +97,56 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return null;
   if (isAuthenticated && isAuthRoute) return null;
 
+  if (isAuthenticated && location !== "/reset-password")
+    return <CampusAccess>{children}</CampusAccess>;
+  return <>{children}</>;
+}
+
+function CampusAccess({ children }: { children: ReactNode }) {
+  const { logout } = useAuth();
+  const profile = useGetMyProfile({
+    query: {
+      queryKey: getGetMyProfileQueryKey(),
+      staleTime: 30000,
+      refetchOnWindowFocus: true,
+      refetchInterval: 60000,
+    },
+  });
+  if (profile.isLoading) return <AuthLoading />;
+  const code = (profile.error as { status?: number } | null)?.status;
+  if (profile.isError && (!profile.data || code === 401 || code === 403)) {
+    return (
+      <main className="min-h-dvh grid place-items-center bg-background px-5">
+        <section className="max-w-sm rounded-3xl border bg-card p-6 space-y-4 shadow-sm">
+          <p className="font-bold text-primary">Circl</p>
+          <h1 className="font-display text-2xl font-bold">
+            {code === 403
+              ? "Campus approval required"
+              : code === 401
+                ? "Sign in again"
+                : "Connection interrupted"}
+          </h1>
+          <p role="alert" className="text-sm text-muted-foreground">
+            {code === 403
+              ? "Your account needs a current campus approval. Contact your pilot coordinator, then sign out and back in after approval. Please don’t send ID documents in chat."
+              : code === 401
+                ? "Your session or account is no longer active. Sign out before trying again."
+                : "We couldn’t check your account. Check your internet connection and try again."}
+          </p>
+          <div className="flex gap-3">
+            <Button
+              disabled={profile.isFetching}
+              onClick={() => profile.refetch()}
+            >
+              Check again
+            </Button>
+            <Button variant="outline" onClick={() => logout()}>
+              Sign out
+            </Button>
+          </div>
+        </section>
+      </main>
+    );
+  }
   return <>{children}</>;
 }
