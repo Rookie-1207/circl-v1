@@ -1,0 +1,11 @@
+# TimeFit v1
+
+GET /api/activities accepts finishBy as an offset-aware instant. The home card calculates the earlier of a custom local return time or the next confirmed future plan, then subtracts the optional 10-minute reserve. Past clock entries roll to tomorrow. The explicit category is a hard filter. No schedule is published. The API receives the cutoff and category, so keep query strings out of proxy logs.
+
+For candidate [s,e), require now ≤ s and e = s + duration ≤ cutoff. Reject missing or nonpositive duration, unavailable host, private audience mismatch, blocked host or confirmed peer, prior participation, full capacity and self-hosting. A confirmed or hosted interval [a,b) conflicts when a < e and b > s. Unknown existing durations reserve eight hours conservatively. A request remains subject to host approval. TimeFit does not guarantee future capacity or prevent two hosts confirming overlapping requests.
+
+SQL applies restrictions before LIMIT 20. Order by start then ID. Continue with afterStart and afterId from the last row. The card previews three. Ordering minimizes waiting and gives deterministic ties. An index on status, scheduled_at and id supports range traversal. With N plans and K time candidates the indexed range costs roughly O(log N + K) before correlated membership work. Worst-case nested conflict checks can approach K × N plus roster scans. Profile real distributions before materializing per-user calendar intervals. Timestamp precision beyond milliseconds needs a lossless cursor before importing external records.
+
+The cost of graph ranking and complementary skills is unjustified without feedback. An explicit intention avoids opaque weights. Calendar imports, live host availability, immediate admission, auto-promotion, adjustable travel time, outbound walking estimates and ongoing-class awareness for solo tasks remain open. Requests cannot be approved after start. Pending rows are retained and consume no confirmed seat. No expiry worker is installed.
+
+Tests include exact acceptance, one millisecond too late, returning a match past 201 unsuitable rows, buffered future starts and synthetic block checks. DST transitions, class import, collision races across different plans and mixed-precision pagination need further fixtures.

@@ -15,3 +15,9 @@ Baseline 081e112 on feature/circl-release. No production deployment or remote da
 4. Conduct moderated first-session research following LAUNCH_STRATEGY.md. Keep solo history on-device unless explicit research consent is obtained. Re-score unvalidated dimensions only after collecting evidence.
 
 Outstanding product work includes travel buffers, better long-tail calendar pagination, edited-plan alerts and voluntary follow-up after group attendance. Avoid expanding into recruiting until repeat utility is demonstrated.
+
+## Phase III checkpoint, 14 December 2026
+
+Start at d5f69a7. Identity and booking checks landed in 12233d6, TimeFit in 8a02c10, case handling in 09058cf, typed alerts and local outcomes in 2c9a179, isolated verification scripts in a373c50 and shared withdrawal in 9c12e3b. See FINAL_LAUNCH_REVIEW.md for the evidence boundary.
+
+Continue first with a fresh staging tenant, approval provisioning, recovery, export and storage policy checks. Then decouple sanctions from reporter lifetime and require independent appeals. Add per-student conflict serialization, host availability and expiring requests before expanding scheduling. Reproduce the thousand-client failures with a separate generator and instrument the edge and database. Run the mobile accessibility protocol before inviting anyone.

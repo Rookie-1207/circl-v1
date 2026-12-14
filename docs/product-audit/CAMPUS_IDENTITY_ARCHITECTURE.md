@@ -1,0 +1,7 @@
+# Single-campus deployment
+
+Use an independent issuer, database, private storage, origin and secrets per campus. Never switch a populated database to a different campus. Set CIRCL_CAMPUS to the operator-approved tenant key and CIRCL_DOMAINS to exact comma-separated domains after institutional confirmation. No SRM domain is assumed. Production denies authenticated API traffic without a campus. Unconfigured development remains a synthetic sandbox.
+
+An authorized server operator must independently check current eligibility and confirmed email. Issue app_metadata containing campus, campus_until in Unix seconds, campus_method confirmed_email and campus_email matching the lowercase signed email. An operator may instead approve in_person after inspecting eligibility without copying documents. Never grant metadata writes to browser roles. Approval issuance, renewal and emergency revocation remain operator work. Signed claims may persist until expiry. A mailbox alone is insufficient.
+
+The gate runs after JWT verification and before first profile creation for every protected router. Public health endpoints remain separate. scripts/campus-boundary.sh uses two fresh databases and a shared **synthetic** signer to isolate claim checks from signature differences. Both directions reject foreign metadata on nine paths including numeric profile and activity IDs. Unit coverage checks mismatched email, expiry and missing production configuration. Direct hosted table and storage policies still need independent staging verification.

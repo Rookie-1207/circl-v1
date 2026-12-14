@@ -1,6 +1,6 @@
 # Circl
 
-**Public launch on hold.** See the [fresh launch review](docs/product-audit/INDEPENDENT_REVIEW.md) for reproduced failures, fixes and remaining gates.
+**Public launch on hold.** See the [fresh launch review](docs/product-audit/FINAL_LAUNCH_REVIEW.md) for reproduced failures, fixes and remaining gates.
 
 A campus activity platform where students find people who share their interests and free time. A student can host a badminton session, review requests for the last spot and keep the confirmed roster private to the group.
 

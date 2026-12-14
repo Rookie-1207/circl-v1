@@ -57,3 +57,7 @@ The explicit --apply option permanently removes up to 100 expired accounts per r
 - Check the deployed domain, deep links, readiness, mobile keyboard and network failures. Review database permissions and monitoring.
 - Verify the retention job and arrange staff review of reports. Reports are stored for manual review. There is no moderator console.
 - Run the CI workflow on the remote branch and check its logs before merging. The local build does not verify the Docker image or hosting provider.
+
+## Phase III hold
+
+Do not roll out to students. Production now denies authenticated routes until CIRCL_CAMPUS is configured. Read docs/product-audit/CAMPUS_IDENTITY_ARCHITECTURE.md before provisioning. Set CIRCL_DOMAINS and CIRCL_MODERATORS only after operator approval. Apply 004_timefit.sql, 005_cases.sql and 006_alerts.sql after migration 003 under lib/db/migrations on a restored copy first. Schedule lib/db/expire-cases.sql only once retention is approved. VITE_OUTCOMES is off by default. Use VITE_SYNTHETIC=true in demo builds.
