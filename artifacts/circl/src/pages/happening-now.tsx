@@ -86,27 +86,32 @@ function getCategoryEmoji(categoryId: string) {
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
 
-function useActivities(category: string, dateFilter: string, mine: boolean) {
+function useActivities(
+  category: string,
+  dateFilter: string,
+  mine: boolean,
+  focus: string | null,
+) {
   const { user } = useAuth();
-  const [coords, setCoords] = useState<GeolocationCoordinates>();
-  useEffect(() => {
-    navigator.geolocation?.getCurrentPosition(
-      (p) => setCoords(p.coords),
-      () => {},
-      { timeout: 5000 },
-    );
-  }, []);
   const params = {
     category: category === "all" ? undefined : category,
     date: dateFilter === "all" ? undefined : dateFilter,
     mine: mine ? "true" : undefined,
     dayStart: new Date(new Date().setHours(0, 0, 0, 0)).toISOString(),
-    lat: coords?.latitude,
-    lng: coords?.longitude,
   };
   const result = useQuery<Activity[]>({
-    queryKey: ["activities", user?.id, params],
-    queryFn: () => listActivities(params),
+    queryKey: ["activities", user?.id, params, focus],
+    gcTime: 0,
+    queryFn: async () => {
+      if (!focus) return listActivities(params);
+      if (!/^[1-9]\d{0,9}$/.test(focus) || Number(focus) > 2147483647)
+        return [];
+      const detail = await activityDetails(Number(focus));
+      return ["open", "full"].includes(detail.status) &&
+        Date.parse(detail.scheduledAt) > Date.now()
+        ? [detail]
+        : [];
+    },
     refetchInterval: 30000,
   });
   return {
@@ -233,7 +238,7 @@ function JoinButton({
       ) : isFull ? (
         "Full"
       ) : (
-        "Join"
+        "Request spot"
       )}
     </Button>
   );
@@ -800,6 +805,11 @@ function CreateActivitySheet({
             />
           </div>
 
+          <p className="text-xs text-muted-foreground">
+            {privatePlan
+              ? "Only your connections can see the meeting details."
+              : "All signed-in users can see the meeting location, including people from other schools. Choose a public place."}
+          </p>
           <label className="flex gap-2 text-sm">
             <input
               type="checkbox"
@@ -838,21 +848,20 @@ export default function HappeningNow() {
   const [filter, setFilter] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [spots, setSpots] = useState(false);
-  const [focus, setFocus] = useState(params.get("plan"));
+  const focus = params.get("plan");
   useEffect(() => {
     const q = new URLSearchParams(search);
-    if (q.has("create") || q.has("plan") || q.has("mine")) {
+    if (q.has("plan") || q.has("create") || q.has("mine")) {
       setSelectedCategory("all");
       setSelectedDate("all");
       setFilter("");
       setSpots(false);
       setMine(q.has("mine"));
-      setFocus(q.get("plan"));
+
       setCreateOpen(q.has("create"));
-    }
+    } else setCreateOpen(false);
   }, [search]);
   function clearRoute() {
-    setFocus(null);
     if (search) navigate("/happening-now", { replace: true });
   }
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -869,12 +878,30 @@ export default function HappeningNow() {
     isLoading,
     error,
     refetch: reloadFeed,
-  } = useActivities(selectedCategory, selectedDate, mine);
+  } = useActivities(selectedCategory, selectedDate, mine, focus);
 
   function refetch() {
     reloadFeed();
     void client.invalidateQueries({ queryKey: ["activities"] });
     void client.invalidateQueries({ queryKey: ["campus-feed"] });
+  }
+  const [origin, setOrigin] = useState<GeolocationCoordinates>();
+  function locate() {
+    if (origin) {
+      setOrigin(undefined);
+      return;
+    }
+    const failed = () =>
+      toast({ title: "Location unavailable. Showing plans by time." });
+    if (!navigator.geolocation) {
+      failed();
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (p) => setOrigin(p.coords),
+      failed,
+      { timeout: 5000 },
+    );
   }
   const activities = feed.filter(
     (a) =>
@@ -885,8 +912,29 @@ export default function HappeningNow() {
         .toLowerCase()
         .includes(filter.toLowerCase().trim()),
   );
+  if (origin && !focus) {
+    const rad = Math.PI / 180;
+    for (let i = 0; i < activities.length; i++) {
+      const a = activities[i];
+      if (a.latitude == null || a.longitude == null) continue;
+      const h =
+        Math.sin(((a.latitude - origin.latitude) * rad) / 2) ** 2 +
+        Math.cos(origin.latitude * rad) *
+          Math.cos(a.latitude * rad) *
+          Math.sin(((a.longitude - origin.longitude) * rad) / 2) ** 2;
+      activities[i] = {
+        ...a,
+        distanceKm:
+          Math.round(127420 * Math.asin(Math.sqrt(Math.min(h, 1)))) / 10,
+      };
+    }
+    activities.sort(
+      (a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity),
+    );
+  }
   function reset() {
     clearRoute();
+    setOrigin(undefined);
     setFilter("");
     setSpots(false);
     setSelectedCategory("all");
@@ -980,6 +1028,18 @@ export default function HappeningNow() {
                 Open spots
               </Button>
             </div>
+            {(origin ||
+              feed.some((a) => a.latitude != null && a.longitude != null)) && (
+              <Button
+                variant="outline"
+                aria-pressed={!!origin}
+                onClick={locate}
+              >
+                {origin
+                  ? "Stop using location"
+                  : "Sort by distance on this device"}
+              </Button>
+            )}
             {/* Date filter */}
             <div className="flex gap-2 flex-wrap">
               {DATE_FILTERS.map((f) => (
@@ -1020,7 +1080,9 @@ export default function HappeningNow() {
       {error ? (
         <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-6 text-center">
           <p className="text-sm text-destructive">
-            Couldn't load activities right now. Please try again.
+            {focus
+              ? "This plan may be private or unavailable."
+              : "Couldn’t load activities right now. Please try again."}
           </p>
           <Button variant="ghost" size="sm" className="mt-3" onClick={refetch}>
             Try again
@@ -1039,7 +1101,9 @@ export default function HappeningNow() {
         selectedDate !== "all" ||
         selectedCategory !== "all" ? (
           <div className="paper">
-            No activities found.{" "}
+            {focus
+              ? "This plan has ended or is unavailable."
+              : "No activities found."}{" "}
             <button className="text-primary" onClick={reset}>
               Show all activities
             </button>

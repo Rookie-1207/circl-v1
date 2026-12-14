@@ -149,6 +149,7 @@ router.patch("/notifications/:id/read", async (req, res): Promise<void> => {
 });
 
 const preferences = z.object({
+  discoverable: z.boolean().optional(),
   muted: z
     .array(
       z.enum([
@@ -162,7 +163,10 @@ const preferences = z.object({
 });
 router.get("/preferences", async (req, res) => {
   const [row] = await db
-    .select({ muted: usersTable.mutedNotifications })
+    .select({
+      muted: usersTable.mutedNotifications,
+      discoverable: usersTable.discoverable,
+    })
     .from(usersTable)
     .where(eq(usersTable.id, req.auth.userId));
   res.json(row);
@@ -173,10 +177,17 @@ router.patch("/preferences", async (req, res) => {
     res.status(400).json({ error: "Invalid notification settings" });
     return;
   }
-  await db
+  const [updated] = await db
     .update(usersTable)
-    .set({ mutedNotifications: body.data.muted })
-    .where(eq(usersTable.id, req.auth.userId));
-  res.json(body.data);
+    .set({
+      mutedNotifications: body.data.muted,
+      discoverable: body.data.discoverable,
+    })
+    .where(eq(usersTable.id, req.auth.userId))
+    .returning({
+      muted: usersTable.mutedNotifications,
+      discoverable: usersTable.discoverable,
+    });
+  res.json(updated);
 });
 export default router;

@@ -247,6 +247,7 @@ export const PreferencesMutedItem = {
 } as const;
 
 export interface Preferences {
+  discoverable?: boolean;
   muted: PreferencesMutedItem[];
 }
 

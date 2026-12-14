@@ -1,3 +1,4 @@
+import rateLimit from "express-rate-limit";
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import usersRouter from "./users";
@@ -14,6 +15,17 @@ const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(requireAuth);
+router.use(
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 500,
+    keyGenerator: (req) => "student-" + req.auth.userId,
+    identifier: "student",
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: { error: "Too many requests. Please try again later." },
+  }),
+);
 router.use(usersRouter);
 router.use(connectionsRouter);
 router.use(conversationsRouter);

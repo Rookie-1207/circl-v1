@@ -92,6 +92,7 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
       .where(
         and(
           inArray(messagesTable.conversationId, userConvIds),
+          inArray(messagesTable.senderId, active),
           eq(messagesTable.isRead, false),
           ne(messagesTable.senderId, currentUserId),
         ),

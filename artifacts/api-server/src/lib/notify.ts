@@ -10,6 +10,7 @@ export async function notify(
     message: string;
     type: "connection_request" | "connection_accepted" | "message" | "activity";
   },
+  options?: { omitActor: boolean },
 ) {
   const [recipient] = await tx
     .select({
@@ -21,5 +22,7 @@ export async function notify(
   if (!recipient || recipient.deleted || recipient.muted.includes(event.type))
     return;
   if (await areUsersBlocked(event.userId, event.actorId, tx)) return;
-  await tx.insert(notificationsTable).values(event);
+  await tx
+    .insert(notificationsTable)
+    .values(options?.omitActor ? { ...event, actorId: null } : event);
 }

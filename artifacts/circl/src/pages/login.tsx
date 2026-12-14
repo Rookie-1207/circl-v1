@@ -118,6 +118,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
 
   // Signup fields
+  const [discoverable, setDiscoverable] = useState(false);
   const [signupName, setSignupName] = useState("");
   const [signupUniversity, setSignupUniversity] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
@@ -180,6 +181,7 @@ export default function Login() {
     const error = await signup(signupEmail, signupPassword, {
       name: signupName,
       university: signupUniversity,
+      discoverable,
     });
     setIsSubmitting(false);
     if (error) {
@@ -473,6 +475,21 @@ export default function Login() {
                   )}
                 </div>
 
+                <label className="flex gap-3 items-start text-sm">
+                  <input
+                    className="size-5 shrink-0"
+                    type="checkbox"
+                    checked={discoverable}
+                    onChange={(e) => setDiscoverable(e.target.checked)}
+                  />
+                  List my profile in Discover for signed-in users from all
+                  schools (optional)
+                </label>
+                <p className="text-xs text-muted-foreground">
+                  Your name, photo and school can still appear in activities and
+                  interactions. Friends can view your profile. Schools are
+                  self-reported.
+                </p>
                 <Button
                   type="submit"
                   className="w-full"

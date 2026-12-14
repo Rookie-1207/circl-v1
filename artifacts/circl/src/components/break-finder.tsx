@@ -26,6 +26,7 @@ export function BreakFinder({
     minutes: number;
     deadline: number;
   } | null>(null);
+  const [walk, setWalk] = useState(false);
   const minutes = slot && slot.deadline > +now ? slot.minutes : null;
   const end = new Date(
     Math.min(
@@ -33,11 +34,12 @@ export function BreakFinder({
       next ? Date.parse(next.scheduledAt) : Infinity,
     ),
   );
-  const available = Math.floor((+end - +now) / 60000);
+  const finishBy = +end - (walk ? 10 * 60000 : 0);
+  const available = Math.floor((finishBy - +now) / 60000);
   const fits = plans.filter(
     (p) =>
       p.durationMinutes &&
-      Date.parse(p.scheduledAt) + p.durationMinutes * 60000 <= +end,
+      Date.parse(p.scheduledAt) + p.durationMinutes * 60000 <= finishBy,
   );
   const until = format(end, isSameDay(now, end) ? "h:mm a" : "EEE h:mm a");
   return (
@@ -99,6 +101,15 @@ export function BreakFinder({
               Stops at your next plan, {next?.title}.
             </p>
           )}
+          <label className="flex items-center gap-2 text-sm min-h-11 mb-2">
+            <input
+              type="checkbox"
+              className="size-5 accent-primary"
+              checked={walk}
+              onChange={(e) => setWalk(e.target.checked)}
+            />
+            Keep 10 min to get to class
+          </label>
           <strong className="text-sm">
             {fits.length
               ? "Plans that fit"
@@ -161,7 +172,7 @@ export function BreakFinder({
                     "/happening-now?create=1&idea=" +
                     i.category +
                     "&until=" +
-                    end.getTime()
+                    finishBy
                   }
                 >
                   <PlanIcon category={i.category} />
@@ -182,7 +193,7 @@ export function BreakFinder({
       )}
       <SoloBreak
         deadline={
-          minutes ? +end : next ? Date.parse(next.scheduledAt) : undefined
+          minutes ? finishBy : next ? Date.parse(next.scheduledAt) : undefined
         }
       />
     </section>

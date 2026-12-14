@@ -93,7 +93,7 @@ export const UpdateMyProfileResponse = zod.object({
 
 
 /**
- * @summary Soft-delete the current user account (scheduled for permanent deletion in 30 days)
+ * @summary Soft-delete after password authentication in the last five minutes
  */
 export const DeleteMyAccountResponse = zod.object({
   "message": zod.string()
@@ -686,15 +686,18 @@ export const ReadinessResponse = zod.object({
 
 
 export const GetPreferencesResponse = zod.object({
+  "discoverable": zod.boolean().optional(),
   "muted": zod.array(zod.enum(['activity', 'connection_request', 'connection_accepted', 'message']))
 })
 
 
 export const UpdatePreferencesBody = zod.object({
+  "discoverable": zod.boolean().optional(),
   "muted": zod.array(zod.enum(['activity', 'connection_request', 'connection_accepted', 'message']))
 })
 
 export const UpdatePreferencesResponse = zod.object({
+  "discoverable": zod.boolean().optional(),
   "muted": zod.array(zod.enum(['activity', 'connection_request', 'connection_accepted', 'message']))
 })
 

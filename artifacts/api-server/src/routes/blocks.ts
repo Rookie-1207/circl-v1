@@ -1,5 +1,6 @@
+import { releaseSeats } from "../lib/release-seats";
 import { Router, type IRouter } from "express";
-import { eq, and, or } from "drizzle-orm";
+import { eq, and, or, inArray, isNull } from "drizzle-orm";
 import { db, userBlocksTable, usersTable } from "@workspace/db";
 import { z } from "zod";
 import { formatUserProfile } from "../lib/userProfile";
@@ -28,18 +29,20 @@ router.get("/users/me/blocks", async (req, res): Promise<void> => {
     .select()
     .from(usersTable)
     .where(
-      or(...blockedIds.map((id) => eq(usersTable.id, id))),
+      and(inArray(usersTable.id, blockedIds), isNull(usersTable.deletedAt)),
     );
   const userMap = new Map(users.map((u) => [u.id, u]));
 
-  const result = blocks.map((b) => {
-    const user = userMap.get(b.blockedId);
-    return {
-      id: b.id,
-      blockedUser: user ? formatUserProfile(user) : null,
-      createdAt: b.createdAt.toISOString(),
-    };
-  }).filter((b) => b.blockedUser !== null);
+  const result = blocks
+    .map((b) => {
+      const user = userMap.get(b.blockedId);
+      return {
+        id: b.id,
+        blockedUser: user ? formatUserProfile(user) : null,
+        createdAt: b.createdAt.toISOString(),
+      };
+    })
+    .filter((b) => b.blockedUser !== null);
 
   res.json(result);
 });
@@ -71,10 +74,19 @@ router.post("/users/:id/block", async (req, res): Promise<void> => {
     return;
   }
 
-  await db
-    .insert(userBlocksTable)
-    .values({ blockerId: currentUserId, blockedId: targetId })
-    .onConflictDoNothing();
+  await db.transaction(async (tx) => {
+    await tx
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(inArray(usersTable.id, [currentUserId, targetId]))
+      .orderBy(usersTable.id)
+      .for("no key update");
+    await tx
+      .insert(userBlocksTable)
+      .values({ blockerId: currentUserId, blockedId: targetId })
+      .onConflictDoNothing();
+    await releaseSeats(tx, currentUserId, targetId);
+  });
 
   res.json({ ok: true });
 });

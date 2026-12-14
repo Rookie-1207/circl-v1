@@ -14,7 +14,7 @@ import { AlertCircle, Search, MapPin, Check, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { UserAvatar } from "@/components/user-avatar";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+
 import { Link } from "wouter";
 
 export default function Discover() {
@@ -29,6 +29,7 @@ export default function Discover() {
   // Track acted-on users so they're hidden immediately (optimistic)
   const [actedIds, setActedIds] = useState<Set<number>>(new Set());
 
+  const [skipped, setSkipped] = useState<number[]>([]);
   const [offset, setOffset] = useState(0);
   const queryParams = {
     offset,
@@ -92,37 +93,10 @@ export default function Discover() {
     );
   };
 
-  const handlePass = (userId: number) => {
-    if (pendingIds.has(userId)) return;
-    setPendingIds((s) => new Set(s).add(userId));
-
-    createConnection.mutate(
-      { data: { toUserId: userId, action: "pass" } },
-      {
-        onSuccess: () => {
-          setActedIds((s) => new Set(s).add(userId));
-        },
-        onSettled: () => {
-          setPendingIds((s) => {
-            const next = new Set(s);
-            next.delete(userId);
-            return next;
-          });
-        },
-      },
-    );
-  };
-
-  const getScoreColor = (score: number) => {
-    if (score >= 80)
-      return "bg-green-500/10 text-green-600 border-green-500/20";
-    if (score >= 50)
-      return "bg-amber-500/10 text-amber-600 border-amber-500/20";
-    return "bg-red-500/10 text-red-600 border-red-500/20";
-  };
-
-  // Filter out users already acted on (optimistic removal)
-  const visibleResults = results?.filter((r) => !actedIds.has(r.user.id));
+  // A skip lasts only for this visit and never creates a relationship.
+  const visibleResults = results?.filter(
+    (r) => !actedIds.has(r.user.id) && !skipped.includes(r.user.id),
+  );
 
   return (
     <div className="people space-y-3 sm:space-y-6">
@@ -165,6 +139,14 @@ export default function Discover() {
         </div>
       )}
 
+      {!!skipped.length && (
+        <div className="flex items-center justify-between text-sm bg-card rounded-xl px-3">
+          <span>{skipped.length} skipped this visit</span>
+          <Button variant="ghost" onClick={() => setSkipped([])}>
+            Show again
+          </Button>
+        </div>
+      )}
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[...Array(6)].map((_, i) => (
@@ -194,13 +176,17 @@ export default function Discover() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visibleResults.map((result, index) => {
             const shared = me
-              ? [
-                  ...result.user.interests,
-                  ...result.user.lookingFor,
-                  ...result.user.availability,
-                ].filter((tag) =>
-                  [...me.interests, ...me.lookingFor, ...me.availability].some(
-                    (m) => m.toLowerCase() === tag.toLowerCase(),
+              ? Array.from(
+                  new Set(
+                    (
+                      ["interests", "lookingFor", "availability"] as const
+                    ).flatMap((field) =>
+                      result.user[field].filter((tag) =>
+                        me[field].some(
+                          (t) => t.toLowerCase() === tag.toLowerCase(),
+                        ),
+                      ),
+                    ),
                   ),
                 )
               : [];
@@ -227,15 +213,6 @@ export default function Discover() {
                         showOnlineStatus
                       />
                     </div>
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "font-mono font-bold px-2 py-0.5",
-                        getScoreColor(result.compatibilityScore),
-                      )}
-                    >
-                      {result.compatibilityScore} pts
-                    </Badge>
                   </div>
 
                   <Link href={`/profile/${result.user.id}`}>
@@ -283,16 +260,18 @@ export default function Discover() {
                   <Button
                     variant="outline"
                     className="w-full rounded-xl hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
-                    onClick={() => handlePass(result.user.id)}
+                    onClick={() =>
+                      setSkipped((ids) => [...ids, result.user.id])
+                    }
                     disabled={isPending}
-                    aria-label={`Pass on ${result.user.name}`}
+                    aria-label={`Skip ${result.user.name}`}
                   >
                     {isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <X className="h-4 w-4 mr-2" />
                     )}
-                    Pass
+                    Skip
                   </Button>
                   <Button
                     className="w-full rounded-xl"
@@ -318,12 +297,12 @@ export default function Discover() {
             <Search className="h-8 w-8 text-muted-foreground" />
           </div>
           <h2 className="text-xl font-display font-bold">
-            You've seen everyone
+            No people to show here
           </h2>
           <p className="text-muted-foreground mt-2 max-w-sm">
             {search || category !== "All"
               ? "No one matches your current filters. Clear them to see more people."
-              : "Check back soon — new people join every day."}
+              : "Try a different page or check back later."}
           </p>
           {(search || category !== "All") && (
             <Button
@@ -351,7 +330,12 @@ export default function Discover() {
         <Button
           variant="outline"
           disabled={results?.length !== 30 || isLoading}
-          onClick={() => setOffset(offset + (visibleResults?.length ?? 0))}
+          onClick={() =>
+            setOffset(
+              offset +
+                (results?.filter((r) => !actedIds.has(r.user.id)).length ?? 0),
+            )
+          }
         >
           Next people
         </Button>

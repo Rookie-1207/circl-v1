@@ -8,5 +8,6 @@
 import type { PreferencesMutedItem } from './preferencesMutedItem';
 
 export interface Preferences {
+  discoverable?: boolean;
   muted: PreferencesMutedItem[];
 }

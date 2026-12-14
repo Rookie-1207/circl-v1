@@ -1,6 +1,6 @@
 import { notify } from "../lib/notify";
 import { Router, type IRouter } from "express";
-import { eq, or, and, lt, desc, inArray, count, ne } from "drizzle-orm";
+import { eq, or, and, isNull, lt, desc, inArray, count, ne } from "drizzle-orm";
 import {
   db,
   conversationsTable,
@@ -150,7 +150,11 @@ router.get("/conversations/:id/messages", async (req, res): Promise<void> => {
 
   const otherUserId =
     conv.user1Id === currentUserId ? conv.user2Id : conv.user1Id;
-  if (await areUsersBlocked(currentUserId, otherUserId)) {
+  const [peer] = await db
+    .select({ id: usersTable.id })
+    .from(usersTable)
+    .where(and(eq(usersTable.id, otherUserId), isNull(usersTable.deletedAt)));
+  if (!peer || (await areUsersBlocked(currentUserId, otherUserId))) {
     res.status(404).json({ error: "Conversation unavailable" });
     return;
   }
@@ -232,10 +236,6 @@ router.post("/conversations/:id/messages", async (req, res): Promise<void> => {
   // Block check — prevent messaging between blocked users
   const otherUserId =
     conv.user1Id === currentUserId ? conv.user2Id : conv.user1Id;
-  if (await areUsersBlocked(currentUserId, otherUserId)) {
-    res.status(403).json({ error: "You cannot message this user" });
-    return;
-  }
 
   // Use the length-capped body schema
   const bodyParsed = SafeSendMessageBody.safeParse(req.body);
@@ -245,6 +245,23 @@ router.post("/conversations/:id/messages", async (req, res): Promise<void> => {
   }
 
   const message = await db.transaction(async (tx) => {
+    // Serialize sends against account deletion and either direction of blocking.
+    const active = await tx
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(
+        and(
+          inArray(usersTable.id, [currentUserId, otherUserId]),
+          isNull(usersTable.deletedAt),
+        ),
+      )
+      .orderBy(usersTable.id)
+      .for("share");
+    if (
+      active.length !== 2 ||
+      (await areUsersBlocked(currentUserId, otherUserId, tx))
+    )
+      return null;
     const [message] = await tx
       .insert(messagesTable)
       .values({
@@ -269,6 +286,10 @@ router.post("/conversations/:id/messages", async (req, res): Promise<void> => {
     });
     return message;
   });
+  if (!message) {
+    res.status(403).json({ error: "You cannot message this user" });
+    return;
+  }
   res.status(201).json(
     SendMessageResponse.parse({
       id: message.id,

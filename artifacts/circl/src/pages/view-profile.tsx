@@ -187,8 +187,7 @@ export default function ViewProfile() {
         onSuccess: () => {
           toast({
             title: "Report submitted",
-            description:
-              "Thanks for keeping Circl safe. We'll review it shortly.",
+            description: "Your report has been saved.",
           });
           setReportDialogOpen(false);
           setReportReason("");
@@ -297,7 +296,9 @@ export default function ViewProfile() {
                 >
                   Review request
                 </Link>
-              ) : relation && relation.status !== "pending" ? (
+              ) : relation &&
+                relation.status !== "pending" &&
+                relation.status !== "passed" ? (
                 <Badge variant="secondary">
                   {relation.status === "accepted" ? "Connected" : "Unavailable"}
                 </Badge>
@@ -446,7 +447,9 @@ export default function ViewProfile() {
             <AlertDialogTitle>Block {user.name}?</AlertDialogTitle>
             <AlertDialogDescription>
               They won't be able to find your profile, send connection requests,
-              or message you. You can unblock them any time from Settings.
+              or message you. Requests and seats in upcoming activities hosted
+              by either of you will be removed for the other person. Unblocking
+              won’t restore those seats.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -468,7 +471,8 @@ export default function ViewProfile() {
           <DialogHeader>
             <DialogTitle>Report {user.name}</DialogTitle>
             <DialogDescription>
-              Your report is anonymous. Thanks for helping keep Circl safe.
+              Circl saves your account ID with this report. The reported person
+              does not receive your report.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">

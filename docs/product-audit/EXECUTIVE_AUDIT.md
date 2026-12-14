@@ -1,5 +1,7 @@
 # Circl • 14 December 2026
 
+**Public launch on hold.** See the [fresh launch review](INDEPENDENT_REVIEW.md) for reproduced failures, fixes and remaining gates.
+
 Baseline 081e112. A student has 45 minutes before class and wants to make progress or meet someone. Circl should answer “What fits right now?” and leave a useful record even when nobody else is online. The existing group flow is strong, but an empty feed currently asks a newcomer to supply the network. Profile points, general chat and a prettier feed cannot solve that.
 
 ## Decision order

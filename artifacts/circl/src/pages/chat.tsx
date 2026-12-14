@@ -144,7 +144,7 @@ export default function Chat() {
         onSuccess: () => {
           toast({
             title: "Report submitted",
-            description: "Thank you. We'll review this message.",
+            description: "Your report has been saved.",
           });
           setReportingMessageId(null);
           setReportReason("");
@@ -392,8 +392,8 @@ export default function Chat() {
           <DialogHeader>
             <DialogTitle>Report message</DialogTitle>
             <DialogDescription>
-              Your report is anonymous. We'll review it and take action if
-              needed.
+              Circl saves your account ID with the report. The sender does not
+              receive your report.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">

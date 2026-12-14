@@ -16,10 +16,19 @@ test(
       issuer,
       "Set CIRCL_TEST_ISSUER to the local API's expected test issuer",
     );
-    function user(name, lifetime = 600) {
+    function user(name, lifetime = 600, age = 0) {
       const encode = (value) =>
         Buffer.from(JSON.stringify(value)).toString("base64url");
       const claims = {
+        amr:
+          age === null
+            ? undefined
+            : [
+                {
+                  method: "password",
+                  timestamp: Math.floor(Date.now() / 1000) - age,
+                },
+              ],
         sub: randomUUID(),
         aud: "authenticated",
         iss: issuer,
@@ -47,6 +56,14 @@ test(
         assert.equal(response.status, expected, method + " " + path);
       return { status: response.status, body: await response.json() };
     }
+    await api(
+      user("Missing", 600, null),
+      "/users/me",
+      "DELETE",
+      undefined,
+      403,
+    );
+    await api(user("Stale", 600, 600), "/users/me", "DELETE", undefined, 403);
     const a = user("Alpha"),
       b = user("Beta");
     async function call(t, path, m, data, code) {
@@ -66,6 +83,10 @@ test(
       studentType: "hostel",
       interests: ["chess"],
     });
+    const directory = "/users?search=" + encodeURIComponent(other.name);
+    assert.deepEqual(await call(a, directory), []);
+    assert.deepEqual((await call(a, "/users/" + other.id)).interests, []);
+    await call(b, "/preferences", "PATCH", { muted: [], discoverable: true });
     assert.equal(
       (await call(a, "/users?search=" + encodeURIComponent(other.name)))[0]
         .compatibilityScore,
@@ -106,6 +127,14 @@ test(
     assert.equal((await call(a, "/notifications")).length, 1);
     await call(b, "/preferences", "PATCH", { muted: ["message"] });
     assert.deepEqual((await call(b, "/preferences")).muted, ["message"]);
+    assert.equal((await call(b, "/preferences")).discoverable, true);
+    await call(b, "/preferences", "PATCH", {
+      muted: ["message"],
+      discoverable: false,
+    });
+    assert.deepEqual((await call(a, "/users/" + other.id)).interests, [
+      "chess",
+    ]);
     const [conv] = await call(a, "/conversations");
     const p = "/conversations/" + conv.id + "/messages";
     await call(a, p, "POST", { content: "Hi" }, 201);
@@ -171,6 +200,80 @@ test(
       status: "rejected",
     });
     assert.deepEqual(await call(third, "/conversations"), []);
+    const event = await call(
+      b,
+      "/activities",
+      "POST",
+      {
+        title: "Lab partners",
+        category: "study",
+        location: "Library",
+        scheduledAt: new Date(Date.now() + 7200000).toISOString(),
+        maxParticipants: 2,
+      },
+      201,
+    );
+    const route = "/activities/" + event.id;
+    for (const person of [a, third]) {
+      await call(person, route + "/join", "POST", undefined, 201);
+      const [request] = (await call(b, route)).requests;
+      await call(b, route + "/participants/" + request.id, "PATCH", {
+        status: "accepted",
+      });
+    }
+    assert.equal((await call(b, route)).status, "full");
+    await call(a, p, "POST", { content: "See you" }, 201);
+    assert.equal((await call(b, "/dashboard/stats")).newMessages, 1);
     await call(a, "/users/me", "DELETE");
+    assert.equal((await call(b, "/dashboard/stats")).newMessages, 0);
+    await call(b, p, "GET", undefined, 404);
+    await call(b, p, "POST", { content: "Still there?" }, 403);
+    const afterDelete = await call(b, route);
+    await call(b, "/users/" + recipient.id + "/block", "POST");
+    const afterBlock = await call(b, route);
+    const guest = user("Dana"),
+      peer = user("Eli");
+    const dana = await call(guest, "/users/me");
+    const eli = await call(peer, "/users/me");
+    await call(
+      guest,
+      "/connections",
+      "POST",
+      { action: "pass", toUserId: eli.id },
+      201,
+    );
+    const visiblePasses = (await call(peer, "/connections")).length;
+    const reverse = await api(
+      peer,
+      "/connections",
+      "POST",
+      { action: "connect", toUserId: dana.id },
+      null,
+    );
+    assert.deepEqual(
+      [
+        afterDelete.status,
+        afterDelete.roster.length,
+        afterBlock.participantCount,
+        visiblePasses,
+        reverse.status,
+      ],
+      ["open", 1, 0, 0, 201],
+    );
+    await call(third, route, "GET", undefined, 404);
+    await call(b, "/users/" + recipient.id + "/block", "DELETE");
+    assert.equal((await call(b, route)).participantCount, 0);
+    await call(third, route + "/join", "POST", undefined, 201);
+    await call(guest, route + "/join", "POST", undefined, 201);
+    await call(guest, "/preferences", "PATCH", { muted: ["activity"] });
+    await call(b, "/users/me", "DELETE");
+    await call(third, route, "GET", undefined, 404);
+    const cancelled = (n) =>
+      n.message === "Lab partners was cancelled by the host";
+    assert.equal(
+      (await call(third, "/notifications")).find(cancelled).actorId,
+      null,
+    );
+    assert.equal((await call(guest, "/notifications")).some(cancelled), false);
   },
 );

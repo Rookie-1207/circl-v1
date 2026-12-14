@@ -17,14 +17,17 @@ Keep privileged keys out of browser variables. Set the Supabase site URL, confir
 
 ## Database
 
-Use a private database connection for the API. Before hosting, verify that managed database APIs do not expose application tables to browser roles. For a new empty database run `pnpm --filter @workspace/db push` with the intended DATABASE_URL. For a database matching the audited 9801257 schema, back up first and test this additive migration on a copy.
+Use a private database connection for the API. Before hosting, verify that managed database APIs do not expose application tables to browser roles. For a new empty database run `pnpm --filter @workspace/db push` with the intended DATABASE_URL. For a database matching the audited 9801257 schema, back up first and test these migrations on a copy.
 
 ```sh
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/migrations/001_notifications_and_history.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/migrations/002_activity_duration.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/migrations/003_discovery_consent.sql
 ```
 
-These migrations add muted notification categories, the chat history index and optional activity durations. Older plans with unknown durations remain visible in Explore and are excluded from Break Finder. Compare older schemas with lib/db/src/schema before upgrading.
+Back up and rehearse before the maintenance window. Migration 003 removes future reservations for deleted guests and blocked host/guest pairs and cancels future plans of previously deleted hosts without sending retroactive alerts. Existing profiles are excluded from Discover until users enable listing in Settings. Verify signed password AMR timestamps from the hosted provider before enabling deletion.
+
+The first two migrations add muted notification categories, the chat history index and optional activity durations. Older plans with unknown durations remain visible in Explore and are excluded from Break Finder. Compare older schemas with lib/db/src/schema before upgrading.
 
 ## Build and serve
 

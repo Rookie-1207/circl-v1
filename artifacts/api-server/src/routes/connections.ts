@@ -1,6 +1,6 @@
 import { notify } from "../lib/notify";
 import { Router, type IRouter } from "express";
-import { eq, and, or, sql, inArray } from "drizzle-orm";
+import { eq, and, or, sql, inArray, ne } from "drizzle-orm";
 import {
   db,
   connectionsTable,
@@ -40,6 +40,10 @@ router.get("/connections", async (req, res): Promise<void> => {
         or(
           eq(connectionsTable.fromUserId, currentUserId),
           eq(connectionsTable.toUserId, currentUserId),
+        ),
+        or(
+          ne(connectionsTable.status, "passed"),
+          eq(connectionsTable.fromUserId, currentUserId),
         ),
         status ? eq(connectionsTable.status, status) : undefined,
       ),
@@ -111,6 +115,26 @@ router.post("/connections", async (req, res): Promise<void> => {
     await tx.execute(
       sql`select pg_advisory_xact_lock(${Math.min(currentUserId, toUserId)}::int, ${Math.max(currentUserId, toUserId)}::int)`,
     );
+    if (action === "connect") {
+      // A private skip is not a rejection or a block.
+      await tx
+        .delete(connectionsTable)
+        .where(
+          and(
+            eq(connectionsTable.status, "passed"),
+            or(
+              and(
+                eq(connectionsTable.fromUserId, currentUserId),
+                eq(connectionsTable.toUserId, toUserId),
+              ),
+              and(
+                eq(connectionsTable.toUserId, currentUserId),
+                eq(connectionsTable.fromUserId, toUserId),
+              ),
+            ),
+          ),
+        );
+    }
     const [reverse] = await tx
       .select()
       .from(connectionsTable)

@@ -20,7 +20,11 @@ function user(name) {
     aud: "authenticated",
     iss: issuer,
     exp: Math.floor(Date.now() / 1000) + 600,
-    user_metadata: { name, university: "Westbridge University" },
+    user_metadata: {
+      name,
+      discoverable: true,
+      university: "Westbridge University",
+    },
   };
   const parts = encode({ alg: "HS256" }) + "." + encode(claims);
   return (
@@ -47,6 +51,23 @@ try {
   const page = await browser.newPage({
     timezoneId: "Asia/Kolkata",
     permissions: [],
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      value: {
+        getCurrentPosition(success) {
+          window.locationRequested = true;
+          success({ coords: { latitude: 12, longitude: 77 } });
+        },
+      },
+    });
+  });
+  page.on("request", (req) => {
+    if (
+      new URL(req.url()).searchParams.has("lat") ||
+      new URL(req.url()).searchParams.has("lng")
+    )
+      errors.push("location sent");
   });
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("response", (r) => {
@@ -296,7 +317,7 @@ try {
     title: "Sketch break",
     category: "study",
     location: "Courtyard",
-    durationMinutes: 25,
+    durationMinutes: 40,
     scheduledAt: new Date(Date.now() + 15 * 60000).toISOString(),
   });
   await page.goto(base + "/dashboard");
@@ -304,6 +325,10 @@ try {
   const finder = page.locator(".break-card");
   await finder.getByText("No open plans fit this break yet.").waitFor();
   await finder.getByText("1 hr", { exact: true }).click();
+  await finder.getByText("Sketch break").waitFor();
+  await finder.getByLabel("Keep 10 min to get to class").check();
+  await finder.getByText("No open plans fit this break yet.").waitFor();
+  await finder.getByLabel("Keep 10 min to get to class").uncheck();
   await finder.getByText("Sketch break").click();
   await page.getByRole("heading", { name: "Sketch break" }).waitFor();
   await page.goto(base + "/dashboard");
@@ -361,6 +386,10 @@ try {
   await clickButton("Unblock");
   await page.getByText("You haven't blocked anyone.").waitFor();
   const recipient = await api(user("Mira Patel"), "/users/me");
+  await page.goto(base + "/discover");
+  await clickButton("Skip Mira Patel");
+  await clickButton("Show again");
+  await page.getByRole("button", { name: "Skip Mira Patel" }).waitFor();
   await page.goto(base + "/profile/" + recipient.id);
   await clickButton("Connect");
   await page.getByRole("button", { name: "Requested" }).waitFor();
@@ -368,6 +397,48 @@ try {
   await page.getByRole("tab", { name: "Sent" }).click();
   await page.getByText("Mira Patel", { exact: true }).first().waitFor();
   console.log("PASS mobile requests, clear alerts, block and unblock");
+  await page.goto(base + "/settings");
+  await Promise.all([
+    page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/preferences") &&
+        r.request().method() === "PATCH",
+    ),
+    page.locator("#directory").click(),
+  ]);
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  assert.equal((await api(token, "/preferences")).discoverable, false);
+  assert.equal(
+    await page.locator("#directory").getAttribute("aria-checked"),
+    "false",
+  );
+  const nearby = await api(other, "/activities", {
+    title: "Library lab",
+    category: "study",
+    location: "Central",
+    latitude: 12,
+    longitude: 77,
+    scheduledAt: new Date(Date.now() + 5400000).toISOString(),
+  });
+  await page.goto(base + "/happening-now");
+  await page.getByText("Library lab", { exact: true }).first().waitFor();
+  assert.equal(
+    await page.evaluate(() => Boolean(window.locationRequested)),
+    false,
+  );
+  await clickButton("Filters");
+  await clickButton("Sort by distance on this device");
+  await page.getByText("0 m", { exact: true }).first().waitFor();
+  await clickButton("Stop using location");
+  await page.route("**/api/activities?*", (r) => r.fulfill({ json: [] }));
+  await page.goto(base + "/happening-now?plan=" + nearby.id);
+  await page.getByRole("heading", { name: "Library lab" }).waitFor();
+  await clickButton("Request spot");
+  await page.getByRole("button", { name: "Pending · Review" }).waitFor();
+  console.log(
+    "PASS reversible skip, directory opt-out, local distance, direct invite without feed and request",
+  );
   assert.deepEqual(errors, []);
   console.log("PASS creation, plans, cancellation");
 } finally {

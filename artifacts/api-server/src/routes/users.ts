@@ -1,3 +1,4 @@
+import { releaseSeats } from "../lib/release-seats";
 import { Router, type IRouter } from "express";
 import { eq, or, not, inArray, ilike, and, sql } from "drizzle-orm";
 import { db, usersTable, connectionsTable } from "@workspace/db";
@@ -97,25 +98,35 @@ router.patch("/users/me", async (req, res): Promise<void> => {
 router.delete("/users/me", async (req, res): Promise<void> => {
   const currentUserId = req.auth.userId;
 
+  if (!req.auth.recentPassword) {
+    res
+      .status(403)
+      .json({
+        error: "Confirm your password again before deleting your account.",
+      });
+    return;
+  }
   const now = new Date();
   const scheduledDeletionAt = new Date(
     now.getTime() + 30 * 24 * 60 * 60 * 1000,
   );
 
-  const [updated] = await db
-    .update(usersTable)
-    .set({ deletedAt: now, scheduledDeletionAt })
-    .where(eq(usersTable.id, currentUserId))
-    .returning();
-
+  const updated = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(usersTable)
+      .set({ deletedAt: now, scheduledDeletionAt })
+      .where(eq(usersTable.id, currentUserId))
+      .returning();
+    if (row) await releaseSeats(tx, currentUserId);
+    return row;
+  });
   if (!updated) {
     res.status(404).json({ error: "User not found" });
     return;
   }
-
   res.json({
     message:
-      "Your account has been scheduled for deletion. You have 30 days to reverse this by contacting support.",
+      "Your account is deactivated. Permanent removal is scheduled after 30 days.",
   });
 });
 
@@ -135,6 +146,7 @@ router.get("/users", async (req, res): Promise<void> => {
     .select({
       toUserId: connectionsTable.toUserId,
       fromUserId: connectionsTable.fromUserId,
+      status: connectionsTable.status,
     })
     .from(connectionsTable)
     .where(
@@ -146,6 +158,7 @@ router.get("/users", async (req, res): Promise<void> => {
 
   const excludedIds = new Set<number>([currentUserId]);
   for (const conn of existingConnections) {
+    if (conn.status === "passed" && conn.fromUserId !== currentUserId) continue;
     excludedIds.add(conn.fromUserId);
     excludedIds.add(conn.toUserId);
   }
@@ -156,6 +169,7 @@ router.get("/users", async (req, res): Promise<void> => {
 
   // Build SQL-level conditions to avoid loading records we'll immediately discard
   const conditions = [
+    eq(usersTable.discoverable, true),
     not(inArray(usersTable.id, Array.from(excludedIds))),
     // Exclude soft-deleted accounts
     sql`${usersTable.deletedAt} IS NULL`,
@@ -248,7 +262,33 @@ router.get("/users/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json(GetUserProfileResponse.parse(formatUserProfile(user)));
+  const [friend] =
+    !user.discoverable && user.id !== currentUserId
+      ? await db
+          .select({ id: connectionsTable.id })
+          .from(connectionsTable)
+          .where(
+            and(
+              eq(connectionsTable.status, "accepted"),
+              or(
+                and(
+                  eq(connectionsTable.fromUserId, currentUserId),
+                  eq(connectionsTable.toUserId, user.id),
+                ),
+                and(
+                  eq(connectionsTable.toUserId, currentUserId),
+                  eq(connectionsTable.fromUserId, user.id),
+                ),
+              ),
+            ),
+          )
+          .limit(1)
+      : [];
+  res.json(
+    GetUserProfileResponse.parse(
+      formatUserProfile(user, user.id === currentUserId, !!friend),
+    ),
+  );
 });
 
 export default router;

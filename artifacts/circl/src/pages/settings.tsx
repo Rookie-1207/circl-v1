@@ -60,7 +60,7 @@ export default function Settings() {
     queryFn: () => getPreferences(),
   });
   const save = useMutation({
-    mutationFn: (muted: Preferences["muted"]) => updatePreferences({ muted }),
+    mutationFn: (data: Preferences) => updatePreferences(data),
     onSuccess: async () => {
       await prefs.refetch();
     },
@@ -294,11 +294,11 @@ export default function Settings() {
                     disabled={!prefs.data || save.isPending}
                     checked={!muted.includes(type)}
                     onCheckedChange={(enabled) =>
-                      save.mutate(
-                        enabled
+                      save.mutate({
+                        muted: enabled
                           ? muted.filter((v) => v !== type)
                           : [...muted, type],
-                      )
+                      })
                     }
                   />
                 </div>
@@ -307,6 +307,28 @@ export default function Settings() {
           </CardContent>
         </Card>
 
+        <Card className="border-none shadow-sm">
+          <CardHeader>
+            <CardTitle>Profile visibility</CardTitle>
+            <CardDescription>
+              Listing shares your profile, interests and availability with
+              signed-in users across schools. When off, friends can still see
+              your profile. Your name, school and photo may still appear in
+              interactions.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between">
+            <Label htmlFor="directory">List me in Discover</Label>
+            <Switch
+              id="directory"
+              disabled={!prefs.data || save.isPending}
+              checked={prefs.data?.discoverable === true}
+              onCheckedChange={(discoverable) =>
+                save.mutate({ muted: prefs.data?.muted ?? [], discoverable })
+              }
+            />
+          </CardContent>
+        </Card>
         {/* Blocked Users */}
         <Card className="border-none shadow-sm">
           <CardHeader>
@@ -390,9 +412,7 @@ export default function Settings() {
                 </div>
                 <div>
                   <p className="font-medium text-sm">{profile.name}</p>
-                  <p className="text-muted-foreground text-xs">
-                    Account in good standing
-                  </p>
+                  <p className="text-muted-foreground text-xs">Signed in</p>
                 </div>
               </div>
             )}
@@ -429,8 +449,9 @@ export default function Settings() {
                         <p>
                           Your account will be{" "}
                           <strong>soft-deleted immediately</strong> and
-                          scheduled for permanent removal after 30 days. During
-                          that window you can contact support to reverse it.
+                          scheduled for permanent removal after 30 days. Your
+                          upcoming hosted plans will be cancelled and your guest
+                          reservations released immediately.
                         </p>
                         <p>Enter your password to confirm.</p>
                         <Input

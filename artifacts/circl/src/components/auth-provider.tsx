@@ -28,7 +28,7 @@ type AuthContextValue = {
   signup: (
     email: string,
     password: string,
-    metadata: { name: string; university: string },
+    metadata: { name: string; university: string; discoverable: boolean },
   ) => Promise<AuthError | null>;
   logout: () => Promise<AuthError | null>;
   resetPassword: (

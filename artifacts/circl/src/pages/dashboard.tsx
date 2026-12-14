@@ -62,20 +62,27 @@ export default function Dashboard() {
   const { data: me } = useGetMyProfile();
   const { data: stats } = useGetDashboardStats();
   const { data: threads = [] } = useListConversations();
-  const {
-    data: plans = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useListActivities(undefined, {
+  const schedule = useListActivities(
+    { mine: "true" },
+    {
+      query: { queryKey: ["campus-feed", "schedule"], refetchInterval: 30000 },
+    },
+  );
+  const feed = useListActivities(undefined, {
     query: { queryKey: ["campus-feed"], refetchInterval: 30000 },
   });
-  const live = plans.filter(
+  const isLoading = feed.isLoading || schedule.isLoading;
+  const isError = feed.isError || schedule.isError;
+  const refetch = () => Promise.all([schedule.refetch(), feed.refetch()]);
+  const live = (feed.data ?? []).filter(
     (p) =>
       new Date(p.scheduledAt) > now && p.userParticipantStatus !== "rejected",
   );
-  const mine = live.filter(
-    (p) => p.isHost || p.userParticipantStatus === "accepted",
+  // Public plans must not crowd commitments out of the capped search results.
+  const mine = (schedule.data ?? []).filter(
+    (p) =>
+      new Date(p.scheduledAt) > now &&
+      (p.isHost || p.userParticipantStatus === "accepted"),
   );
   const nearby = live.filter(
     (p) =>

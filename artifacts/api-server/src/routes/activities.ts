@@ -257,7 +257,12 @@ router.get("/activities", async (req, res): Promise<void> => {
 
     // Distance
     let distanceKm: number | null = null;
-    if (lat !== undefined && lng !== undefined && a.latitude != null && a.longitude != null) {
+    if (
+      lat !== undefined &&
+      lng !== undefined &&
+      a.latitude != null &&
+      a.longitude != null
+    ) {
       distanceKm =
         Math.round(haversineKm(lat, lng, a.latitude, a.longitude) * 10) / 10;
     }
@@ -374,7 +379,12 @@ router.get("/activities/:id", async (req, res): Promise<void> => {
     })
     .from(activityParticipantsTable)
     .innerJoin(usersTable, eq(usersTable.id, activityParticipantsTable.userId))
-    .where(eq(activityParticipantsTable.activityId, id))
+    .where(
+      and(
+        eq(activityParticipantsTable.activityId, id),
+        isNull(usersTable.deletedAt),
+      ),
+    )
     .orderBy(activityParticipantsTable.id);
   const accepted = participants.filter((p) => p.status === "accepted");
   const mine = participants.find((p) => p.userId === currentUserId);
@@ -473,6 +483,22 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
   }
 
   const result = await db.transaction(async (tx) => {
+    const active = await tx
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(
+        and(
+          inArray(usersTable.id, [activity.hostUserId, currentUserId]),
+          isNull(usersTable.deletedAt),
+        ),
+      )
+      .orderBy(usersTable.id)
+      .for("share");
+    if (
+      active.length !== 2 ||
+      (await areUsersBlocked(currentUserId, activity.hostUserId, tx))
+    )
+      return;
     const [current] = await tx
       .select()
       .from(activitiesTable)
@@ -507,6 +533,7 @@ router.post("/activities/:id/join", async (req, res): Promise<void> => {
           eq(activityParticipantsTable.userId, currentUserId),
         ),
       );
+    if (existing.status === "rejected") return;
     return { code: 200, status: existing.status };
   });
   if (!result) {

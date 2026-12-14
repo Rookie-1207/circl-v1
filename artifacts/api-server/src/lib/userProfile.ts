@@ -26,7 +26,7 @@ export function getProfileCompletion(user: UserRow): number {
 }
 
 // Allow-list public fields so future account settings stay private by default.
-export function formatUserProfile(user: UserRow, self = false) {
+export function formatUserProfile(user: UserRow, self = false, friend = false) {
   const {
     id,
     name,
@@ -43,6 +43,20 @@ export function formatUserProfile(user: UserRow, self = false) {
     avatarUrl,
     isOnline,
   } = user;
+  if (!self && !friend && !user.discoverable) {
+    return {
+      id,
+      name,
+      university,
+      avatarUrl,
+      createdAt: user.createdAt.toISOString(),
+      profileCompletion: 0,
+      isOnline: false,
+      interests: [],
+      availability: [],
+      lookingFor: [],
+    };
+  }
   return {
     id,
     name,

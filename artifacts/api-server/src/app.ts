@@ -79,11 +79,14 @@ app.use(
 app.use(compression());
 
 // ── Rate limiting ─────────────────────────────────────────────────────────────
-// 500 requests per 15 minutes per IP. The health endpoint is excluded so
-// load-balancer probes are never throttled.
+// Charge unsuccessful authentication and in-flight work to the network.
+// Verified students have separate quotas after authentication.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 500,
+  identifier: "unauthenticated",
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (req) => Boolean(req.auth),
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: { error: "Too many requests, please try again later" },

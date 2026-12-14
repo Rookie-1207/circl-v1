@@ -20,6 +20,7 @@ type SupabaseJwtPayload = {
   exp?: number;
   nbf?: number;
   iat?: number;
+  amr?: { method: string; timestamp: number }[];
   iss?: string;
   email?: string;
   user_metadata?: Record<string, unknown>;
@@ -116,6 +117,7 @@ async function fetchJwks(forceRefresh = false): Promise<Jwk[]> {
     `${normalizeSupabaseUrl()}/auth/v1/.well-known/jwks.json`,
     {
       headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
     },
   );
 
@@ -342,6 +344,7 @@ async function findOrCreateUser(
     .insert(usersTable)
     .values({
       supabaseUserId: payload.sub,
+      discoverable: payload.user_metadata?.discoverable === true,
       name: displayName.slice(0, 80),
       university: university.slice(0, 120),
       avatarUrl:
@@ -394,6 +397,16 @@ export async function requireAuth(
     const payload = await verifySupabaseJwt(token);
     verified = true;
     req.auth = await findOrCreateUser(payload);
+    const now = Math.floor(Date.now() / 1000);
+    req.auth.recentPassword =
+      Array.isArray(payload.amr) &&
+      payload.amr.some(
+        (entry) =>
+          entry?.method === "password" &&
+          Number.isSafeInteger(entry.timestamp) &&
+          entry.timestamp <= now + CLOCK_TOLERANCE_SECONDS &&
+          entry.timestamp >= now - 300,
+      );
     next();
   } catch (err) {
     const statusCode =
@@ -406,10 +419,8 @@ export async function requireAuth(
           ? 503
           : 401;
     logger.warn({ statusCode }, "Authentication failed");
-    res
-      .status(statusCode)
-      .json({
-        error: statusCode === 503 ? "Profile unavailable" : "Unauthorized",
-      });
+    res.status(statusCode).json({
+      error: statusCode === 503 ? "Profile unavailable" : "Unauthorized",
+    });
   }
 }

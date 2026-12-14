@@ -385,7 +385,7 @@ export const getDeleteMyAccountUrl = () => {
 }
 
 /**
- * @summary Soft-delete the current user account (scheduled for permanent deletion in 30 days)
+ * @summary Soft-delete after password authentication in the last five minutes
  */
 export const deleteMyAccount = async ( options?: Parameters<typeof customFetch>[1]): Promise<DeleteAccountResult> => {
 
@@ -404,7 +404,7 @@ export const deleteMyAccount = async ( options?: Parameters<typeof customFetch>[
 
 export const getDeleteMyAccountMutationKey = () => ['deleteMyAccount'] as const;
 
-export const getDeleteMyAccountMutationOptions = <TError = ErrorType<unknown>,
+export const getDeleteMyAccountMutationOptions = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyAccount>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteMyAccount>>, TError,void, TContext> => {
 
@@ -433,11 +433,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type DeleteMyAccountMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMyAccount>>>
 
-    export type DeleteMyAccountMutationError = ErrorType<unknown>
+    export type DeleteMyAccountMutationError = ErrorType<void>
 
 
-    /** @summary Soft-delete the current user account (scheduled for permanent deletion in 30 days) */
-export const useDeleteMyAccount = <TError = ErrorType<unknown>,
+    /** @summary Soft-delete after password authentication in the last five minutes */
+export const useDeleteMyAccount = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyAccount>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteMyAccount>>,
