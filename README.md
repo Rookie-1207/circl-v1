@@ -1,10 +1,10 @@
 # Circl
 
-**Public launch on hold.** See the [fresh launch review](docs/product-audit/FINAL_LAUNCH_REVIEW.md) for reproduced failures, fixes and remaining gates.
+**Private demo ready. Student pilot on hold.** [Phase IV results and open gates](docs/product-audit/PHASE_IV.md) · [Architecture](docs/product-audit/TECHNICAL_INTERVIEW_GUIDE.md) · [Performance](docs/product-audit/PERFORMANCE_BENCHMARKS.md) · [Engineering walkthrough](docs/product-audit/OWNERSHIP.md)
 
-A campus activity platform where students find people who share their interests and free time. A student can host a badminton session, review requests for the last spot and keep the confirmed roster private to the group.
+Circl helps students find a realistic use for a gap between classes. Set a deadline or add a private weekly timetable. TimeFit checks when a session actually ends, who can attend and whether a place is available. Hosts can allow instant joining or review requests.
 
-![Circl dashboard with upcoming plans](docs/dashboard1366.png)
+<img src="docs/product-audit/phase4-now.png" alt="A 20-minute session before a data structures class" width="320">
 
 [Sign in](docs/sign-in.png) · [Explore activities](docs/happening-now1366.png) · [Mobile dashboard](docs/dashboard390.png) · [Dark mode](docs/dashboard-dark.png) · [Mobile plans](docs/happening-now390.png) · [API contract](lib/api-spec/openapi.yaml) · [Deployment](DEPLOYMENT.md)
 
@@ -12,7 +12,7 @@ Screenshots show the real application connected to local PostgreSQL with fiction
 
 ## Product walkthrough
 
-1. Create a profile with interests, availability, university and what you want to do. Discovery shows shared tags and a compatibility score.
+1. Create a profile with interests, availability, university and what you want to do. Discovery is opt-in and shows shared tags.
 2. Send a connection request. The recipient can review it and open a one-to-one conversation after accepting.
 3. Open **Activities** and select **Create** to host a public or connections-only plan. Capacity is the guest count, excluding the host.
 4. Review requests under **My plans**. Only hosts see pending requests. Confirmed participants can see the roster. A withdrawal releases the spot.

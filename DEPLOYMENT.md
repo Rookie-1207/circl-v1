@@ -61,3 +61,7 @@ The explicit --apply option permanently removes up to 100 expired accounts per r
 ## Phase III hold
 
 Do not roll out to students. Production now denies authenticated routes until CIRCL_CAMPUS is configured. Read docs/product-audit/CAMPUS_IDENTITY_ARCHITECTURE.md before provisioning. Set CIRCL_DOMAINS and CIRCL_MODERATORS only after operator approval. Apply 004_timefit.sql, 005_cases.sql and 006_alerts.sql after migration 003 under lib/db/migrations on a restored copy first. Schedule lib/db/expire-cases.sql only once retention is approved. VITE_OUTCOMES is off by default. Use VITE_SYNTHETIC=true in demo builds.
+
+## Phase IV checkpoint
+
+See [isolated staging steps](docs/product-audit/STAGING_VERIFICATION.md). After 006 apply 007_case_survival.sql inside a transaction and 008_drop_in.sql before starting the updated server. Verify reporter deletion preserves a restricted case. Direct connections default to no trusted proxy. Configure CIRCL_PROXY_HOPS=1 only after verifying the network boundary. Nonproduction HTTP binds to loopback. The existing Render apps auto-deploy main. Do not use them for tests.

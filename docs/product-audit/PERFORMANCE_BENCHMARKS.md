@@ -14,3 +14,30 @@ Two loopback runs per level, one authenticated GET per distinct synthetic subjec
 Second run sampled API peaks of 150.1% CPU and 215,056 KiB RSS across setup and bursts. At most ten other database connections and no sampled PostgreSQL Lock waits at roughly 200 ms sampling. Brief contention may be missed. No SQL-only timings or notification writes measured. Transport failures have no HTTP status and their cause is unresolved. The 500 in-flight shared IP ceiling explains why independent student quotas alone are insufficient. Investigate client socket limits and proxy topology before changing limits. Do not weaken unauthenticated protection to pass a benchmark.
 
 Sizing hypotheses in USD per month, excluding labor, mail, media, backups and egress. Assume 5% concurrent, 30-second refresh and one query per refresh. At 100 registered students budget one small app and DB at $10 + $25. At 1,000 budget two $20 apps, $50 DB and $15 shared limiter. At 10,000 start testing four $40 apps, $150 DB and $40 cache. These are planning allowances, not quotes or demonstrated capacity. Real page fan-out and multiple campuses multiply cost.
+
+## Phase IV · 14 December 2026
+
+Planning reference for the next hosted rehearsal, derived from a 20–50 student cohort sharing a gateway and a local ten-connection pool. Target at least 99% successful operations, p95 below 300 ms for a mixed 50-client round and a usable break result within two seconds after one transient retry. Stop on inconsistent seats or duplicate notifications. Reassess after measuring the actual staging proxy. These targets were chosen after local measurement.
+
+The prior per-IP counter held an authenticated request until response completion. It now releases immediately after signature and campus validation. Unverified attempts still share 500 per 15 minutes and students have their own 500 per 15 minutes. Only enable CIRCL_PROXY_HOPS=1 for one trusted proxy that replaces forwarding headers, with direct origin access denied. Validate topology and spoof-resistant IP handling in staging. Current counters are process-local. The per-student quota still follows profile lookup.
+
+Two fresh loopback runs of scripts/timefit-burst.mjs, small synthetic data, one process, no external proxy. Triplets are p50 / p95 / p99 milliseconds. Throughput includes failed attempts. The two pooled samples include queue time. Recovery samples are separate cold bursts with one randomized 250–1000 ms retry on transport failure. The web app uses one retry on network TypeError for TimeFit only. Writes never receive that policy.
+
+| Workload | Success | Successful latency | Failure latency | Attempts/s |
+|---|---:|---|---|---:|
+| 100 A | 100 | 90 / 95 / 95 | — | 1021 |
+| 100 B | 100 | 100 / 103 / 103 | — | 942 |
+| 500 A | 381 | 313 / 339 / 340 | 37 / 41 / 41 | 1360 |
+| 500 B | 365 | 299 / 320 / 320 | 38 / 43 / 43 | 1416 |
+| 1000 A | 727 | 566 / 582 / 584 | 42 / 44 / 44 | 1608 |
+| 1000 B | 847 | 678 / 691 / 693 | 39 / 42 / 42 | 1368 |
+| 1000 queued, 64 workers A | 1000 | 438 / 802 / 824 | — | 1212 |
+| 1000 queued, 64 workers B | 1000 | 441 / 807 / 831 | — | 1203 |
+| 1000 recovery A, 427 retries | 1000 | 575 / 991 / 1067 | — | unmeasured |
+| 1000 recovery B, 372 retries | 1000 | 588 / 979 / 1046 | — | unmeasured |
+| Mixed A | 2000 | 36 / 56 / 58 | — | 91 |
+| Mixed B | 2000 | 33 / 58 / 105 | — | 91 |
+
+All final raw failures were ECONNRESET. At 500 requests the loss rates **regressed** to 23.8% and 27%. At 1000 they fell to 27.3% and 15.3%. No 429s appeared. A local listen backlog cap of 128, early resets and successful bounded concurrency point to connection admission pressure. Causality across kernel, client and Node remains unresolved. Increasing the requested listen backlog alone did not fix it. Do not describe queued or recovered results as raw success.
+
+Sampled API process peaks were 146.4% and 152.9% CPU, RSS 298496 and 330512 KiB during run A and B. Mixed rounds lasted about 22 seconds each, 40 rounds of 49 reads plus one instant join with transactional alert generation. Notification retrieval was exercised separately from delivery to the booking host. No delivery latency guarantee. Previous instrumented development runs sampled ten database connections and zero Lock waits. No measured event-loop delay, proxy behavior, per-query timing, long soak or provider saturation. Repeat on isolated staging with a separate generator, pool wait metrics, statement statistics and notification reconciliation.
