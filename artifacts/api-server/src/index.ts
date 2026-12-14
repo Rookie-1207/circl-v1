@@ -89,6 +89,8 @@ if (missingVars.length > 0) {
 
 if (expressHandler) {
   const { pool } = await import("@workspace/db");
+  // pg removes broken idle clients automatically. An unhandled error would exit Node.
+  pool.on("error", () => logger.warn("Idle database connection lost"));
   const expire = async () => {
     try {
       await pool.query(

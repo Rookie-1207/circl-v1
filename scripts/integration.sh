@@ -31,3 +31,4 @@ if [[ "${CIRCL_BROWSER:-}" == 1 ]]; then
   node scripts/browser.mjs
 fi
 node --test lib/db/expiry.test.mjs
+node --test scripts/db-recovery.test.mjs
