@@ -448,7 +448,9 @@ export default function ViewProfile() {
             <AlertDialogDescription>
               They won't be able to find your profile, send connection requests,
               or message you. Requests and seats in upcoming activities hosted
-              by either of you will be removed for the other person. Unblocking
+              by either of you will be removed for the other person. You’ll
+              also withdraw from future plans where they have a confirmed seat.
+              Unblocking
               won’t restore those seats.
             </AlertDialogDescription>
           </AlertDialogHeader>

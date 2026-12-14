@@ -8,7 +8,7 @@ import {
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // Lock in activity order before modifying memberships, as in host approvals.
-// Blocking only ends participation where one party is the other's host.
+// Lock shared plans too so an approval racing the block is rechecked.
 export async function releaseSeats(tx: Tx, userId: number, other?: number) {
   const guests = other === undefined ? [userId] : [userId, other];
   const rows = await tx
@@ -23,7 +23,7 @@ export async function releaseSeats(tx: Tx, userId: number, other?: number) {
       and(
         gt(plans.scheduledAt, new Date()),
         inArray(plans.status, ["open", "full"]),
-        other === undefined ? undefined : inArray(plans.hostUserId, guests),
+
         or(
           other === undefined ? eq(plans.hostUserId, userId) : undefined,
           inArray(
@@ -71,6 +71,20 @@ export async function releaseSeats(tx: Tx, userId: number, other?: number) {
         );
       }
       continue;
+    }
+    if (other !== undefined && !guests.includes(plan.host)) {
+      // Never remove the other student's place in a third party's plan.
+      const [peer] = await tx
+        .select({ id: members.id })
+        .from(members)
+        .where(
+          and(
+            eq(members.activityId, plan.id),
+            eq(members.userId, other),
+            eq(members.status, "accepted"),
+          ),
+        );
+      if (!peer) continue;
     }
     const guest = plan.host === userId && other !== undefined ? other : userId;
     const [removed] = await tx

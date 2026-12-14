@@ -250,6 +250,23 @@ test(
     await call(a, "/users/" + recipient.id + "/block", "POST");
     await call(third, sharedPath + "/join", "POST", undefined, 409);
     await call(a, "/users/" + recipient.id + "/block", "DELETE");
+    await call(third, sharedPath + "/join", "POST", undefined, 201);
+    await call(
+      stranger,
+      sharedPath +
+        "/participants/" +
+        (await call(stranger, sharedPath)).requests[0].id,
+      "PATCH",
+      { status: "accepted" },
+    );
+    assert.equal((await call(stranger, sharedPath)).participantCount, 2);
+    await call(a, "/users/" + recipient.id + "/block", "POST");
+    assert.equal((await call(stranger, sharedPath)).participantCount, 1);
+    assert.equal(
+      (await call(third, sharedPath)).userParticipantStatus,
+      "accepted",
+    );
+    await call(a, "/users/" + recipient.id + "/block", "DELETE");
     await call(a, p, "POST", { content: "See you" }, 201);
     assert.equal((await call(b, "/dashboard/stats")).newMessages, 1);
     await call(a, "/users/me", "DELETE");
