@@ -714,6 +714,9 @@ export const listActivitiesResponseOneTitleMax = 120;
 
 export const listActivitiesResponseOneLocationMax = 200;
 
+export const listActivitiesResponseOneDurationMinutesMin = 5;
+export const listActivitiesResponseOneDurationMinutesMax = 480;
+
 export const listActivitiesResponseOneMaxParticipantsMin = 2;
 export const listActivitiesResponseOneMaxParticipantsMax = 50;
 
@@ -724,6 +727,7 @@ export const ListActivitiesResponseItem = zod.object({
   "title": zod.string().min(listActivitiesResponseOneTitleMin).max(listActivitiesResponseOneTitleMax),
   "location": zod.string().max(listActivitiesResponseOneLocationMax),
   "scheduledAt": zod.coerce.date(),
+  "durationMinutes": zod.number().min(listActivitiesResponseOneDurationMinutesMin).max(listActivitiesResponseOneDurationMinutesMax).optional(),
   "maxParticipants": zod.number().min(listActivitiesResponseOneMaxParticipantsMin).max(listActivitiesResponseOneMaxParticipantsMax),
   "description": zod.string().nullish(),
   "visibility": zod.enum(['public', 'connections_only']),
@@ -752,6 +756,9 @@ export const createActivityBodyTitleMax = 120;
 
 export const createActivityBodyLocationMax = 200;
 
+export const createActivityBodyDurationMinutesMin = 5;
+export const createActivityBodyDurationMinutesMax = 480;
+
 export const createActivityBodyMaxParticipantsMin = 2;
 export const createActivityBodyMaxParticipantsMax = 50;
 
@@ -762,6 +769,7 @@ export const CreateActivityBody = zod.object({
   "title": zod.string().min(createActivityBodyTitleMin).max(createActivityBodyTitleMax),
   "location": zod.string().max(createActivityBodyLocationMax),
   "scheduledAt": zod.coerce.date(),
+  "durationMinutes": zod.number().min(createActivityBodyDurationMinutesMin).max(createActivityBodyDurationMinutesMax).optional(),
   "maxParticipants": zod.number().min(createActivityBodyMaxParticipantsMin).max(createActivityBodyMaxParticipantsMax).optional(),
   "description": zod.string().nullish(),
   "visibility": zod.enum(['public', 'connections_only']).optional(),
@@ -775,6 +783,9 @@ export const createActivityResponseOneTitleMax = 120;
 
 export const createActivityResponseOneLocationMax = 200;
 
+export const createActivityResponseOneDurationMinutesMin = 5;
+export const createActivityResponseOneDurationMinutesMax = 480;
+
 export const createActivityResponseOneMaxParticipantsMin = 2;
 export const createActivityResponseOneMaxParticipantsMax = 50;
 
@@ -785,6 +796,7 @@ export const CreateActivityResponse = zod.object({
   "title": zod.string().min(createActivityResponseOneTitleMin).max(createActivityResponseOneTitleMax),
   "location": zod.string().max(createActivityResponseOneLocationMax),
   "scheduledAt": zod.coerce.date(),
+  "durationMinutes": zod.number().min(createActivityResponseOneDurationMinutesMin).max(createActivityResponseOneDurationMinutesMax).optional(),
   "maxParticipants": zod.number().min(createActivityResponseOneMaxParticipantsMin).max(createActivityResponseOneMaxParticipantsMax),
   "description": zod.string().nullish(),
   "visibility": zod.enum(['public', 'connections_only']),
@@ -819,6 +831,9 @@ export const activityDetailsResponseOneOneTitleMax = 120;
 
 export const activityDetailsResponseOneOneLocationMax = 200;
 
+export const activityDetailsResponseOneOneDurationMinutesMin = 5;
+export const activityDetailsResponseOneOneDurationMinutesMax = 480;
+
 export const activityDetailsResponseOneOneMaxParticipantsMin = 2;
 export const activityDetailsResponseOneOneMaxParticipantsMax = 50;
 
@@ -829,6 +844,7 @@ export const ActivityDetailsResponse = zod.object({
   "title": zod.string().min(activityDetailsResponseOneOneTitleMin).max(activityDetailsResponseOneOneTitleMax),
   "location": zod.string().max(activityDetailsResponseOneOneLocationMax),
   "scheduledAt": zod.coerce.date(),
+  "durationMinutes": zod.number().min(activityDetailsResponseOneOneDurationMinutesMin).max(activityDetailsResponseOneOneDurationMinutesMax).optional(),
   "maxParticipants": zod.number().min(activityDetailsResponseOneOneMaxParticipantsMin).max(activityDetailsResponseOneOneMaxParticipantsMax),
   "description": zod.string().nullish(),
   "visibility": zod.enum(['public', 'connections_only']),

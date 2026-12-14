@@ -1,3 +1,5 @@
+import { ideas } from "@/components/break-finder";
+import { format, addMinutes } from "date-fns";
 import { useLocation, useSearch, Link } from "wouter";
 import { PlanIcon } from "@/components/plan-icon";
 import { useQueryClient } from "@tanstack/react-query";
@@ -308,6 +310,8 @@ function ActivityRoster({
         </SheetHeader>
         <p className="mt-2 text-sm text-muted-foreground">
           {activity.location} · {formatScheduled(activity.scheduledAt)}
+          {activity.durationMinutes &&
+            " · " + activity.durationMinutes + " min"}
         </p>
         {detail.isLoading && <p role="status">Loading group…</p>}
         {detail.isError && (
@@ -461,6 +465,8 @@ function ActivityCard({
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Clock className="h-3.5 w-3.5 shrink-0" />
           {formatScheduled(activity.scheduledAt)}
+          {activity.durationMinutes &&
+            " · " + activity.durationMinutes + " min"}
         </div>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <MapPin className="h-3.5 w-3.5 shrink-0" />
@@ -572,10 +578,23 @@ function CreateActivitySheet({
   initialDay: string | null;
   onCreated: () => void;
 }) {
+  const params = new URLSearchParams(useSearch());
+  const idea = ideas.find((i) => i.category === params.get("idea"));
+  const [start] = useState(() => addMinutes(new Date(), 5));
+  const limit = Number(params.get("until"));
+  const quick =
+    idea && limit >= +start + 300000 && limit <= +start + 120 * 60000;
+  const [duration, setDuration] = useState(
+    quick
+      ? String(Math.min(45, Math.floor((limit - +start) / 300000) * 5))
+      : "60",
+  );
   const [form, setForm] = useState<CreateForm>({
     ...EMPTY_FORM,
-    scheduledAt:
-      initialDay && new Date(initialDay + "T10:00") > new Date()
+    ...(quick ? idea : {}),
+    scheduledAt: quick
+      ? format(start, "yyyy-MM-dd'T'HH:mm")
+      : initialDay && new Date(initialDay + "T10:00") > new Date()
         ? initialDay + "T10:00"
         : localDateTimeDefault(),
   });
@@ -599,6 +618,7 @@ function CreateActivitySheet({
         title: form.title.trim(),
         location: form.location.trim(),
         scheduledAt: new Date(form.scheduledAt).toISOString(),
+        durationMinutes: Number(duration),
         maxParticipants: parseInt(form.maxParticipants),
         description: form.description.trim() || undefined,
         isIndoor:
@@ -698,6 +718,30 @@ function CreateActivitySheet({
             />
           </div>
 
+          <div className="space-y-1.5">
+            <Label htmlFor="duration">Duration in minutes</Label>
+            <Input
+              id="duration"
+              type="number"
+              inputMode="numeric"
+              required
+              min={5}
+              max={480}
+              value={duration}
+              onChange={(e) => setDuration(e.target.value)}
+            />
+            {form.scheduledAt &&
+              Number(duration) >= 5 &&
+              Number(duration) <= 480 && (
+                <p className="text-sm text-muted-foreground">
+                  Ends{" "}
+                  {format(
+                    addMinutes(new Date(form.scheduledAt), Number(duration)),
+                    "EEE, h:mm a",
+                  )}
+                </p>
+              )}
+          </div>
           {/* Max participants + Indoor/Outdoor */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">

@@ -26,6 +26,7 @@ export const activitiesTable = pgTable(
     latitude: real("latitude"),
     longitude: real("longitude"),
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
+    durationMinutes: integer("duration_minutes"),
     maxParticipants: integer("max_participants").notNull().default(4),
     description: text("description"),
     visibility: text("visibility").notNull().default("public"), // public | connections_only

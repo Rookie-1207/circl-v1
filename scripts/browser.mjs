@@ -262,6 +262,32 @@ try {
   await page.getByRole("button", { name: "Cancel activity" }).click();
   await page.getByText("Activity cancelled").first().waitFor();
   await page.setViewportSize({ width: 360, height: 740 });
+  await api(other, "/activities", {
+    title: "Sketch break",
+    category: "study",
+    location: "Courtyard",
+    durationMinutes: 25,
+    scheduledAt: new Date(Date.now() + 15 * 60000).toISOString(),
+  });
+  await page.goto(base + "/dashboard");
+  await page.getByRole("button", { name: "30 min", exact: true }).click();
+  const finder = page.locator(".break-card");
+  await finder.getByText("No open plans fit this break yet.").waitFor();
+  await finder.getByText("1 hr", { exact: true }).click();
+  await finder.getByText("Sketch break").click();
+  await page.getByRole("heading", { name: "Sketch break" }).waitFor();
+  await page.goto(base + "/dashboard");
+  await page.getByRole("button", { name: "30 min", exact: true }).click();
+  await finder.getByText("Quiet study sprint").click();
+  assert.equal(
+    await page.locator("#act-title").inputValue(),
+    "Quiet study sprint",
+  );
+  assert.ok(Number(await page.locator("#duration").inputValue()) <= 25);
+  await page.locator("#act-location").fill("Library");
+  await page.locator("form button[type=submit]").click();
+  await page.getByText("Activity created!", { exact: true }).first().waitFor();
+  console.log("PASS break finder, time filtering and quick creation");
   const visitor = user("Asha Kapoor");
   const sender = await api(visitor, "/users/me");
   const me = await api(token, "/users/me");

@@ -1,3 +1,4 @@
+import { BreakFinder } from "@/components/break-finder";
 import { PlanIcon } from "@/components/plan-icon";
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
@@ -75,7 +76,13 @@ export default function Dashboard() {
   const mine = live.filter(
     (p) => p.isHost || p.userParticipantStatus === "accepted",
   );
-  const nearby = live.filter((p) => !p.isHost && !p.userParticipantStatus);
+  const nearby = live.filter(
+    (p) =>
+      !p.isHost &&
+      !p.userParticipantStatus &&
+      p.status === "open" &&
+      p.participantCount < p.maxParticipants,
+  );
   const today = startOfDay(now);
   const selected = addDays(today, offset + day);
   const onDay = (date: Date) =>
@@ -153,6 +160,9 @@ export default function Dashboard() {
       </div>
       <div className="home-grid">
         <div className="space-y-5 min-w-0">
+          {!isLoading && !isError && (
+            <BreakFinder plans={nearby} now={now} next={mine[0]} />
+          )}
           <section className="paper agenda">
             <div className="panel-heading">
               <h2>My schedule</h2>

@@ -53,10 +53,14 @@ test(
       category: "badminton",
       location: "Campus court",
       scheduledAt: new Date(Date.now() + 86400000).toISOString(),
+      durationMinutes: 20,
       maxParticipants: 2,
     };
     const { body: activity } = await api(host, "", "POST", create, 201);
+    assert.equal(activity.durationMinutes, 20);
+    await api(host, "", "POST", { ...create, durationMinutes: -5 }, 400);
     const path = "/" + activity.id;
+    assert.equal((await api(host, path)).body.durationMinutes, 20);
     for (const player of players)
       await api(player, path + "/join", "POST", undefined, 201);
     const {

@@ -867,6 +867,7 @@ components:
         title: { type: string, minLength: 2, maxLength: 120 }
         location: { type: string, maxLength: 200 }
         scheduledAt: { type: string, format: date-time }
+        durationMinutes: { type: integer, minimum: 5, maximum: 480 }
         maxParticipants: { type: integer, minimum: 2, maximum: 50 }
         description: { type: [string, 'null'] }
         visibility: { type: string, enum: [public, connections_only] }

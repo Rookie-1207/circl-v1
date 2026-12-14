@@ -18,6 +18,11 @@ export interface NewActivity {
   location: string;
   scheduledAt: Date;
   /**
+     * @minimum 5
+     * @maximum 480
+     */
+  durationMinutes?: number;
+  /**
      * @minimum 2
      * @maximum 50
      */

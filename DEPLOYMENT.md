@@ -21,9 +21,10 @@ Use a private database connection for the API. Before hosting, verify that manag
 
 ```sh
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/migrations/001_notifications_and_history.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f lib/db/migrations/002_activity_duration.sql
 ```
 
-The migration adds muted notification categories and the chat history index. It does not reconstruct earlier schema versions. Compare older schemas with lib/db/src/schema before upgrading.
+These migrations add muted notification categories, the chat history index and optional activity durations. Older plans with unknown durations remain visible in Explore and are excluded from Break Finder. Compare older schemas with lib/db/src/schema before upgrading.
 
 ## Build and serve
 
