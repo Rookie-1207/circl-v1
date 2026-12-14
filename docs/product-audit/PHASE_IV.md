@@ -2,12 +2,23 @@
 
 [Previous screen](after-now.png) · [Current screen](phase4-now.png) · [Measurements](PERFORMANCE_BENCHMARKS.md) · [Ownership exercises](OWNERSHIP.md)
 
+### 15 December 2026 follow-up
+
+[Instant alternatives](instant-options.png) · [Approval screen](approval-required.png). Both captures use 360-pixel Chrome touch emulation. The approval response was simulated. A real provider test remains mandatory.
+
+- b91a2d6 checks both parties at activity and connection approval. An independently issued local token for the same subject remained restricted and the requests succeeded only after reinstatement. Staff and personal case pages now show 25 rows at a time, sorted by priority, last update and ID. Refresh before reconciling a changing queue.
+- 3c4969b commits the transition from pending to expired and the associated eligible alert in one PostgreSQL statement. Cancelled requests have a separate status. An alert opens a 30-minute instant-only search. A student can adjust the window, remove the filter or work alone. Muted, blocked and deleted accounts are excluded from expiry notices. No notices are generated for starts older than 24 hours. Durable request state remains until deletion of the plan or user. Existing requests deleted by older versions cannot be reconstructed.
+- 9fb3268 checks profile access before mounting protected routes and offers a recheck and sign-out after denial. The client is a presentation layer. API authorization remains authoritative.
+- 2c5a2b6 fixes a locally reproduced process exit on a disconnected idle PostgreSQL client. Pool acquisition is bounded to three seconds and statement execution to ten. An isolated loopback connection test verifies 503 readiness during interruption, 200 liveness, recovery in the same process and graceful termination. It does not establish write recovery, failover or backup durability.
+
+The build and 15 unit tests passed. Chrome exercised ten routes at each of two widths, simulated denial and recovery, interrupted search and the instant-only toggle. After the pool fix the five integration scenarios passed on a fresh local database, including two worker startups and an independent connection interruption. The new demo also reached Join now in a 360-pixel smoke test. No additional load run was performed after the pool change. The posted burst measurements are historical. Field evidence remains 15/40.
+
 ### Engineering
 
 Verified locally on disposable data. The workspace typecheck and builds passed, including 15 Vitest tests, three PostgreSQL integration scenarios, two isolated campus fixtures, three timetable tests under each of two timezones and the Chrome journey suite. The package audit found no known advisories. CI now targets the feature branch. Local execution does not attest to hosted CI.
 
 - fc39100 keeps sanctions when a reporter is purged, redacts conflicted reviewer details, requires a different appeal decider and exports a student's profile, hosted activities, bookings and sent messages after recent password authentication. Migration rehearsal through 008 preserved a restricted case after deleting its reporter.
-- 65a337f adds explicit host opt-in for instant joining. Each plan is open, full or cancelled. An accepted join can fill the plan. Withdrawal can reopen it. Pending → accepted or rejected is host-controlled. Withdrawn rows are removed. Cancellation closes admission. After start, decisions close and the minute sweep removes pending rows. Expiry has no durable history. Confirmed bookings do not need a host heartbeat.
+- 65a337f adds explicit host opt-in for instant joining. Each plan is open, full or cancelled. An accepted join can fill the plan. Withdrawal can reopen it. Pending → accepted or rejected is host-controlled. Withdrawn rows are removed. Cancellation closes admission. After start, decisions close and the minute sweep marks unanswered requests expired or cancelled. Confirmed bookings do not need a host heartbeat.
 - The plan lock protects seats. Student advisory locks serialize hosting, instant acceptance and host approvals across plans. New activities default to 30 minutes. Unknown legacy durations use a 30-minute conflict estimate. Exact ends may touch. Two concurrent attempts on different plans yielded 201 and 409. A repeat preserved the seat and cancellation released the interval. The overlap query can still race out-of-band SQL.
 - 6d647ac and 03a50e7 separate authentication pressure from student usage, add graceful draining, schema checks, cleanup and one randomized transport retry for TimeFit. The browser test interrupts a read. Raw bursts remain unreliable. Review both successful and failed latency before judging capacity.
 
@@ -31,7 +42,7 @@ Estimated actions below start on signed-in Home. A filled form counts as one act
 |Recurring study group|Create and repeat manually|Unsupported as a series. Existing calendar invites win.|
 |Cancelled lecture|Timetable, skip date, preset|A changed interval becomes searchable without sharing class names.|
 |Poor connection|One search with one transport retry|No cold offline launch. Existing solo fallback can still help.|
-|Unanswered request|My plans, open, withdraw|Automatic expiry at start. No early host-response estimate.|
+|Unanswered request|My plans, open, withdraw|Expiry notice opens a 30-minute instant search. No early host-response estimate.|
 |Unsafe encounter|Open plan, leave, profile, block or report|Several steps. Real escalation requires operators.|
 
 ### Product judgment and innovation
@@ -70,6 +81,6 @@ Historical score **15/40 → 15/40**. Time fit, coordination, social, mobile, id
 |Connection resets, short tests and incomplete failure injection|Engineer instruments gateway admission, database waits, notification receipt and queues. Rehearse provider outage, database restart, graceful drain and rollback under sustained cohort traffic.|Yes for cohort reliability. Thousand-user scaling gates expansion.|
 |Physical usability unknown|Researcher runs keyboard, screen reader and physical Android/iOS checks plus unassisted tasks in CAMPUS_PILOT_PLAN.md with synthetic accounts first.|Yes|
 |Weekly exceptions only, no imports, enrollment sync or reminder service|Engineer validates a local calendar import preview and timezone rules if participants request it. Avoid automatic extraction.|No|
-|Expiry cleanup lacks persistent outcome and restart fixtures|Concurrent cancellation and stale retry passed locally. Engineer tests worker restart with expired pending requests. Add a durable expiry outcome if measuring unanswered requests automatically.|Yes for lifecycle rehearsal|
+|Expiry and outage fixtures now pass locally|Operator repeats lifecycle rehearsal on isolated hosting, verifies data retention and reconciles notification delivery.|Yes for hosted rehearsal|
 |No automatic alternatives, waitlist, independent outbox, recurring communities, PWA or mutual tutoring|Use existing TimeFit rerun and in-app transactional alerts. Research demand, offline privacy and density before expanding.|No|
 |No real outcome data|After gates close, collect consented, separate self-reports and observed outcomes. No students recruited.|Blocks campus launch|
