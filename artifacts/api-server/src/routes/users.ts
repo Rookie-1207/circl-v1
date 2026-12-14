@@ -55,6 +55,19 @@ const ProfileUpdateValidation = UpdateMyProfileBody.extend({
   avatarUrl: optionalUrl.optional(),
 });
 
+router.get("/users/me/export", async (req, res) => {
+  if (!req.auth.recentPassword) {
+    res.status(403).json({ error: "Sign in again to export" });
+    return;
+  }
+  const id = req.auth.userId;
+  const result = await db.execute(sql`select
+ (select to_jsonb(u)-'supabase_user_id' from users u where id=${id}) as profile,
+ (select jsonb_agg(to_jsonb(a)) from activities a where host_user_id=${id}) as hosted,
+ (select jsonb_agg(to_jsonb(p)) from activity_participants p where user_id=${id}) as bookings,
+ (select jsonb_agg(jsonb_build_object('content',content,'sent',created_at)) from messages where sender_id=${id}) as sent`);
+  res.attachment("circl-data.json").json(result.rows[0]);
+});
 router.get("/users/me", async (req, res): Promise<void> => {
   const currentUserId = req.auth.userId;
 
@@ -99,11 +112,9 @@ router.delete("/users/me", async (req, res): Promise<void> => {
   const currentUserId = req.auth.userId;
 
   if (!req.auth.recentPassword) {
-    res
-      .status(403)
-      .json({
-        error: "Confirm your password again before deleting your account.",
-      });
+    res.status(403).json({
+      error: "Confirm your password again before deleting your account.",
+    });
     return;
   }
   const now = new Date();

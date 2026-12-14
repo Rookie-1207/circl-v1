@@ -64,10 +64,15 @@ router.get("/cases", async (req, res) => {
   res.json({
     moderator,
     rows: rows.map((r) => ({
-      ...r,
+      ...(r.subjectId === id || r.reporterId === id
+        ? { id: r.id, status: r.status }
+        : r),
       own: r.reporterId === id,
       subject: r.subjectId === id,
-      history: log.filter((l) => l.reportId === r.id),
+      history:
+        r.subjectId === id || r.reporterId === id
+          ? []
+          : log.filter((l) => l.reportId === r.id),
     })),
   });
 });
@@ -114,6 +119,20 @@ router.post("/cases/:id", async (req, res) => {
         actor === r.reporterId
       )
         return false;
+      if (r.status === "appealed") {
+        const [conflict] = await tx
+          .select({ id: decisionsTable.id })
+          .from(decisionsTable)
+          .where(
+            and(
+              eq(decisionsTable.reportId, r.id),
+              eq(decisionsTable.actor, actor),
+              eq(decisionsTable.state, "restricted"),
+            ),
+          )
+          .limit(1);
+        if (conflict) return false;
+      }
       const allowed: Record<string, string[]> = {
         pending: ["review", "urgent"],
         review: ["urgent", "dismissed", "restricted"],
@@ -144,21 +163,18 @@ router.post("/cases/:id", async (req, res) => {
       .insert(decisionsTable)
       .values({ actor, reportId: r.id, state, note });
     if (["dismissed", "restricted", "upheld", "lifted"].includes(state)) {
-      await tx
-        .insert(notificationsTable)
-        .values({
+      if (r.reporterId)
+        await tx.insert(notificationsTable).values({
           type: "safety",
           userId: r.reporterId,
           message: "Report reviewed. See Settings → Safety cases.",
         });
       if (r.subjectId && state !== "dismissed")
-        await tx
-          .insert(notificationsTable)
-          .values({
-            type: "safety",
-            userId: r.subjectId,
-            message: "Account decision updated. See Settings → Safety cases.",
-          });
+        await tx.insert(notificationsTable).values({
+          type: "safety",
+          userId: r.subjectId,
+          message: "Account decision updated. See Settings → Safety cases.",
+        });
     }
     return true;
   });

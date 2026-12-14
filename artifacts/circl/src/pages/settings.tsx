@@ -1,3 +1,4 @@
+import { customFetch } from "@workspace/api-client-react";
 import { Cases } from "@/components/cases";
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
 import {
@@ -405,6 +406,57 @@ export default function Settings() {
             <CardDescription>Manage your session and data.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <details>
+              <summary className="cursor-pointer py-3">
+                Download my data
+              </summary>
+              <p className="text-sm">
+                Profile, hosted plans, bookings and messages you sent. Keep this
+                file private.
+              </p>
+              <form
+                className="space-y-2"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const form = e.currentTarget;
+                  const password = String(new FormData(form).get("password"));
+                  form.reset();
+                  try {
+                    if (!session?.user.email || !supabase) throw Error();
+                    const { error } = await supabase.auth.signInWithPassword({
+                      email: session.user.email,
+                      password,
+                    });
+                    if (error) throw error;
+                    const data = await customFetch("/api/users/me/export");
+                    const a = document.createElement("a");
+                    a.href = URL.createObjectURL(
+                      new Blob([JSON.stringify(data)], {
+                        type: "application/json",
+                      }),
+                    );
+                    a.download = "circl-data.json";
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                  } catch {
+                    toast({
+                      title:
+                        "Export failed. Check your password and connection.",
+                      variant: "destructive",
+                    });
+                  }
+                }}
+              >
+                <Input
+                  type="password"
+                  aria-label="Confirm password for export"
+                  name="password"
+                  autoComplete="current-password"
+                  required
+                />
+                <Button>Download JSON</Button>
+              </form>
+            </details>
             {profile && (
               <div className="bg-secondary/50 p-4 rounded-lg flex items-center gap-3 mb-4">
                 <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">

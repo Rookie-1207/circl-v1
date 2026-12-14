@@ -19,8 +19,7 @@ export const reportsTable = pgTable(
     }),
     priority: integer("priority").notNull().default(0),
     reporterId: integer("reporter_id")
-      .notNull()
-      .references(() => usersTable.id, { onDelete: "cascade" }),
+      .references(() => usersTable.id, { onDelete: "set null" }),
     // targetType: user | activity | message
     targetType: text("target_type").notNull(),
     targetId: integer("target_id").notNull(),
@@ -37,6 +36,7 @@ export const reportsTable = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
+    index("reports_subject_status_idx").on(table.subjectId,table.status),
     index("reports_reporter_id_idx").on(table.reporterId),
     index("reports_target_type_target_id_idx").on(
       table.targetType,

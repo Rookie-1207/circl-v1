@@ -141,6 +141,15 @@ test(
     assert.equal((await call(b, p))[0].content, "Hi");
     for (let i = 1; i <= 50; i++)
       await call(a, p, "POST", { content: "Message " + i }, 201);
+    await api(
+      user("Stale export", 600, 600),
+      "/users/me/export",
+      "GET",
+      undefined,
+      403,
+    );
+    assert.equal((await call(a, "/users/me/export")).sent.length, 51);
+    assert.equal((await call(b, "/users/me/export")).sent, null);
     const latest = await call(b, p);
     assert.equal(latest.length, 50);
     assert.equal(latest.at(-1).content, "Message 50");
@@ -320,7 +329,12 @@ test(
       null,
     );
     assert.equal((await call(guest, "/notifications")).some(cancelled), false);
-    const mod = user("Reviewer", 600, 0, process.env.CIRCL_MODERATORS);
+    const mod = user(
+      "Reviewer",
+      600,
+      0,
+      process.env.CIRCL_MODERATORS.split(",")[0],
+    );
     const report = await call(
       guest,
       "/reports",
@@ -337,7 +351,11 @@ test(
     assert.equal((await call(peer, "/cases")).rows[0].description, undefined);
     await call(peer, "/activities", "POST", {}, 403);
     await decide(peer, "appealed");
-    await decide(mod, "lifted");
+    await decide(mod, "lifted", 403);
+    await decide(
+      user("Appeals", 600, 0, process.env.CIRCL_MODERATORS.split(",")[1]),
+      "lifted",
+    );
     assert.equal(
       (await call(mod, "/cases")).rows.find((r) => r.id === report.id).history
         .length,
