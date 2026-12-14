@@ -41,3 +41,18 @@ Two fresh loopback runs of scripts/timefit-burst.mjs, small synthetic data, one 
 All final raw failures were ECONNRESET. At 500 requests the loss rates **regressed** to 23.8% and 27%. At 1000 they fell to 27.3% and 15.3%. No 429s appeared. A local listen backlog cap of 128, early resets and successful bounded concurrency point to connection admission pressure. Causality across kernel, client and Node remains unresolved. Increasing the requested listen backlog alone did not fix it. Do not describe queued or recovered results as raw success.
 
 Sampled API process peaks were 146.4% and 152.9% CPU, RSS 298496 and 330512 KiB during run A and B. Mixed rounds lasted about 22 seconds each, 40 rounds of 49 reads plus one instant join with transactional alert generation. Notification retrieval was exercised separately from delivery to the booking host. No delivery latency guarantee. Previous instrumented development runs sampled ten database connections and zero Lock waits. No measured event-loop delay, proxy behavior, per-query timing, long soak or provider saturation. Repeat on isolated staging with a separate generator, pool wait metrics, statement statistics and notification reconciliation.
+
+## Phase V · December 15, 2026
+
+Two fresh local PostgreSQL runs, one API process and loopback driver sharing the host. [Driver](../../scripts/pilot-load.mjs) provisions 30 profiles together with synthetic signed tokens, books 29 guests concurrently, repeats a join, mixes five reads across 30 clients for 60 rounds with one-second pauses and reconciles roster and host alerts.
+
+|Run|Requests|Seconds|Requests/s|p50 / p95 / p99 ms|Peak API CPU / RSS KiB|DB connections|Seats / alerts|
+|---|---:|---:|---:|---|---|---:|---|
+|1|1863|62.589|29.766|29.5 / 54.4 / 80|58.2% / 137584|10|29 / 29|
+|2|1863|62.871|29.632|32.5 / 61.2 / 76.4|71.7% / 141312|10|29 / 29|
+
+Zero HTTP failures, 429s, transport errors or missing/duplicate join alerts. Failed latency undefined. Process and pg_stat_activity samples about every 200 ms included setup and saw no Lock waits. Brief waits can be missed. Pauses limit throughput and hide slowdowns. Alerts measured in app only. No provider sign-ins, delivery guarantee or endurance result.
+
+Reproduce with the README build, a fresh local _test database and loopback API per run. Set DATABASE_URL with numeric loopback host, PORT, SUPABASE_URL=https://placeholder.supabase.co and a disposable random SUPABASE_JWT_SECRET. Set CIRCL_TEST_JWT_SECRET to that local value, CIRCL_TEST_ISSUER=https://placeholder.supabase.co/auth/v1, CIRCL_TEST_API to the loopback origin and CIRCL_BURST=isolated. Run `node scripts/pilot-load.mjs`. Never use provider secrets or live accounts.
+
+Start estimates at one 1-vCPU 512 MiB service, ten DB connections plus maintenance reserve and a separate backed-up database. Use $35/month only as a planning ceiling pending quote and approval. Require 30 minutes of hosted mixed traffic at 30 users with a simultaneous class change, ≥99% expected successes, p95 below 300 ms, zero lost/duplicate seats or alerts, and recovery within 60 s after dependencies return. Measure generator saturation separately with a second host and compare ingress counts with application logs. Historical 500/1000 transport failures remain unattributed. Bounded concurrency succeeding cannot exonerate the server. Keep limits enabled and verify shared campus NAT behavior.

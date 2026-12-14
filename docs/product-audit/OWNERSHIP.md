@@ -51,3 +51,27 @@ Trace one action at a time. Run with disposable data. Before changing code, pred
 **Why no service worker?** Device planner data is already local. Protected pages, changing membership, logout and deployment freshness make authenticated response caching risky. Revisit a static shell only after testing origin separation and version updates.
 
 **What should you claim?** Explain the requirements you set, fixtures you can reproduce and trade-offs you understand. AI assisted implementation, testing and writing. Avoid claiming sole authorship or adoption. See TECHNICAL_INTERVIEW_GUIDE.md for the existing architecture diagrams and additional questions.
+
+## Three-minute demonstration
+
+- 0–30 s. “Class starts soon. What can I finish?” Tap 15 minutes before sign-in and explain the walking reserve.
+- 30–75 s. Switch to an admitted fictional account. Set a deadline and compare a short plan with one ending too late. Show the device timetable.
+- 75–135 s. Open a reviewed plan, show the hidden venue, request a seat and approve in another browser. Refresh the participant, show the alert, venue and leave action.
+- 135–180 s. Demonstrate block and private feedback erasure. Close with the local benchmark, the unresolved hosted test and the group-chat comparison still to run.
+
+## Ten-minute engineering talk
+
+Use the README diagrams. Minutes 0–2 trace auth, campus claims and browser trust. Minutes 2–4 derive windows from local intervals and explain end-time and conflict checks. Minutes 4–6 race the last seat and trace the transaction through notification insertion. Minutes 6–8 demonstrate blocking and explain cached JWT risk, lost responses and worker restarts. Minutes 8–10 compare benchmark distributions, the rejected Sync experiment and the evidence needed for launch.
+
+Before presenting, work independently on a disposable branch. Predict each outcome, write a failing test, make the smallest change and show passing evidence.
+
+- [ ] Change the solo walking reserve and test a too-short break and a boundary ending exactly before class.
+- [ ] Trace [campus approval](../../artifacts/api-server/src/lib/campus.ts), add a changed-address fixture and prove expiry denial.
+- [ ] Add a third racing requester, predict the roster and reconcile alerts after a repeated join.
+- [ ] Trace a diary export through [device storage](../../artifacts/circl/src/components/outcomes.tsx), test another account and erase the fixture.
+- [ ] Explain the staged image marker and demonstrate failure with mismatched dummy refs. Reproduce both local load and matching tables and explain their limits.
+
+Resume wording after reproducing the work
+
+- Built a React and PostgreSQL campus planner combining private timetable gaps with capacity-aware activity discovery and transactional seat allocation.
+- Tested 30 synthetic participants across two local runs totaling 3,726 API calls, with p95 latency below 62 ms in each run and reconciled booking alerts.

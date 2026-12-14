@@ -1,14 +1,18 @@
 # Circl
 
-**Private demo ready. Student pilot on hold.** [Phase IV results and open gates](docs/product-audit/PHASE_IV.md) · [Architecture](docs/product-audit/TECHNICAL_INTERVIEW_GUIDE.md) · [Performance](docs/product-audit/PERFORMANCE_BENCHMARKS.md) · [Engineering walkthrough](docs/product-audit/OWNERSHIP.md)
+**Private demo ready. Student pilot on hold.** [Launch gate](docs/product-audit/LAUNCH_GATE.md) · [Phase V changes and comparisons](docs/product-audit/PHASE_V.md) · [Architecture](docs/product-audit/TECHNICAL_INTERVIEW_GUIDE.md) · [Performance](docs/product-audit/PERFORMANCE_BENCHMARKS.md) · [Engineering walkthrough](docs/product-audit/OWNERSHIP.md)
 
 Circl helps students find a realistic use for a gap between classes. Set a deadline or add a private weekly timetable. TimeFit checks when a session actually ends, who can attend and whether a place is available. Hosts can allow instant joining or review requests.
 
-<img src="docs/product-audit/phase4-now.png" alt="A 20-minute session before a data structures class" width="320">
+Try a 15-minute solo break without an account. For social plans, campus admission is operator-controlled when campus mode is enabled. Only hosts and confirmed participants receive the protected venue. An instant join grants that access.
 
-[Sign in](docs/sign-in.png) · [Explore activities](docs/happening-now1366.png) · [Mobile dashboard](docs/dashboard390.png) · [Dark mode](docs/dashboard-dark.png) · [Mobile plans](docs/happening-now390.png) · [API contract](lib/api-spec/openapi.yaml) · [Deployment](DEPLOYMENT.md)
+<img src="docs/product-audit/after5-login.png" alt="Try a solo break before registration" width="280"> <img src="docs/product-audit/after5-dashboard.png" alt="Mobile Home with break controls" width="280"> <img src="docs/product-audit/phase4-now.png" alt="A 20-minute session before a data structures class" width="280">
+
+[Sign in](docs/product-audit/after5-login.png) · [Explore activities](docs/happening-now1366.png) · [Mobile dashboard](docs/product-audit/after5-dashboard.png) · [Dark mode](docs/dashboard-dark.png) · [Mobile plans](docs/happening-now390.png) · [API contract](lib/api-spec/openapi.yaml) · [Deployment](DEPLOYMENT.md)
 
 Screenshots show the real application connected to local PostgreSQL with fictional test accounts.
+
+**Five-minute review.** Follow the diagrams below, then trace [TimeFit](docs/product-audit/TIMEFIT_ENGINE.md) and the roster test. The project evolved from social discovery to timetable-aware booking, then isolated release checks. Two one-minute local runs with 30 synthetic clients completed 3,726 calls with zero errors and p95 of 54.4 and 61.2 ms. Hosted identity, outage recovery and real demand remain open. AI assisted coding, testing and documentation. See [ownership exercises](docs/product-audit/OWNERSHIP.md) and [staging instructions](docs/product-audit/FOUNDER_ACTIONS.md).
 
 ## Product walkthrough
 
