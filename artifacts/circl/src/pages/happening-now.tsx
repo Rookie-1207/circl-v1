@@ -1,3 +1,4 @@
+import { useReturnFocus } from "@/hooks/use-return-focus";
 import { deviceConflict } from "@/lib/windows";
 import { useOutcome } from "@/components/outcomes";
 import { ideas } from "@/components/break-finder";
@@ -261,6 +262,7 @@ function ActivityRoster({
   activity: Activity;
   close: () => void;
 }) {
+  const returnFocus = useReturnFocus();
   const { user } = useAuth();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
@@ -319,7 +321,7 @@ function ActivityRoster({
         if (!open) close();
       }}
     >
-      <SheetContent className="overflow-y-auto">
+      <SheetContent {...returnFocus} className="overflow-y-auto">
         <SheetHeader>
           <SheetTitle>{activity.title}</SheetTitle>
         </SheetHeader>
@@ -612,6 +614,7 @@ function CreateActivitySheet({
   initialDay: string | null;
   onCreated: () => void;
 }) {
+  const returnFocus = useReturnFocus();
   const params = new URLSearchParams(useSearch());
   const idea = ideas.find((i) => i.category === params.get("idea"));
   const [start] = useState(() => addMinutes(new Date(), 5));
@@ -688,6 +691,7 @@ function CreateActivitySheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
+        {...returnFocus}
         side="right"
         className="w-full sm:max-w-lg p-6 overflow-y-auto"
       >

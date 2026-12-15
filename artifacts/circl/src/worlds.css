@@ -1022,7 +1022,7 @@ html[data-world] .dock .way {
     width: 44px;
     height: 44px;
   }
-  .activity-page > div.flex {
+  .activity-page > div.flex:not(.overflow-x-auto) {
     flex-wrap: wrap;
   }
   .activity-page > div > .inline-flex {

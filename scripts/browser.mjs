@@ -526,6 +526,21 @@ try {
   console.log(
     "PASS world preview, apply, quality, narrow screen, time orbit and browser history",
   );
+  await page.locator('.dock a[href="/happening-now"]').click();
+  const createTrigger = page.getByRole("button", {
+    name: "Create activity",
+    exact: true,
+  });
+  await createTrigger.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("dialog").waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await page.waitForFunction(
+    () =>
+      document.activeElement?.getAttribute("aria-label") === "Create activity",
+  );
+  console.log("PASS keyboard sheet focus restoration");
   assert.deepEqual(errors, []);
   console.log("PASS creation, plans, cancellation");
 } finally {

@@ -1,3 +1,4 @@
+import { useReturnFocus } from "@/hooks/use-return-focus";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
@@ -45,6 +46,7 @@ export function Brand() {
 }
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location, go] = useLocation();
+  const returnFocus = useReturnFocus();
   const [open, setOpen] = useState(false);
   const { theme, setTheme } = useTheme();
   const { data: me } = useGetMyProfile();
@@ -207,7 +209,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {links.slice(0, 5)}
       </nav>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="overflow-hidden p-0 gap-0">
+        <DialogContent {...returnFocus} className="overflow-hidden p-0 gap-0">
           <DialogTitle className="sr-only">Search Circl</DialogTitle>
           <Command>
             <CommandInput placeholder="Search activities, conversations and pages…" />
