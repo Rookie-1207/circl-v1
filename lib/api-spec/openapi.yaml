@@ -878,7 +878,7 @@ components:
         scheduledAt: { type: string, format: date-time }
         instant: { type: boolean }
         durationMinutes: { type: integer, minimum: 5, maximum: 480 }
-        maxParticipants: { type: integer, minimum: 2, maximum: 50 }
+        maxParticipants: { type: integer, minimum: 1, maximum: 50 }
         description: { type: [string, 'null'] }
         visibility: { type: string, enum: [public, connections_only] }
         isIndoor: { type: [boolean, 'null'] }

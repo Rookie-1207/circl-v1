@@ -59,7 +59,7 @@ const CreateActivitySchema = z.object({
   scheduledAt: z.string().datetime(),
   instant: z.boolean().default(false),
   durationMinutes: z.number().int().min(5).max(480).optional(),
-  maxParticipants: z.number().int().min(2).max(50).default(4),
+  maxParticipants: z.number().int().min(1).max(50).default(4),
   description: z.string().trim().max(500).optional(),
   visibility: z.enum(["public", "connections_only"]).default("public"),
   isIndoor: z.boolean().optional(),

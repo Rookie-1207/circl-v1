@@ -124,6 +124,7 @@ AND NOT EXISTS (SELECT 1 FROM user_blocks b WHERE
 (b.blocker_id=c.user_id AND b.blocked_id=c.host_user_id)
 OR (b.blocker_id=c.host_user_id AND b.blocked_id=c.user_id))`,
       );
+      await pool.query("DELETE FROM signals WHERE ends <= now()");
     } catch {
       logger.warn("Request cleanup failed, retrying next minute");
     }

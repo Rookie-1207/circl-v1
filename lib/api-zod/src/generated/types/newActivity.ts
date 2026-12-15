@@ -24,7 +24,7 @@ export interface NewActivity {
      */
   durationMinutes?: number;
   /**
-     * @minimum 2
+     * @minimum 1
      * @maximum 50
      */
   maxParticipants?: number;

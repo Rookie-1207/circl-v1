@@ -727,7 +727,7 @@ export const listActivitiesResponseOneLocationMax = 200;
 export const listActivitiesResponseOneDurationMinutesMin = 5;
 export const listActivitiesResponseOneDurationMinutesMax = 480;
 
-export const listActivitiesResponseOneMaxParticipantsMin = 2;
+export const listActivitiesResponseOneMaxParticipantsMin = 1;
 export const listActivitiesResponseOneMaxParticipantsMax = 50;
 
 
@@ -770,7 +770,7 @@ export const createActivityBodyLocationMax = 200;
 export const createActivityBodyDurationMinutesMin = 5;
 export const createActivityBodyDurationMinutesMax = 480;
 
-export const createActivityBodyMaxParticipantsMin = 2;
+export const createActivityBodyMaxParticipantsMin = 1;
 export const createActivityBodyMaxParticipantsMax = 50;
 
 
@@ -798,7 +798,7 @@ export const createActivityResponseOneLocationMax = 200;
 export const createActivityResponseOneDurationMinutesMin = 5;
 export const createActivityResponseOneDurationMinutesMax = 480;
 
-export const createActivityResponseOneMaxParticipantsMin = 2;
+export const createActivityResponseOneMaxParticipantsMin = 1;
 export const createActivityResponseOneMaxParticipantsMax = 50;
 
 
@@ -848,7 +848,7 @@ export const activityDetailsResponseOneOneLocationMax = 200;
 export const activityDetailsResponseOneOneDurationMinutesMin = 5;
 export const activityDetailsResponseOneOneDurationMinutesMax = 480;
 
-export const activityDetailsResponseOneOneMaxParticipantsMin = 2;
+export const activityDetailsResponseOneOneMaxParticipantsMin = 1;
 export const activityDetailsResponseOneOneMaxParticipantsMax = 50;
 
 

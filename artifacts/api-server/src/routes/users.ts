@@ -62,6 +62,7 @@ router.get("/users/me/export", async (req, res) => {
   }
   const id = req.auth.userId;
   const result = await db.execute(sql`select
+ (select to_jsonb(s) from signals s where owner=${id}) as signal,
  (select to_jsonb(u)-'supabase_user_id' from users u where id=${id}) as profile,
  (select jsonb_agg(to_jsonb(a)) from activities a where host_user_id=${id}) as hosted,
  (select jsonb_agg(to_jsonb(p)) from activity_participants p where user_id=${id}) as bookings,
@@ -134,6 +135,8 @@ router.delete("/users/me", async (req, res): Promise<void> => {
       .set({ deletedAt: now, scheduledDeletionAt })
       .where(eq(usersTable.id, currentUserId))
       .returning();
+    if (row)
+      await tx.execute(sql`delete from signals where owner=${currentUserId}`);
     if (row) await releaseSeats(tx, currentUserId);
     return row;
   });

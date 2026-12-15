@@ -1,3 +1,4 @@
+import { signalsTable } from "@workspace/db";
 import { getBlockedUserIds } from "../lib/blocks";
 import { Router, type IRouter } from "express";
 import { eq, and, desc, inArray, or, isNull, notInArray } from "drizzle-orm";
@@ -179,17 +180,24 @@ router.patch("/preferences", async (req, res) => {
     res.status(400).json({ error: "Invalid notification settings" });
     return;
   }
-  const [updated] = await db
-    .update(usersTable)
-    .set({
-      mutedNotifications: body.data.muted,
-      discoverable: body.data.discoverable,
-    })
-    .where(eq(usersTable.id, req.auth.userId))
-    .returning({
-      muted: usersTable.mutedNotifications,
-      discoverable: usersTable.discoverable,
-    });
+  const [updated] = await db.transaction(async (tx) => {
+    const result = await tx
+      .update(usersTable)
+      .set({
+        mutedNotifications: body.data.muted,
+        discoverable: body.data.discoverable,
+      })
+      .where(eq(usersTable.id, req.auth.userId))
+      .returning({
+        muted: usersTable.mutedNotifications,
+        discoverable: usersTable.discoverable,
+      });
+    if (body.data.discoverable === false)
+      await tx
+        .delete(signalsTable)
+        .where(eq(signalsTable.owner, req.auth.userId));
+    return result;
+  });
   res.json(updated);
 });
 export default router;

@@ -58,6 +58,27 @@ test(
       durationMinutes: 20,
       maxParticipants: 2,
     };
+    const single = (
+      await api(
+        host,
+        "",
+        "POST",
+        {
+          ...create,
+          maxParticipants: 1,
+          instant: true,
+          scheduledAt: new Date(Date.now() + 172800000).toISOString(),
+        },
+        201,
+      )
+    ).body;
+    const joins = await Promise.all(
+      players
+        .slice(0, 2)
+        .map((t) => api(t, "/" + single.id + "/join", "POST", undefined, null)),
+    );
+    assert.equal(joins.filter((r) => r.status === 201).length, 1);
+    assert.equal((await api(host, "/" + single.id)).body.participantCount, 1);
     const { body: activity } = await api(host, "", "POST", create, 201);
     assert.equal(activity.durationMinutes, 20);
     await api(host, "", "POST", { ...create, durationMinutes: -5 }, 400);
