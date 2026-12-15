@@ -1047,7 +1047,7 @@ export default function HappeningNow() {
       ) : (
         <>
           <div className="flex items-center justify-between gap-2">
-            <div className="inline-flex gap-1 rounded-xl bg-muted p-1">
+            <div className="inline-flex gap-1 rounded-xl bg-muted p-1 [&>button]:min-h-11">
               {["Explore", "My plans"].map((label, i) => (
                 <Button
                   key={label}

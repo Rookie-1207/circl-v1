@@ -129,12 +129,12 @@ export default function Matches() {
         defaultValue={search.includes("requests") ? "pending" : "matches"}
         className="w-full"
       >
-        <TabsList className="grid w-full h-13 rounded-2xl grid-cols-3 [&>button]:h-11 [&>button]:rounded-xl [&>button]:px-1">
+        <TabsList className="grid w-full rounded-2xl grid-cols-3 [&>button]:rounded-xl [&>button]:px-1">
           <TabsTrigger value="matches">Friends</TabsTrigger>
           <TabsTrigger value="pending">
             Requests
             {incomingPendingConnections.length > 0 && (
-              <span className="ml-2 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground font-bold">
+              <span className="ml-1 flex h-5 min-w-5 shrink-0 px-1 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground font-bold">
                 {incomingPendingConnections.length}
               </span>
             )}

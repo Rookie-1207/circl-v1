@@ -229,7 +229,7 @@ export default function ResetPassword() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 6 characters"
-                    className="pr-10"
+                    className="pr-12"
                     autoFocus
                   />
                   <button
@@ -238,7 +238,7 @@ export default function ResetPassword() {
                       showPassword ? "Hide password" : "Show password"
                     }
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center text-muted-foreground hover:text-foreground transition-colors"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -286,7 +286,7 @@ export default function ResetPassword() {
                     onChange={(e) => setConfirm(e.target.value)}
                     placeholder="Re-enter your password"
                     className={cn(
-                      "pr-10",
+                      "pr-12",
                       confirm.length > 0 &&
                         !passwordsMatch &&
                         "border-destructive focus-visible:ring-destructive",
@@ -296,7 +296,7 @@ export default function ResetPassword() {
                     type="button"
                     aria-label={showConfirm ? "Hide password" : "Show password"}
                     onClick={() => setShowConfirm((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center text-muted-foreground hover:text-foreground transition-colors"
                   >
                     {showConfirm ? (
                       <EyeOff className="h-4 w-4" />

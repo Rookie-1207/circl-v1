@@ -90,6 +90,8 @@ body {
 .action,
 .stage button.bg-primary {
   box-shadow: var(--depth);
+}
+.action {
   min-height: 46px;
 }
 .mast {
@@ -511,10 +513,10 @@ body {
   display: block;
   color: hsl(var(--muted-foreground));
 }
-.welcome-art button,
-.welcome-art [role="group"] + div {
-  background: var(--ink);
-  color: hsl(var(--background));
+.welcome-art button {
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: hsl(var(--card));
 }
 .welcome-art button[aria-pressed="true"] {
   background: var(--accent-ink);
@@ -607,7 +609,7 @@ body {
 }
 @media (max-width: 639px) {
   .welcome-screen {
-    display: block;
+    display: flex;
     padding: 0;
   }
   .welcome-art {
@@ -621,7 +623,7 @@ body {
     right: 8px;
   }
   .welcome-art h1 {
-    margin-top: 36px;
+    margin-top: 44px;
   }
   .kinds {
     display: grid;
@@ -637,13 +639,6 @@ body {
   }
   .stage[data-route="matches"] .grid:not([role="tablist"]) {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .stage[data-route="matches"] [role="tab"] {
-    overflow-wrap: anywhere;
-    min-width: 0;
-    height: auto;
-    min-height: 44px;
-    white-space: normal;
   }
   .activity-page > div.flex:not(.overflow-x-auto),
   .alert-filters {

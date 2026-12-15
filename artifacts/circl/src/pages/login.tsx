@@ -229,7 +229,7 @@ export default function Login() {
                   key={m}
                   onClick={() => setGap(gap === m ? 0 : m)}
                   aria-pressed={gap === m}
-                  className="min-h-11 flex-1 rounded-full bg-[#302859] border border-white/50 text-sm font-semibold aria-pressed:bg-[#90edda] aria-pressed:text-[#201940]"
+                  className="min-h-11 rounded-full px-4 text-sm font-medium"
                 >
                   {m} min
                 </button>
@@ -237,8 +237,8 @@ export default function Login() {
             </div>
             <div role="status">
               {gap > 0 && (
-                <div className="bg-[#201940] mt-3 p-3 rounded-xl text-sm leading-6">
-                  <b className="text-[#90edda]">
+                <div className="bg-card text-card-foreground mt-3 p-3 rounded-xl text-sm leading-6">
+                  <b className="text-primary">
                     {gap - 5} minutes + 5 to walk
                   </b>
                   <br />
@@ -254,7 +254,7 @@ export default function Login() {
         </div>
       </section>
       <Card className="w-full max-w-md rounded-3xl border-none shadow-2xl">
-        <CardHeader className="text-center pb-4">
+        <CardHeader className="text-center p-4 sm:p-6 sm:pb-4">
           <CardTitle className="font-display text-2xl">
             {mode === "login" ? "Welcome back" : "Join Circl"}
           </CardTitle>
@@ -265,7 +265,7 @@ export default function Login() {
           </CardDescription>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="px-4 pb-5 sm:px-6 sm:pb-6">
           {!isSupabaseConfigured && (
             <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               Authentication is temporarily unavailable. Please try again later.
@@ -283,7 +283,7 @@ export default function Login() {
             </TabsList>
 
             {/* ── Login ─────────────────────────────────────────── */}
-            <TabsContent value="login" className="mt-6">
+            <TabsContent value="login" className="mt-4">
               <form
                 onSubmit={handleLoginSubmit}
                 className="space-y-4"
@@ -307,7 +307,7 @@ export default function Login() {
                     <Label htmlFor="login-password">Password</Label>
                     <Link
                       href="/forgot-password"
-                      className="inline-flex min-h-11 items-center text-xs text-muted-foreground hover:text-primary transition-colors"
+                      className="-my-3 inline-flex min-h-11 items-center text-xs text-muted-foreground hover:text-primary transition-colors"
                     >
                       Forgot password?
                     </Link>
@@ -321,7 +321,7 @@ export default function Login() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Your password"
-                      className="pr-10"
+                      className="pr-12"
                     />
                     <button
                       type="button"
@@ -329,7 +329,7 @@ export default function Login() {
                         showPassword ? "Hide password" : "Show password"
                       }
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center text-muted-foreground hover:text-foreground transition-colors"
                       tabIndex={-1}
                     >
                       {showPassword ? (
@@ -353,13 +353,13 @@ export default function Login() {
             </TabsContent>
 
             {/* ── Signup ────────────────────────────────────────── */}
-            <TabsContent value="signup" className="mt-6">
+            <TabsContent value="signup" className="mt-4">
               <form
                 onSubmit={handleSignupSubmit}
                 className="space-y-4"
                 noValidate
               >
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-3 min-[390px]:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="signup-name">
                       Full name <span className="text-destructive">*</span>
@@ -417,7 +417,7 @@ export default function Login() {
                       value={signupPassword}
                       onChange={(e) => setSignupPassword(e.target.value)}
                       placeholder="At least 6 characters"
-                      className="pr-10"
+                      className="pr-12"
                     />
                     <button
                       type="button"
@@ -425,7 +425,7 @@ export default function Login() {
                         showSignupPassword ? "Hide password" : "Show password"
                       }
                       onClick={() => setShowSignupPassword((v) => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center text-muted-foreground hover:text-foreground transition-colors"
                       tabIndex={-1}
                     >
                       {showSignupPassword ? (
@@ -479,7 +479,7 @@ export default function Login() {
                       onChange={(e) => setSignupConfirm(e.target.value)}
                       placeholder="Re-enter your password"
                       className={cn(
-                        "pr-10",
+                        "pr-12",
                         signupConfirm.length > 0 &&
                           !passwordsMatch &&
                           "border-destructive focus-visible:ring-destructive",
@@ -491,7 +491,7 @@ export default function Login() {
                         showSignupConfirm ? "Hide password" : "Show password"
                       }
                       onClick={() => setShowSignupConfirm((v) => !v)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center text-muted-foreground hover:text-foreground transition-colors"
                       tabIndex={-1}
                     >
                       {showSignupConfirm ? (
