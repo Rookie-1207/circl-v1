@@ -1,16 +1,16 @@
 # Circl
 
-[Circl Worlds visual review](docs/product-audit/WORLDS.md) · [Watch the mobile interaction recording](docs/product-audit/world-tour.mp4)
+[Circl Intersection](docs/circl-intersection/DESIGN_BLUEPRINT.md) · [Phone recording](docs/circl-intersection/tour.mp4) · [Test evidence](docs/circl-intersection/TEST_RESULTS.md) · [Current limitations](docs/circl-intersection/LAUNCH_READINESS.md)
 
 **Private demo ready. Student pilot on hold.** [Launch gate](docs/product-audit/LAUNCH_GATE.md) · [Phase V changes and comparisons](docs/product-audit/PHASE_V.md) · [Architecture](docs/product-audit/TECHNICAL_INTERVIEW_GUIDE.md) · [Performance](docs/product-audit/PERFORMANCE_BENCHMARKS.md) · [Engineering walkthrough](docs/product-audit/OWNERSHIP.md)
 
-Circl helps students find a realistic use for a gap between classes. Set a deadline or add a private weekly timetable. TimeFit checks when a session actually ends, who can attend and whether a place is available. Hosts can allow instant joining or review requests.
+Circl helps students find someone to join them. Pick an activity, a window and a group size. Search temporary Signals privately or publish one to campus or your circle. Send interest, connect by mutual consent and make a plan. TimeFit checks duration, eligibility and capacity against a break deadline.
 
 Try a 15-minute solo break without an account. For social plans, campus admission is operator-controlled when campus mode is enabled. Only hosts and confirmed participants receive the protected venue. An instant join grants that access.
 
-<img src="docs/product-audit/world-login.png" alt="Try a solo break before registration" width="280"> <img src="docs/product-audit/world-dashboard.png" alt="Mobile Home with break controls" width="280"> <img src="docs/product-audit/world-timefit.png" alt="A 20-minute session before a data structures class" width="280">
+<img src="docs/circl-intersection/after/new-dashboard.png" alt="Choose an intention" width="270"> <img src="docs/circl-intersection/after/social.png" alt="Look for company" width="270"> <img src="docs/circl-intersection/after/studio.png" alt="Customize appearance" width="270">
 
-[Sign in](docs/product-audit/world-login.png) · [Desktop](docs/product-audit/world-desktop.png) · [Mobile dashboard](docs/product-audit/world-dashboard.png) · [World selector](docs/product-audit/world-gallery.png) · [Mobile plans](docs/product-audit/world-activities.png) · [API contract](lib/api-spec/openapi.yaml) · [Deployment](DEPLOYMENT.md)
+[Desktop](docs/circl-intersection/after/desktop.png) · [Engineering and API inventory](docs/circl-intersection/TECHNICAL_OWNERSHIP_GUIDE.md) · [Deployment](DEPLOYMENT.md)
 
 Screenshots show the real application connected to local PostgreSQL with fictional test accounts.
 
@@ -20,7 +20,7 @@ Screenshots show the real application connected to local PostgreSQL with fiction
 
 1. Create a profile with interests, availability, university and what you want to do. Discovery is opt-in and shows shared tags.
 2. Send a connection request. The recipient can review it and open a one-to-one conversation after accepting.
-3. Open **Activities** and select **Create** to host a public or connections-only plan. Capacity is the guest count, excluding the host.
+3. Open **Plans** and select **Create** to host a public or connections-only plan. Capacity is the guest count, excluding the host.
 4. Review requests under **My plans**. Only hosts see pending requests. Confirmed participants can see the roster. A withdrawal releases the spot.
 5. Follow updates in Alerts. Settings lets each person mute specific kinds of in-app notifications, change themes and manage blocked accounts.
 
@@ -28,7 +28,7 @@ Screenshots show the real application connected to local PostgreSQL with fiction
 
 Home shows a rolling seven-day calendar with confirmed plans. Pick a free day and select **Add plan** to start with the date filled in. Use **⌘ K** or **Ctrl K** to search current activities, conversations and pages. The search icon opens the same menu on a phone.
 
-Settings offers four illustrated worlds and six accent palettes with independent Light, Dark and System modes. Preferences are stored by account in the current browser. The campus illustration uses inline SVG and the local clock. Decorative motion respects the device’s reduced-motion preference.
+Appearance Studio combines four materials, five procedural graphics, intensity, three surfaces, four finishes, motion, density and rendering preferences. Settings are local to the account and browser. Reduced motion is respected.
 
 ## Run locally
 

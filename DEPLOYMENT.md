@@ -64,4 +64,4 @@ Do not roll out to students. Production now denies authenticated routes until CI
 
 ## Phase IV checkpoint
 
-See [isolated staging steps](docs/product-audit/STAGING_VERIFICATION.md). After 006 apply 007_case_survival.sql inside a transaction and 008_drop_in.sql before starting the updated server. Verify reporter deletion preserves a restricted case. Direct connections default to no trusted proxy. Configure CIRCL_PROXY_HOPS=1 only after verifying the network boundary. Nonproduction HTTP binds to loopback. The existing Render apps auto-deploy main. Do not use them for tests.
+See [isolated staging steps](docs/product-audit/STAGING_VERIFICATION.md). After 006 apply 007_case_survival.sql inside a transaction, 008_drop_in.sql and [009_signals.sql](lib/db/migrations/009_signals.sql) in order before starting the updated server. Verify reporter deletion preserves a restricted case. Direct connections default to no trusted proxy. Configure CIRCL_PROXY_HOPS=1 only after verifying the network boundary. Nonproduction HTTP binds to loopback. The existing Render apps auto-deploy main. Do not use them for tests.
