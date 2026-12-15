@@ -316,9 +316,10 @@ try {
   await page.getByRole("button", { name: "My plans" }).click();
   await page.getByText("Sunset badminton").first().waitFor();
   await page
-    .getByText("Sunset badminton", { exact: true })
-    .first()
-    .locator("..")
+    .locator(".activity-card")
+    .filter({
+      has: page.getByRole("heading", { name: "Sunset badminton", exact: true }),
+    })
     .getByRole("button", { name: "Manage requests" })
     .click();
   page.on("dialog", (d) => d.accept());
@@ -500,6 +501,31 @@ try {
     await page.getByRole("button", { name: "Enable diary" }).waitFor();
     console.log("PASS voluntary feedback and erasure");
   }
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto(base + "/settings");
+  await page.getByRole("button", { name: "Preview Moon Garden" }).click();
+  const world = () => page.locator("html").getAttribute("data-world");
+  assert.equal(await world(), "orbit");
+  await page.getByRole("button", { name: "Apply Moon Garden" }).click();
+  await page.getByLabel("Visual quality").selectOption("Lite");
+  await page.reload();
+  await page.locator(".poster").waitFor();
+  assert.equal(await world(), "zen");
+  assert.equal(await page.locator("html").getAttribute("data-quality"), "Lite");
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    320,
+  );
+  await page.locator(".dock a").first().click();
+  await page.locator(".time-orbit").waitFor();
+  await page.locator(".break-times button").first().click();
+  await page.locator(".time-orbit strong").waitFor();
+  await page.goBack();
+  await page.locator(".poster").waitFor();
+  assert.equal(await world(), "zen");
+  console.log(
+    "PASS world preview, apply, quality, narrow screen, time orbit and browser history",
+  );
   assert.deepEqual(errors, []);
   console.log("PASS creation, plans, cancellation");
 } finally {

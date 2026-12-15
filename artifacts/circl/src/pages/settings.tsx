@@ -1,3 +1,4 @@
+import { Gallery } from "@/components/worlds";
 import { customFetch } from "@workspace/api-client-react";
 import { Cases } from "@/components/cases";
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query";
@@ -195,10 +196,11 @@ export default function Settings() {
           <CardHeader>
             <CardTitle className="font-display">Appearance</CardTitle>
             <CardDescription>
-              Choose a mode and color palette for this device.
+              Preview a world, then make it yours.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            <Gallery />
             <div className="grid grid-cols-3 gap-4">
               <Button
                 variant="outline"

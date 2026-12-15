@@ -24,7 +24,8 @@ import {
   useListConversations,
   type Activity,
 } from "@workspace/api-client-react";
-import { Campus } from "@/components/campus";
+import { Scene } from "@/components/worlds";
+import { useTheme } from "@/components/theme-provider";
 import { UserAvatar } from "@/components/user-avatar";
 
 function PlanRow({ plan }: { plan: Activity }) {
@@ -53,6 +54,7 @@ function PlanRow({ plan }: { plan: Activity }) {
   );
 }
 export default function Dashboard() {
+  const { world } = useTheme();
   const [now, setNow] = useState(() => new Date());
   const [offset, setOffset] = useState(0);
   const [day, setDay] = useState(0);
@@ -121,7 +123,7 @@ export default function Dashboard() {
   return (
     <div className="home">
       <section className="horizon">
-        <Campus now={now} />
+        <Scene id={world} />
         <div className="hero-text">
           <div className="eyebrow">
             <Sun size={16} />
@@ -129,7 +131,12 @@ export default function Dashboard() {
           </div>
           <h1>
             Good {hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}
-            {me ? ", " + me.name.split(" ")[0] : ""}.
+            {me && (
+              <>
+                <br />
+                <span>{me.name.split(" ")[0]}.</span>
+              </>
+            )}
           </h1>
           <p>
             {onDay(today).length
@@ -137,12 +144,11 @@ export default function Dashboard() {
                 onDay(today).length +
                 " " +
                 (onDay(today).length === 1 ? "plan" : "plans") +
-                " today. Next at " +
-                format(new Date(onDay(today)[0].scheduledAt), "h:mm a") +
-                "."
-              : "Pick a break below to see what fits."}
+                " today · Next " +
+                format(new Date(onDay(today)[0].scheduledAt), "h:mm a")
+              : "Find a plan before class."}
           </p>
-          <div className="flex gap-2.5 flex-wrap">
+          <div className="hero-actions flex gap-2.5 flex-wrap">
             <Link className="action" href="/happening-now">
               Browse plans <ArrowRight size={16} />
             </Link>

@@ -88,7 +88,8 @@ function App() {
                 <ErrorBoundary>
                   <Suspense
                     fallback={
-                      <div role="status" className="p-8">
+                      <div role="status" className="arrival">
+                        <img src="/favicon.svg" width="48" alt="" />
                         Loading Circl…
                       </div>
                     }

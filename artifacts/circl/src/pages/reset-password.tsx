@@ -1,6 +1,14 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { CheckCircle, Eye, EyeOff, KeyRound, Lock, Shield, ShieldCheck } from "lucide-react";
+import {
+  CheckCircle,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  Shield,
+  ShieldCheck,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,7 +34,8 @@ interface PasswordStrength {
 }
 
 function getPasswordStrength(password: string): PasswordStrength {
-  if (password.length === 0) return { score: 0, label: "", color: "", barColor: "" };
+  if (password.length === 0)
+    return { score: 0, label: "", color: "", barColor: "" };
   let score = 0;
   if (password.length >= 8) score++;
   if (password.length >= 12) score++;
@@ -35,9 +44,26 @@ function getPasswordStrength(password: string): PasswordStrength {
   if (/[^A-Za-z0-9]/.test(password)) score++;
   const capped = Math.min(score, 4) as 0 | 1 | 2 | 3 | 4;
   const labels = ["", "Weak", "Fair", "Good", "Strong"];
-  const colors = ["", "text-red-500", "text-amber-500", "text-blue-500", "text-green-500"];
-  const bars = ["", "bg-red-500", "bg-amber-500", "bg-blue-500", "bg-green-500"];
-  return { score: capped, label: labels[capped], color: colors[capped], barColor: bars[capped] };
+  const colors = [
+    "",
+    "text-red-500",
+    "text-amber-500",
+    "text-blue-500",
+    "text-green-500",
+  ];
+  const bars = [
+    "",
+    "bg-red-500",
+    "bg-amber-500",
+    "bg-blue-500",
+    "bg-green-500",
+  ];
+  return {
+    score: capped,
+    label: labels[capped],
+    color: colors[capped],
+    barColor: bars[capped],
+  };
 }
 
 export default function ResetPassword() {
@@ -52,11 +78,16 @@ export default function ResetPassword() {
   const { updatePassword } = useAuth();
 
   useEffect(() => {
-    if (!supabase) { setStage("expired"); return; }
+    if (!supabase) {
+      setStage("expired");
+      return;
+    }
 
     // detectSessionInUrl:true means Supabase auto-handles the recovery hash.
     // We listen for the PASSWORD_RECOVERY event to know the token is valid.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") {
         setStage("form");
       }
@@ -84,7 +115,10 @@ export default function ResetPassword() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!canSubmit) return;
-    if (!passwordsMatch) { setError("Passwords do not match."); return; }
+    if (!passwordsMatch) {
+      setError("Passwords do not match.");
+      return;
+    }
 
     setError(null);
     setIsSubmitting(true);
@@ -98,7 +132,9 @@ export default function ResetPassword() {
       } else if (lower.includes("network") || lower.includes("fetch")) {
         setError("Couldn't connect. Please try again.");
       } else {
-        setError("Something went wrong. Please try again or request a new reset link.");
+        setError(
+          "Something went wrong. Please try again or request a new reset link.",
+        );
       }
       return;
     }
@@ -110,12 +146,15 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4 py-8">
+    <div className="recovery flex min-h-[100dvh] items-center justify-center bg-background px-4 py-8">
       <Card className="w-full max-w-md border-none shadow-sm">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground font-display text-2xl font-bold shadow-md">
-            C
-          </div>
+          <img
+            src="/favicon.svg"
+            width="48"
+            className="mx-auto mb-3"
+            alt="Circl"
+          />
           <CardTitle className="font-display text-2xl">
             {stage === "loading" && "Verifying link…"}
             {stage === "form" && "Choose a new password"}
@@ -124,9 +163,12 @@ export default function ResetPassword() {
           </CardTitle>
           <CardDescription>
             {stage === "loading" && "Just a moment…"}
-            {stage === "form" && "Pick a strong password you haven't used before."}
-            {stage === "success" && "You'll be signed in automatically in a moment."}
-            {stage === "expired" && "This reset link is no longer valid. Please request a new one."}
+            {stage === "form" &&
+              "Pick a strong password you haven't used before."}
+            {stage === "success" &&
+              "You'll be signed in automatically in a moment."}
+            {stage === "expired" &&
+              "This reset link is no longer valid. Please request a new one."}
           </CardDescription>
         </CardHeader>
 
@@ -192,11 +234,17 @@ export default function ResetPassword() {
                   />
                   <button
                     type="button"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
                     onClick={() => setShowPassword((v) => !v)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
                   </button>
                 </div>
 
@@ -209,7 +257,9 @@ export default function ResetPassword() {
                           key={n}
                           className={cn(
                             "flex-1 rounded-full transition-all duration-300",
-                            strength.score >= n ? strength.barColor : "bg-secondary",
+                            strength.score >= n
+                              ? strength.barColor
+                              : "bg-secondary",
                           )}
                         />
                       ))}
@@ -237,7 +287,9 @@ export default function ResetPassword() {
                     placeholder="Re-enter your password"
                     className={cn(
                       "pr-10",
-                      confirm.length > 0 && !passwordsMatch && "border-destructive focus-visible:ring-destructive",
+                      confirm.length > 0 &&
+                        !passwordsMatch &&
+                        "border-destructive focus-visible:ring-destructive",
                     )}
                   />
                   <button
@@ -246,11 +298,17 @@ export default function ResetPassword() {
                     onClick={() => setShowConfirm((v) => !v)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    {showConfirm ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showConfirm ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
                   </button>
                 </div>
                 {confirm.length > 0 && !passwordsMatch && (
-                  <p className="text-xs text-destructive">Passwords do not match.</p>
+                  <p className="text-xs text-destructive">
+                    Passwords do not match.
+                  </p>
                 )}
                 {confirm.length > 0 && passwordsMatch && (
                   <p className="text-xs text-green-600 flex items-center gap-1">

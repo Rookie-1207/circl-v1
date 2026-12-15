@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "./auth-provider";
 import { agenda, localDay, type Commitment } from "../lib/windows";
-import { format } from "date-fns";
+import { format, addDays } from "date-fns";
 import { CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 export function useTimetable(now: Date) {
@@ -31,6 +31,9 @@ export function useTimetable(now: Date) {
   const first = rows.filter(
     (r, i) => rows.findIndex((x) => x.index === r.index) === i,
   );
+  const [offset, selectDay] = useState(0);
+  const date = addDays(now, offset);
+  const entries = rows.filter((r) => r.day === localDay(date));
   const editor = (
     <details className="mt-3 border-t pt-2">
       <summary className="cursor-pointer text-sm font-semibold flex items-center gap-2 min-h-11">
@@ -44,6 +47,41 @@ export function useTimetable(now: Date) {
         Saved on this device only in local time. Only the search cutoff goes to
         Circl. Skip a date and add a one-off entry to move a lecture.
       </p>
+      <div className="class-week" role="group" aria-label="Class dates">
+        {Array.from({ length: 7 }, (_, i) => {
+          const d = addDays(now, i);
+          return (
+            <button
+              type="button"
+              key={i}
+              aria-label={format(d, "EEEE d MMMM")}
+              aria-pressed={i === offset}
+              onClick={() => selectDay(i)}
+            >
+              {format(d, "EEEEE")}
+              <b>{format(d, "d")}</b>
+              {rows.some((r) => r.day === localDay(d)) && <i />}
+            </button>
+          );
+        })}
+      </div>
+      <div aria-live="polite" className="timeline" key={localDay(date)}>
+        {offset === 0 && <strong>Now · {format(now, "HH:mm")}</strong>}
+        {entries.length === 0 && (
+          <p>No more classes saved for {format(date, "EEEE")}.</p>
+        )}
+        {entries.map((r) => (
+          <p key={r.index}>
+            <time>
+              {format(r.start, "HH:mm")} – {format(r.end, "HH:mm")}
+            </time>
+            {r.name}
+          </p>
+        ))}
+      </div>
+      {first.length > 0 && (
+        <h3 className="text-sm font-bold mt-4">Manage classes</h3>
+      )}
       {first.map((r) => (
         <div key={r.index} className="py-2 border-b text-sm break-words">
           <b>{r.name}</b> · {format(r.start, "EEE d MMM, HH:mm")}–

@@ -264,7 +264,7 @@ export default function ViewProfile() {
       </div>
 
       <div className="bg-card rounded-2xl border shadow-md overflow-hidden animate-in fade-in slide-in-from-bottom-8">
-        <div className="h-32 bg-gradient-to-r from-primary/30 via-accent/50 to-primary/10" />
+        <div className="profile-cover" />
 
         <div className="px-8 pb-8">
           <div className="flex flex-col sm:flex-row gap-6 sm:items-end -mt-16 mb-6">
@@ -448,10 +448,9 @@ export default function ViewProfile() {
             <AlertDialogDescription>
               They won't be able to find your profile, send connection requests,
               or message you. Requests and seats in upcoming activities hosted
-              by either of you will be removed for the other person. You’ll
-              also withdraw from future plans where they have a confirmed seat.
-              Unblocking
-              won’t restore those seats.
+              by either of you will be removed for the other person. You’ll also
+              withdraw from future plans where they have a confirmed seat.
+              Unblocking won’t restore those seats.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

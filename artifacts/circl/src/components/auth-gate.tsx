@@ -116,7 +116,7 @@ function CampusAccess({ children }: { children: ReactNode }) {
   const code = (profile.error as { status?: number } | null)?.status;
   if (profile.isError && (!profile.data || code === 401 || code === 403)) {
     return (
-      <main className="min-h-dvh grid place-items-center bg-background px-5">
+      <main className="recovery min-h-dvh grid place-items-center bg-background px-5">
         <section className="max-w-sm rounded-3xl border bg-card p-6 space-y-4 shadow-sm">
           <p className="font-bold text-primary">Circl</p>
           <h1 className="font-display text-2xl font-bold">

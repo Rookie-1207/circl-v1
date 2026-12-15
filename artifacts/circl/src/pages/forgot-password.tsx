@@ -27,7 +27,10 @@ export default function ForgotPassword() {
     setCooldown(60);
     const interval = setInterval(() => {
       setCooldown((c) => {
-        if (c <= 1) { clearInterval(interval); return 0; }
+        if (c <= 1) {
+          clearInterval(interval);
+          return 0;
+        }
         return c - 1;
       });
     }, 1000);
@@ -40,15 +43,22 @@ export default function ForgotPassword() {
     setError(null);
     setIsSubmitting(true);
 
-    const err = await resetPassword(email, getAuthRedirectUrl("reset-password"));
+    const err = await resetPassword(
+      email,
+      getAuthRedirectUrl("reset-password"),
+    );
     setIsSubmitting(false);
 
     if (err) {
       const lower = err.message.toLowerCase();
       if (lower.includes("rate limit") || lower.includes("too many")) {
-        setError("Too many attempts. Please wait a moment before trying again.");
+        setError(
+          "Too many attempts. Please wait a moment before trying again.",
+        );
       } else if (lower.includes("network") || lower.includes("fetch")) {
-        setError("Couldn't connect. Please check your connection and try again.");
+        setError(
+          "Couldn't connect. Please check your connection and try again.",
+        );
       } else {
         // Always show the same message to prevent email enumeration
         setSubmitted(true);
@@ -62,12 +72,15 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4 py-8">
+    <div className="recovery flex min-h-[100dvh] items-center justify-center bg-background px-4 py-8">
       <Card className="w-full max-w-md border-none shadow-sm">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground font-display text-2xl font-bold shadow-md">
-            C
-          </div>
+          <img
+            src="/favicon.svg"
+            width="48"
+            className="mx-auto mb-3"
+            alt="Circl"
+          />
           <CardTitle className="font-display text-2xl">
             {submitted ? "Check your inbox" : "Reset your password"}
           </CardTitle>
@@ -90,7 +103,9 @@ export default function ForgotPassword() {
                   <button
                     type="button"
                     disabled={cooldown > 0}
-                    onClick={() => { setSubmitted(false); }}
+                    onClick={() => {
+                      setSubmitted(false);
+                    }}
                     className="text-primary hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     try again{cooldown > 0 ? ` in ${cooldown}s` : ""}
@@ -137,7 +152,10 @@ export default function ForgotPassword() {
               </Button>
 
               <Link href="/login">
-                <Button variant="ghost" className="w-full text-muted-foreground">
+                <Button
+                  variant="ghost"
+                  className="w-full text-muted-foreground"
+                >
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back to sign in
                 </Button>

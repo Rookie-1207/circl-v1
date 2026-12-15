@@ -135,7 +135,7 @@ export default function Notifications() {
         )}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="alert-filters flex flex-wrap items-center gap-2">
         {["All", "Unread"].map((label, i) => (
           <Button
             size="sm"

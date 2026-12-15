@@ -1,10 +1,11 @@
+import { TimeOrbit } from "./time-orbit";
 import { useTimetable } from "./timetable";
 import { useOutcome } from "./outcomes";
 import { SoloBreak } from "./solo-break";
 import { useState, useEffect, useRef } from "react";
 import { Link, useSearch } from "wouter";
 import { addMinutes, format, isSameDay } from "date-fns";
-import { ChevronRight, Plus, Timer, X } from "lucide-react";
+import { ChevronRight, Plus, X } from "lucide-react";
 import { useListActivities, type Activity } from "@workspace/api-client-react";
 import { PlanIcon } from "./plan-icon";
 
@@ -81,9 +82,15 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
   return (
     <section className="break-card">
       <div className="flex gap-3 items-center">
-        <span className="break-clock">
-          <Timer size={24} />
-        </span>
+        <TimeOrbit
+          free={available}
+          travel={walk && minutes ? reserve : 0}
+          windowMinutes={
+            minutes === -1
+              ? Math.max(1, Math.floor((+end - +now) / 60000))
+              : (minutes ?? 0)
+          }
+        />
         <div className="flex-1">
           <h2 className="font-display text-lg font-bold tracking-tight">
             Circl Now
@@ -139,10 +146,11 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
                     requestAnimationFrame(() =>
                       card.scrollIntoView({
                         block: "start",
-                        behavior: matchMedia("(prefers-reduced-motion: reduce)")
-                          .matches
-                          ? "instant"
-                          : "smooth",
+                        behavior:
+                          document.documentElement.hasAttribute("data-quiet") ||
+                          matchMedia("(prefers-reduced-motion: reduce)").matches
+                            ? "instant"
+                            : "smooth",
                       }),
                     );
                 }}
@@ -151,7 +159,7 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
+          <div className="constraints flex flex-wrap items-center justify-between gap-2 pt-3">
             <label className="text-sm font-medium">
               Back by{" "}
               <input

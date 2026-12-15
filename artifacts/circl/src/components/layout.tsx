@@ -38,17 +38,7 @@ import {
 export function Brand() {
   return (
     <Link href="/dashboard" className="brand">
-      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden>
-        <path
-          d="M30 8a16 16 0 1 0 1 23"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="6.5"
-          strokeLinecap="round"
-        />
-        <circle cx="32" cy="19" r="5" fill="currentColor" />
-        <circle cx="20" cy="20" r="5" fill="currentColor" opacity=".35" />
-      </svg>
+      <img src="/favicon.svg" width="38" height="38" alt="" />
       Circl
     </Link>
   );
@@ -100,6 +90,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
     setOpen(false);
     go(url);
   }
+  const active = nav.findIndex(
+    (n) => location === n.href || location.startsWith(n.href + "/"),
+  );
   const links = nav.map(({ icon: Icon, label, href, count }) => (
     <Link
       key={href}
@@ -196,11 +189,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
             )}
           </Link>
         </header>
-        <main className="stage" key={location}>
+        <main
+          className="stage"
+          data-route={location.split("/")[1]}
+          key={location}
+        >
           {children}
         </main>
       </div>
-      <nav className="dock">{links.slice(0, 5)}</nav>
+      <nav className="dock" aria-label="Main">
+        {active >= 0 && active < 5 && (
+          <span
+            className="traveler"
+            style={{ transform: "translateX(" + active * 100 + "%)" }}
+          />
+        )}
+        {links.slice(0, 5)}
+      </nav>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="overflow-hidden p-0 gap-0">
           <DialogTitle className="sr-only">Search Circl</DialogTitle>

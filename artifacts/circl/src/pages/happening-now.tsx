@@ -3,11 +3,11 @@ import { useOutcome } from "@/components/outcomes";
 import { ideas } from "@/components/break-finder";
 import { format, addMinutes } from "date-fns";
 import { useLocation, useSearch, Link } from "wouter";
-import { PlanIcon } from "@/components/plan-icon";
+import { PlanIcon, Glyph } from "@/components/plan-icon";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { motion, AnimatePresence } from "framer-motion";
+
 import {
   Plus,
   Link2,
@@ -59,18 +59,18 @@ import {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const CATEGORIES = [
-  { id: "all", label: "All", emoji: "✨" },
-  { id: "gym", label: "Gym", emoji: "🏋️" },
-  { id: "study", label: "Study", emoji: "📚" },
-  { id: "coffee", label: "Coffee", emoji: "☕" },
-  { id: "sports", label: "Sports", emoji: "🏏" },
-  { id: "build", label: "Build", emoji: "💻" },
-  { id: "gaming", label: "Gaming", emoji: "🎮" },
-  { id: "movies", label: "Movies", emoji: "🎬" },
-  { id: "travel", label: "Travel", emoji: "✈️" },
-  { id: "music", label: "Music", emoji: "🎵" },
-  { id: "badminton", label: "Badminton", emoji: "🏸" },
-  { id: "running", label: "Running", emoji: "🏃" },
+  { id: "all", label: "All" },
+  { id: "gym", label: "Gym" },
+  { id: "study", label: "Study" },
+  { id: "coffee", label: "Coffee" },
+  { id: "sports", label: "Sports" },
+  { id: "build", label: "Build" },
+  { id: "gaming", label: "Gaming" },
+  { id: "movies", label: "Movies" },
+  { id: "travel", label: "Travel" },
+  { id: "music", label: "Music" },
+  { id: "badminton", label: "Badminton" },
+  { id: "running", label: "Running" },
 ] as const;
 
 const DATE_FILTERS = [
@@ -79,10 +79,6 @@ const DATE_FILTERS = [
   { id: "tomorrow", label: "Tomorrow" },
   { id: "week", label: "Next 7 days" },
 ] as const;
-
-function getCategoryEmoji(categoryId: string) {
-  return CATEGORIES.find((c) => c.id === categoryId)?.emoji ?? "📌";
-}
 
 // ─── API helpers ──────────────────────────────────────────────────────────────
 
@@ -140,6 +136,7 @@ function CategoryPill({
   return (
     <button
       onClick={onClick}
+      aria-pressed={active}
       className={cn(
         "flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-all duration-200",
         active
@@ -147,7 +144,7 @@ function CategoryPill({
           : "bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground",
       )}
     >
-      <span>{cat.emoji}</span>
+      <Glyph category={cat.id} />
       <span>{cat.label}</span>
     </button>
   );
@@ -427,12 +424,28 @@ function ActivityCard({
   const spotsLeft = activity.maxParticipants - activity.participantCount;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: Math.min(index, 5) * 0.045 }}
+    <div
+      style={{ animationDelay: Math.min(index, 4) * 35 + "ms" }}
       className="activity-card relative group rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
     >
+      <div
+        className="capacity"
+        role="img"
+        aria-label={
+          activity.participantCount +
+          " of " +
+          activity.maxParticipants +
+          " places filled"
+        }
+      >
+        <i
+          style={{
+            width:
+              (100 * activity.participantCount) / activity.maxParticipants +
+              "%",
+          }}
+        />
+      </div>
       {/* Top row */}
       <div className="flex items-start justify-between mb-3 pr-10">
         <span className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
@@ -467,7 +480,12 @@ function ActivityCard({
       </button>
       {/* Title */}
       <h2 className="font-semibold text-foreground mb-3 leading-snug">
-        {activity.title}
+        <Link
+          className="plan-title"
+          href={"/happening-now?plan=" + activity.id}
+        >
+          {activity.title}
+        </Link>
       </h2>
 
       {activity.description && (
@@ -529,19 +547,17 @@ function ActivityCard({
           <JoinButton activity={activity} onJoin={onJoin} />
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
 function EmptyState({ category }: { category: string }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.97 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className="flex flex-col items-center justify-center py-20 text-center"
-    >
+    <div className="flex flex-col items-center justify-center py-20 text-center">
       <div className="text-5xl mb-4">
-        {category === "all" ? "🌅" : getCategoryEmoji(category)}
+        <div className="empty-orbit">
+          <Glyph category={category} />
+        </div>
       </div>
       <h2 className="text-lg font-semibold text-foreground mb-1">
         Nothing happening yet
@@ -551,7 +567,7 @@ function EmptyState({ category }: { category: string }) {
           ? "Be the first to create an activity and invite others to join you."
           : `No ${category} activities right now. Start one!`}
       </p>
-    </motion.div>
+    </div>
   );
 }
 
@@ -696,7 +712,7 @@ function CreateActivitySheet({
               <SelectContent>
                 {CATEGORIES.filter((c) => c.id !== "all").map((c) => (
                   <SelectItem key={c.id} value={c.id}>
-                    {c.emoji} {c.label}
+                    {c.label}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -1153,19 +1169,20 @@ export default function HappeningNow() {
           <EmptyState category={selectedCategory} />
         )
       ) : (
-        <AnimatePresence mode="popLayout">
-          <div className="plan-grid">
-            {activities.map((activity, i) => (
-              <ActivityCard
-                key={activity.id}
-                activity={activity}
-                onJoin={handleJoin}
-                index={i}
-                openRoster={() => setSelectedActivity(activity)}
-              />
-            ))}
-          </div>
-        </AnimatePresence>
+        <div
+          className={focus ? "plan-grid plan-focus" : "plan-grid"}
+          key={focus || selectedCategory}
+        >
+          {activities.map((activity, i) => (
+            <ActivityCard
+              key={activity.id}
+              activity={activity}
+              onJoin={handleJoin}
+              index={i}
+              openRoster={() => setSelectedActivity(activity)}
+            />
+          ))}
+        </div>
       )}
 
       {selectedActivity && (

@@ -1,4 +1,5 @@
-import { Campus } from "@/components/campus";
+import { Scene } from "@/components/worlds";
+import { useTheme } from "@/components/theme-provider";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Eye, EyeOff, LogIn, UserPlus, CheckCircle } from "lucide-react";
@@ -105,6 +106,7 @@ function getPasswordStrength(password: string): PasswordStrength {
 }
 
 export default function Login() {
+  const { world } = useTheme();
   const [location, setLocation] = useLocation();
   const initialMode = useMemo<AuthMode>(
     () => (location === "/signup" ? "signup" : "login"),
@@ -200,7 +202,7 @@ export default function Login() {
   return (
     <main className="welcome-screen">
       <section className="welcome-art">
-        <Campus now={new Date()} />
+        <Scene id={world} />
         <div className="relative">
           <div className="mb-6 flex items-center gap-3 font-display text-2xl font-bold">
             <img width="42" height="42" src="/favicon.svg" alt="" />
