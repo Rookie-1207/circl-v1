@@ -1,4 +1,4 @@
-import { Scene } from "@/components/worlds";
+import { Print } from "@/components/worlds";
 import { useTheme } from "@/components/theme-provider";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -106,7 +106,6 @@ function getPasswordStrength(password: string): PasswordStrength {
 }
 
 export default function Login() {
-  const { world } = useTheme();
   const [location, setLocation] = useLocation();
   const initialMode = useMemo<AuthMode>(
     () => (location === "/signup" ? "signup" : "login"),
@@ -202,19 +201,18 @@ export default function Login() {
   return (
     <main className="welcome-screen">
       <section className="welcome-art">
-        <Scene id={world} />
+        <Print />
         <div className="relative">
           <div className="mb-6 flex items-center gap-3 font-display text-2xl font-bold">
             <img width="42" height="42" src="/favicon.svg" alt="" />
             Circl
           </div>
           <h1 className="font-display text-4xl font-bold tracking-tight sm:text-6xl">
-            Between classes?
-            <br /> <span className="text-[#90edda]">Make a plan.</span>
+            Find your people.
+            <br /> <span className="text-[#90edda]">Make it happen.</span>
           </h1>
           <p className="mt-5 text-base leading-7 text-violet-100">
-            See what fits before your next class. Join a campus plan or use the
-            time on your own.
+            Find company for coffee, a weekend trip or your next project.
           </p>
           <div className="mt-4 max-w-sm">
             <div className="text-sm font-semibold">

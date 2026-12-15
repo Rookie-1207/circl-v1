@@ -1,137 +1,68 @@
 import { createContext, useContext, useLayoutEffect, useState } from "react";
-
-import {
-  worlds,
-  levels,
-  performanceLevel,
-  type World,
-  type Quality,
-} from "./world-config";
 import { useAuth } from "./auth-provider";
-
-export const palettes = [
-  "Violet",
-  "Ocean",
-  "Forest",
-  "Sunset",
-  "Rose",
-  "Slate",
-] as const;
-type Palette = (typeof palettes)[number];
-type Mode = "light" | "dark" | "system";
-type Preferences = {
-  theme: Mode;
-  palette: Palette;
-  world: World;
-  quality: Quality;
-  reduced: boolean;
-};
-const Context = createContext<
-  | (Preferences & {
-      save: (update: Partial<Preferences>) => void;
-      setTheme: (v: Mode) => void;
-      setPalette: (v: Palette) => void;
-    })
-  | null
->(null);
-
+import { defaults, options, paint, dark, type Prefs } from "./world-config";
+function read(key: string) {
+  const p = { ...defaults };
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || "{}");
+    if (raw.theme === "dark") p.palette = "Monolith";
+    for (const [k, list] of Object.entries(options))
+      if ((list as readonly string[]).includes(raw[k]))
+        Object.assign(p, { [k]: raw[k] });
+    if (Number.isFinite(raw.intensity))
+      p.intensity = Math.min(100, Math.max(0, raw.intensity));
+    p.system = raw.system === true || raw.theme === "system";
+    for (const k of ["light", "dark"] as const)
+      if (options.palette.includes(raw[k]) && dark(raw[k]) === (k === "dark"))
+        p[k] = raw[k];
+  } catch {}
+  return p;
+}
+const ctx = createContext<{ prefs: Prefs; save: (p: Prefs) => boolean } | null>(
+  null,
+);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const storageKey = "circl-appearance:" + (user?.id ?? "guest");
+  const id = "circl-appearance:" + (user?.id ?? "guest");
   return (
-    <Appearance key={storageKey} storageKey={storageKey}>
+    <Appearance key={id} id={id}>
       {children}
     </Appearance>
   );
 }
-
 function Appearance({
   children,
-  storageKey,
+  id,
 }: {
   children: React.ReactNode;
-  storageKey: string;
+  id: string;
 }) {
-  const [prefs, setPrefs] = useState<Preferences>(() => {
-    let saved: Partial<Preferences> = {};
-    try {
-      saved = JSON.parse(localStorage.getItem(storageKey) ?? "null") ?? {};
-      if (!saved.theme)
-        saved.theme = localStorage.getItem("vite-ui-theme") as Mode;
-    } catch {}
-    const mode = saved.theme;
-    return {
-      theme: mode === "light" || mode === "system" ? mode : "dark",
-      world:
-        saved.world && Object.hasOwn(worlds, saved.world)
-          ? saved.world
-          : "orbit",
-      quality:
-        saved.quality && levels.includes(saved.quality)
-          ? saved.quality
-          : "Auto",
-      reduced: saved.reduced === true,
-      palette:
-        saved.palette && palettes.includes(saved.palette)
-          ? saved.palette
-          : "Violet",
-    };
-  });
-  const level = performanceLevel(prefs.quality);
-  const quiet = prefs.reduced || level === "Lite";
+  const [prefs, set] = useState(() => read(id));
   useLayoutEffect(() => {
-    const visibility = () =>
-      document.documentElement.toggleAttribute("data-paused", document.hidden);
-    visibility();
-    document.addEventListener("visibilitychange", visibility);
-    return () => document.removeEventListener("visibilitychange", visibility);
-  }, []);
-  useLayoutEffect(() => {
-    const root = document.documentElement;
     const media = matchMedia("(prefers-color-scheme: dark)");
-    function apply() {
-      const dark =
-        prefs.theme === "system" ? media.matches : prefs.theme === "dark";
-      root.classList.toggle("dark", dark);
-      root.classList.toggle("light", !dark);
-      root.style.colorScheme = dark ? "dark" : "light";
-      root.dataset.palette = prefs.palette;
-      root.dataset.world = prefs.world;
-      root.dataset.quality = level;
-      root.toggleAttribute("data-quiet", quiet);
-      root.style.setProperty("--art", "url(/worlds/" + prefs.world + ".webp)");
-      root.style.setProperty("--curve", worlds[prefs.world].shape + "px");
-      root.style.setProperty("--tempo", worlds[prefs.world].tempo + "ms");
-    }
+    const apply = () => paint(prefs);
+    const pause = () =>
+      document.documentElement.toggleAttribute("data-paused", document.hidden);
     apply();
+    pause();
     media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, [prefs, level, quiet]);
-  function save(update: Partial<Preferences>) {
-    const next = { ...prefs, ...update };
-    setPrefs(next);
+    document.addEventListener("visibilitychange", pause);
+    return () => {
+      media.removeEventListener("change", apply);
+      document.removeEventListener("visibilitychange", pause);
+    };
+  }, [prefs]);
+  function save(p: Prefs) {
+    set(p);
     try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
+      localStorage.setItem(id, JSON.stringify(p));
+      return true;
     } catch {
-      /* Session-only when storage is unavailable. */
+      return false;
     }
   }
-  return (
-    <Context.Provider
-      value={{
-        ...prefs,
-        save,
-        setTheme: (theme) => save({ theme }),
-        setPalette: (palette) => save({ palette }),
-      }}
-    >
-      {children}
-    </Context.Provider>
-  );
+  return <ctx.Provider value={{ prefs, save }}>{children}</ctx.Provider>;
 }
-
 export function useTheme() {
-  const value = useContext(Context);
-  if (!value) throw Error("Missing ThemeProvider");
-  return value;
+  return useContext(ctx)!;
 }

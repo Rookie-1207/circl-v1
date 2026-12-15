@@ -15,10 +15,7 @@ export default function Studio() {
   return (
     <main className={"concept " + view}>
       <header>Synthetic preview · {view}</header>
-      <div
-        className="demoScene"
-        style={{ backgroundImage: "url(/worlds/" + view + ".webp)" }}
-      />
+      <div className="demoScene" />
       <article key={String(browse)}>
         <h1>
           {browse

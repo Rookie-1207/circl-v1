@@ -1,3 +1,4 @@
+import { Print } from "@/components/worlds";
 import { useMemo, useState } from "react";
 import {
   useDiscoverUsers,
@@ -197,13 +198,9 @@ export default function Discover() {
                 className="overflow-hidden border-none shadow-sm hover-elevate transition-all animate-in fade-in slide-in-from-bottom-8"
                 style={{ animationDelay: `${Math.min(index, 4) * 60}ms` }}
               >
-                <div
-                  className="profile-cover"
-                  style={{
-                    backgroundColor:
-                      "hsl(" + ((result.user.id * 97) % 360) + " 58% 71%)",
-                  }}
-                />
+                <div className="profile-cover">
+                  <Print seed={result.user.id} />
+                </div>
                 <CardContent className="px-6 pb-4 pt-0 relative">
                   <div className="flex justify-between items-end mb-4">
                     <div className="-mt-12">

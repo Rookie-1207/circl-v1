@@ -21,10 +21,10 @@ export default function Conversations() {
     <div className="space-y-6 h-full flex flex-col">
       <div>
         <h1 className="text-3xl font-display font-bold tracking-tight">
-          Messages
+          Inbox
         </h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          Keep the conversation going.
+          <Link href="/notifications" className="text-primary">View alerts →</Link>
         </p>
       </div>
 

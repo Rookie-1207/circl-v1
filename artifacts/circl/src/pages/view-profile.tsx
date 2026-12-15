@@ -1,3 +1,4 @@
+import { Print } from "@/components/worlds";
 import { useState } from "react";
 import { useParams, Link } from "wouter";
 import {
@@ -264,7 +265,9 @@ export default function ViewProfile() {
       </div>
 
       <div className="bg-card rounded-2xl border shadow-md overflow-hidden animate-in fade-in slide-in-from-bottom-8">
-        <div className="profile-cover" />
+        <div className="profile-cover">
+          <Print />
+        </div>
 
         <div className="px-8 pb-8">
           <div className="flex flex-col sm:flex-row gap-6 sm:items-end -mt-16 mb-6">

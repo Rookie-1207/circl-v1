@@ -62,6 +62,11 @@ import {
 const CATEGORIES = [
   { id: "all", label: "All" },
   { id: "gym", label: "Gym" },
+  { id: "out", label: "Going out" },
+  { id: "hang", label: "Hang out" },
+  { id: "shopping", label: "Shopping" },
+  { id: "events", label: "Campus events" },
+  { id: "custom", label: "Other" },
   { id: "study", label: "Study" },
   { id: "coffee", label: "Coffee" },
   { id: "sports", label: "Sports" },
@@ -440,13 +445,9 @@ function ActivityCard({
           " places filled"
         }
       >
-        <i
-          style={{
-            width:
-              (100 * activity.participantCount) / activity.maxParticipants +
-              "%",
-          }}
-        />
+        {Array.from({ length: activity.maxParticipants }, (_, i) => (
+          <i key={i} data-filled={i < activity.participantCount} />
+        ))}
       </div>
       {/* Top row */}
       <div className="flex items-start justify-between mb-3 pr-10">
@@ -628,6 +629,10 @@ function CreateActivitySheet({
   );
   const [form, setForm] = useState<CreateForm>({
     ...EMPTY_FORM,
+    maxParticipants: params.get("solo") === "1" ? "1" : "4",
+    category:
+      CATEGORIES.find((c) => c.id !== "all" && c.id === params.get("kind"))
+        ?.id ?? EMPTY_FORM.category,
     ...(quick ? idea : {}),
     scheduledAt: quick
       ? format(start, "yyyy-MM-dd'T'HH:mm")
@@ -809,9 +814,9 @@ function CreateActivitySheet({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {[2, 3, 4, 5, 6, 8, 10, 15, 20].map((n) => (
+                  {[1, 2, 3, 4, 5, 6, 8, 10, 15, 20].map((n) => (
                     <SelectItem key={n} value={String(n)}>
-                      {n} people
+                      {n === 1 ? "1 person" : n + " people"}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -1018,7 +1023,7 @@ export default function HappeningNow() {
     <div className="activity-page space-y-4">
       <div className="flex flex-wrap gap-3 items-center justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold">Activities</h1>
+          <h1 className="font-display text-3xl font-bold">Plans</h1>
           <p className="text-muted-foreground text-sm mt-2 hidden sm:block">
             Find a plan or bring people together.
           </p>
@@ -1032,6 +1037,9 @@ export default function HappeningNow() {
           Create<span className="hidden sm:inline -ml-1"> activity</span>
         </button>
       </div>
+      <Link className="time-link" href="/dashboard#timefit">
+        TimeFit · My timetable ↗
+      </Link>
       {focus ? (
         <button className="text-primary text-sm font-semibold" onClick={reset}>
           ← All activities

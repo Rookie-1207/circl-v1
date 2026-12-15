@@ -12,7 +12,5 @@ createRoot(document.getElementById("root")!).render(
     <App />
   </Suspense>,
 );
-import "@fontsource-variable/plus-jakarta-sans";
-import "@fontsource-variable/space-grotesk";
 import "./experience.css";
 import "./worlds.css";

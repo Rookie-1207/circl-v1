@@ -272,13 +272,18 @@ try {
   }
   await page.setViewportSize({ width: 669, height: 630 });
   await page.goto(base + "/settings");
-  await page.getByText("Forest", { exact: true }).click();
-  await page.getByRole("button", { name: "Dark", exact: true }).click();
+  await page.getByRole("button", { name: "Monolith" }).click();
+  await page.getByLabel("Graphic language").selectOption("Topographical");
+  await page.getByText("Apply and save").click();
   await page.reload();
-  await page.getByText("Color palette", { exact: true }).waitFor();
+  await page.locator(".proof").waitFor();
   assert.equal(
-    await page.getByRole("radio", { name: "Forest" }).isChecked(),
-    true,
+    await page.locator("html").getAttribute("data-material"),
+    "Monolith",
+  );
+  assert.equal(
+    await page.getByLabel("Graphic language").inputValue(),
+    "Topographical",
   );
   await page.goto(base + "/dashboard");
   await page.waitForLoadState("networkidle");
@@ -503,14 +508,17 @@ try {
   }
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto(base + "/settings");
-  await page.getByRole("button", { name: "Preview Moon Garden" }).click();
-  const world = () => page.locator("html").getAttribute("data-world");
-  assert.equal(await world(), "orbit");
-  await page.getByRole("button", { name: "Apply Moon Garden" }).click();
+  const world = () => page.locator("html").getAttribute("data-material");
+  await page.getByRole("button", { name: "Mineral" }).click();
+  assert.equal(await world(), "Mineral");
+  await page.locator(".gallery").getByText("Cancel").click();
+  assert.equal(await world(), "Monolith");
+  await page.getByRole("button", { name: "Mineral" }).click();
   await page.getByLabel("Visual quality").selectOption("Lite");
+  await page.getByText("Apply and save").click();
   await page.reload();
-  await page.locator(".poster").waitFor();
-  assert.equal(await world(), "zen");
+  await page.locator(".proof").waitFor();
+  assert.equal(await world(), "Mineral");
   assert.equal(await page.locator("html").getAttribute("data-quality"), "Lite");
   assert.equal(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -521,8 +529,8 @@ try {
   await page.locator(".break-times button").first().click();
   await page.locator(".time-orbit strong").waitFor();
   await page.goBack();
-  await page.locator(".poster").waitFor();
-  assert.equal(await world(), "zen");
+  await page.locator(".proof").waitFor();
+  assert.equal(await world(), "Mineral");
   console.log(
     "PASS world preview, apply, quality, narrow screen, time orbit and browser history",
   );

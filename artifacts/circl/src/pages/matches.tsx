@@ -1,3 +1,4 @@
+import { customFetch } from "@workspace/api-client-react";
 import { useState } from "react";
 import {
   useListConnections,
@@ -26,6 +27,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useGetMyProfile } from "@workspace/api-client-react";
 
 export default function Matches() {
+  const [connected, mark] = useState(0);
   const [filter, setFilter] = useState("");
   const search = useSearch();
   const [, setLocation] = useLocation();
@@ -66,6 +68,7 @@ export default function Matches() {
       { id, data: { status } },
       {
         onSuccess: () => {
+          if (status === "accepted") mark(id);
           toast({
             title:
               status === "accepted"
@@ -116,6 +119,11 @@ export default function Matches() {
         </Link>
       </div>
 
+      {connected > 0 && (
+        <button key={connected} className="joined" onClick={() => mark(0)}>
+          Connected · Dismiss
+        </button>
+      )}
       <Tabs
         key={search}
         defaultValue={search.includes("requests") ? "pending" : "matches"}
@@ -258,17 +266,35 @@ export default function Matches() {
             outgoing.map(
               ({ id, toUser }) =>
                 toUser && (
-                  <Link
-                    key={id}
-                    href={`/profile/${toUser.id}`}
-                    className="flex items-center gap-3 p-4 bg-card rounded-2xl shadow-sm"
-                  >
-                    <UserAvatar user={toUser} className="size-12" />
-                    <strong className="truncate">{toUser.name}</strong>
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      Pending
-                    </span>
-                  </Link>
+                  <div key={id}>
+                    <Link
+                      href={`/profile/${toUser.id}`}
+                      className="flex items-center gap-3 p-4 bg-card rounded-2xl shadow-sm"
+                    >
+                      <UserAvatar user={toUser} className="size-12" />
+                      <strong className="truncate">{toUser.name}</strong>
+                      <span className="ml-auto text-xs text-muted-foreground">
+                        Pending
+                      </span>
+                    </Link>
+                    <button
+                      className="min-h-11 text-primary"
+                      onClick={async () => {
+                        try {
+                          await customFetch("/api/connections/" + id, {
+                            method: "DELETE",
+                          });
+                          refetchPending();
+                        } catch {
+                          toast({
+                            title: "Could not withdraw. Refresh your requests.",
+                          });
+                        }
+                      }}
+                    >
+                      Withdraw request
+                    </button>
+                  </div>
                 ),
             )
           ) : (

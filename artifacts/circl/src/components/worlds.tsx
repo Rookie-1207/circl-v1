@@ -1,112 +1,228 @@
-import { useState, useRef, useEffect } from "react";
+import { memo, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useTheme } from "./theme-provider";
-import { Check, ArrowLeft, ArrowRight } from "lucide-react";
-import { worlds, ids, levels, type World, type Quality } from "./world-config";
-export function Scene({ id }: { id: World }) {
-  const ref = useRef<HTMLDivElement>(null);
+import { dark, options, defaults, paint, type Prefs } from "./world-config";
+export const Print = memo(function Print({
+  seed = 7,
+  style,
+}: {
+  seed?: number;
+  style?: Prefs;
+}) {
+  const { prefs } = useTheme(),
+    p = style ?? prefs;
+  const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
-    const node = ref.current;
-    if (!node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) =>
-      node.toggleAttribute("data-offscreen", !entry.isIntersecting),
+    const el = ref.current;
+    if (!el || !window.IntersectionObserver) return;
+    const io = new IntersectionObserver(([entry]) =>
+      el.toggleAttribute("data-offscreen", !entry.isIntersecting),
     );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [id]);
+    io.observe(el);
+    return () => io.disconnect();
+  }, [p.intensity === 0]);
+  if (!p.intensity) return null;
+  const n = p.quality === "Lite" ? 10 : 22;
+  const lines = Array.from({ length: n }, (_, i) => i);
   return (
-    <div
+    <svg
       ref={ref}
-      className="scene"
-      data-scene={id}
-      aria-hidden="true"
-      key={id}
+      className="print-art"
+      viewBox="0 0 300 180"
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
     >
-      <img alt="" src={"/worlds/" + id + ".webp"} decoding="async" />
-      <div className="weather">
-        {Array.from({ length: 18 }, (_, i) => (
-          <i
-            key={i}
-            style={{
-              left: ((i * 37) % 99) + "%",
-              top: ((i * 29) % 97) + "%",
-              animationDelay: -i * 0.73 + "s",
-              animationDuration: (id === "district" ? 1.2 : 6) + (i % 4) + "s",
-            }}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-export function Gallery() {
-  const { world, quality, reduced, save } = useTheme();
-  const [current, preview] = useState(world);
-  const w = worlds[current];
-  const step = (n: number) =>
-    preview(ids[(ids.indexOf(current) + n + ids.length) % ids.length]);
-  return (
-    <section className="gallery" aria-label="Circl Worlds">
-      <h2>Circl Worlds</h2>
-      <div className="poster">
-        <Scene id={current} />
-        <div aria-live="polite">
-          <strong>{w.name}</strong>
-          <p>{w.description}</p>
-        </div>
-        <div className="flex gap-2">
-          <button aria-label="Previous world" onClick={() => step(-1)}>
-            <ArrowLeft size={18} />
-          </button>
-          <button aria-label="Next world" onClick={() => step(1)}>
-            <ArrowRight size={18} />
-          </button>
-        </div>
-      </div>
-      <div className="choices">
-        {ids.map((id) => (
-          <button
-            key={id}
-            aria-label={"Preview " + worlds[id].name}
-            aria-pressed={id === current}
-            onClick={() => preview(id)}
-          >
-            <img alt="" src={"/worlds/" + id + ".webp"} />
-          </button>
-        ))}
-      </div>
-      <button
-        className="action w-full"
-        disabled={world === current}
-        onClick={() => save({ world: current, palette: w.palette })}
-      >
-        {world === current ? (
-          <>
-            <Check size={17} />
-            Current world
-          </>
-        ) : (
-          "Apply " + w.name
-        )}
-      </button>
-      <label>
-        Visual quality
-        <select
-          value={quality}
-          onChange={(e) => save({ quality: e.target.value as Quality })}
-        >
-          {levels.map((l) => (
-            <option key={l}>{l}</option>
+      <g key={p.graphic}>
+        {p.graphic === "Intersections" &&
+          [0, 1].map((k) => (
+            <g
+              key={k}
+              transform={
+                "translate(" +
+                (115 + k * 70) +
+                " 90) rotate(" +
+                (k ? 38 : -38) +
+                ")"
+              }
+              stroke={k ? "currentColor" : "var(--ink)"}
+            >
+              {lines.map((i) => (
+                <ellipse
+                  key={i}
+                  rx={45 + (i * 28) / n}
+                  ry={16 + (70 * i) / n}
+                />
+              ))}
+            </g>
           ))}
-        </select>
-      </label>
+        {p.graphic === "Orbit" &&
+          lines.map((i) => (
+            <g key={i} transform={"rotate(" + (i * 180) / n + " 150 90)"}>
+              <ellipse cx="150" cy="90" rx="82" ry="40" />
+              {i % 4 === 0 && (
+                <circle cx="232" cy="90" r="5" fill="currentColor" />
+              )}
+            </g>
+          ))}
+        {p.graphic === "Flow" &&
+          lines.map((i) => (
+            <path
+              key={i}
+              d={
+                "M0 " +
+                (30 + i * 5) +
+                " C100 " +
+                (260 - i * 9) +
+                " 180 " +
+                (-140 + i * 12) +
+                " 300 " +
+                (80 + i * 3)
+              }
+            />
+          ))}
+        {p.graphic === "Topology" &&
+          lines.map((i) => (
+            <rect
+              key={i}
+              x={86 + (47 * i) / n}
+              y={26 + (47 * i) / n}
+              width={128 - (94 * i) / n}
+              height={128 - (94 * i) / n}
+              transform={"rotate(" + (i * 90) / n + " 150 90)"}
+            />
+          ))}
+        {p.graphic === "Topographical" &&
+          [0, 1].map((k) =>
+            lines.map((i) => {
+              const r = 5 + (i * (k ? 50 : 69)) / n;
+              const points = Array.from({ length: 96 }, (_, j) => {
+                const t = (j * Math.PI) / 48,
+                  a =
+                    r *
+                    (1 +
+                      0.14 * Math.sin(3 * t + seed + k + r * 0.012) +
+                      0.09 * Math.cos(5 * t + k) +
+                      0.035 * Math.sin(9 * t + seed));
+                return (
+                  (96 + 133 * k + a * Math.cos(t)).toFixed(1) +
+                  "," +
+                  (88 + 14 * k + a * Math.sin(t)).toFixed(1)
+                );
+              });
+              return (
+                <path
+                  key={i}
+                  strokeWidth={i % 5 === 0 ? 2 : 0.8}
+                  stroke={i % 5 ? "var(--ink)" : "currentColor"}
+                  d={"M" + points.join("L") + "Z"}
+                />
+              );
+            }),
+          )}
+      </g>
+    </svg>
+  );
+});
+export function Gallery() {
+  const { prefs, save } = useTheme(),
+    [draft, set] = useState(prefs),
+    [message, tell] = useState("");
+  useLayoutEffect(() => {
+    paint(draft);
+    return () => paint(prefs);
+  }, [draft, prefs]);
+  function update(v: Partial<Prefs>) {
+    tell("");
+    set({ ...draft, ...v });
+  }
+  return (
+    <section className="gallery">
+      <div className="proof">
+        <Print style={draft} />
+        <b>{draft.graphic}</b>
+      </div>
+      <fieldset>
+        <legend>Material palette</legend>
+        <div className="materials">
+          {options.palette.map((m) => (
+            <button
+              key={m}
+              aria-pressed={draft.palette === m && !draft.system}
+              onClick={() =>
+                update({
+                  palette: m,
+                  system: false,
+                  [dark(m) ? "dark" : "light"]: m,
+                })
+              }
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <label>
-        Reduce motion
+        Follow system
         <input
           type="checkbox"
-          checked={reduced}
-          onChange={(e) => save({ reduced: e.target.checked })}
+          checked={draft.system}
+          onChange={(e) => update({ system: e.target.checked })}
         />
       </label>
+      {Object.entries(options)
+        .slice(1)
+        .map(([key, list]) => (
+          <label key={key}>
+            {
+              (
+                {
+                  graphic: "Graphic language",
+                  surface: "Surface",
+                  finish: "Accent finish",
+                  motion: "Motion",
+                  density: "Density",
+                  quality: "Visual quality",
+                } as Record<string, string>
+              )[key]
+            }
+            <select
+              value={draft[key as keyof typeof options]}
+              onChange={(e) => update({ [key]: e.target.value })}
+            >
+              {list.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+        ))}
+      <label>
+        Intensity {draft.intensity}%
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={draft.intensity}
+          onChange={(e) => update({ intensity: Number(e.target.value) })}
+        />
+      </label>
+      <div className="flex flex-wrap gap-3">
+        <button
+          className="action"
+          onClick={() =>
+            tell(
+              save(draft)
+                ? "Appearance saved"
+                : "Applied for this session only",
+            )
+          }
+        >
+          Apply and save
+        </button>
+        <button onClick={() => update(prefs)}>Cancel</button>
+        <button onClick={() => update(defaults)}>Restore defaults</button>
+      </div>
+      <p role="status">{message}</p>
     </section>
   );
 }

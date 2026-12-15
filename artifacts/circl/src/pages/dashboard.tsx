@@ -24,7 +24,7 @@ import {
   useListConversations,
   type Activity,
 } from "@workspace/api-client-react";
-import { Scene } from "@/components/worlds";
+import { Intentions } from "@/components/intentions";
 import { useTheme } from "@/components/theme-provider";
 import { UserAvatar } from "@/components/user-avatar";
 
@@ -54,7 +54,6 @@ function PlanRow({ plan }: { plan: Activity }) {
   );
 }
 export default function Dashboard() {
-  const { world } = useTheme();
   const [now, setNow] = useState(() => new Date());
   const [offset, setOffset] = useState(0);
   const [day, setDay] = useState(0);
@@ -122,43 +121,7 @@ export default function Dashboard() {
   ];
   return (
     <div className="home">
-      <section className="horizon">
-        <Scene id={world} />
-        <div className="hero-text">
-          <div className="eyebrow">
-            <Sun size={16} />
-            {format(now, "EEEE, d MMMM")}
-          </div>
-          <h1>
-            Good {hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}
-            {me && (
-              <>
-                <br />
-                <span>{me.name.split(" ")[0]}.</span>
-              </>
-            )}
-          </h1>
-          <p>
-            {onDay(today).length
-              ? "You have " +
-                onDay(today).length +
-                " " +
-                (onDay(today).length === 1 ? "plan" : "plans") +
-                " today · Next " +
-                format(new Date(onDay(today)[0].scheduledAt), "h:mm a")
-              : "Find a plan before class."}
-          </p>
-          <div className="hero-actions flex gap-2.5 flex-wrap">
-            <Link className="action" href="/happening-now">
-              Browse plans <ArrowRight size={16} />
-            </Link>
-            <Link className="new-plan" href="/happening-now?create=1">
-              <Plus size={17} />
-              New plan
-            </Link>
-          </div>
-        </div>
-      </section>
+      <Intentions plans={nearby} />
       {!isLoading && !isError && <BreakFinder now={now} next={mine[0]} />}
       <Outcomes />
       <div className="overview">

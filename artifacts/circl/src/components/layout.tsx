@@ -48,7 +48,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [location, go] = useLocation();
   const returnFocus = useReturnFocus();
   const [open, setOpen] = useState(false);
-  const { theme, setTheme } = useTheme();
+  const { prefs, save } = useTheme();
   const { data: me } = useGetMyProfile();
   const { data: notifications = [] } = useListNotifications({
     query: { queryKey: getListNotificationsQueryKey(), refetchInterval: 30000 },
@@ -62,12 +62,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const unread = notifications.filter((n) => !n.isRead).length;
   const nav = [
     { icon: House, label: "Home", href: "/dashboard" },
-    { icon: CalendarDays, label: "Activities", href: "/happening-now" },
     { icon: Compass, label: "Discover", href: "/discover" },
+    { icon: CalendarDays, label: "Plans", href: "/happening-now" },
     { icon: Users, label: "Circle", href: "/matches" },
     {
       icon: MessageCircle,
-      label: "Chats",
+      label: "Inbox",
       href: "/conversations",
       count: chats.reduce((n, c) => n + c.unreadCount, 0),
     },
@@ -158,14 +158,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
             className="tool hidden sm:grid"
             aria-label="Toggle dark mode"
             onClick={() =>
-              setTheme(
-                document.documentElement.classList.contains("dark")
-                  ? "light"
-                  : "dark",
-              )
+              save({
+                ...prefs,
+                system: false,
+                palette: document.documentElement.classList.contains("dark")
+                  ? prefs.light
+                  : prefs.dark,
+              })
             }
           >
-            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+            <Moon size={18} />
           </button>
           <Link
             className="tool grid lg:hidden"

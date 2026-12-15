@@ -17,6 +17,10 @@ export const ideas = [
 const windows = [15, 30, 60, 90];
 
 export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
+  useEffect(() => {
+    if (location.hash === "#timefit")
+      document.getElementById("timefit")?.scrollIntoView();
+  }, []);
   const instantLink = new URLSearchParams(useSearch()).get("instant") === "1";
   const [instant, setInstant] = useState(instantLink);
   const [slot, setSlot] = useState<{
@@ -80,7 +84,7 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
   }, [first, finish, intent, minutes]);
   const until = format(end, isSameDay(now, end) ? "h:mm a" : "EEE h:mm a");
   return (
-    <section className="break-card">
+    <section id="timefit" className="break-card">
       <div className="flex gap-3 items-center">
         <TimeOrbit
           free={available}

@@ -49,6 +49,7 @@ const REPORT_REASONS = [
 export default function Chat() {
   const { id } = useParams<{ id: string }>();
   const conversationId = Number(id);
+  const [proposal, propose] = useState(false);
   const [content, setContent] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
@@ -342,7 +343,7 @@ export default function Chat() {
                         type="button"
                         aria-label="Report message"
                         onClick={() => setReportingMessageId(msg.id)}
-                        className="sm:opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 flex items-center justify-center rounded-full text-muted-foreground/40 hover:text-muted-foreground hover:bg-secondary shrink-0 touch-manipulation"
+                        className="opacity-100 transition-opacity h-7 w-7 flex items-center justify-center rounded-full text-muted-foreground hover:text-muted-foreground hover:bg-secondary shrink-0 touch-manipulation"
                       >
                         <Flag className="h-3.5 w-3.5" />
                       </button>
@@ -354,6 +355,45 @@ export default function Chat() {
           )}
         </div>
 
+        <div className="suggest">
+          <button aria-expanded={proposal} onClick={() => propose(!proposal)}>
+            Suggest a plan
+          </button>{" "}
+          <Link href="/happening-now?create=1">Create plan ↗</Link>
+          {proposal && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const data = new FormData(e.currentTarget);
+                setContent(
+                  (old) =>
+                    old +
+                    " How about " +
+                    data.get("place") +
+                    " on " +
+                    new Date(String(data.get("time"))).toLocaleString() +
+                    "?",
+                );
+                propose(false);
+              }}
+            >
+              <input
+                required
+                name="place"
+                placeholder="Public meeting place"
+                aria-label="Public meeting place"
+                maxLength={70}
+              />
+              <input
+                required
+                type="datetime-local"
+                name="time"
+                aria-label="Proposed time"
+              />
+              <button>Add to draft</button>
+            </form>
+          )}
+        </div>
         {/* Input Area */}
         <form onSubmit={handleSend} className="p-3 bg-card border-t flex gap-2">
           <Input
