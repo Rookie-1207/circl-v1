@@ -231,6 +231,25 @@ try {
           .getByText("See you at the courts!", { exact: true })
           .first()
           .waitFor();
+        const composer = page.getByRole("textbox", {
+          name: "Message",
+          exact: true,
+        });
+        const short = page.locator(".chat-wall p").filter({ hasText: /^hey$/ });
+        const count = await short.count();
+        await composer.fill("hey");
+        await composer.press("Enter");
+        await short.nth(count).waitFor();
+        assert.ok(
+          await short
+            .nth(count)
+            .evaluate(
+              (text) =>
+                text.offsetHeight <=
+                Math.ceil(parseFloat(getComputedStyle(text).lineHeight)),
+            ),
+          "Short outgoing messages must fit on one line",
+        );
         await page
           .locator("form input")
           .first()

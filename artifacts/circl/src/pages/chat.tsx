@@ -320,13 +320,13 @@ export default function Chat() {
                   )}
                   <div
                     className={cn(
-                      "flex max-w-full items-end gap-1.5 group",
+                      "flex w-full min-w-0 items-end gap-1.5 group",
                       isMe ? "flex-row-reverse" : "flex-row",
                     )}
                   >
                     <div
                       className={cn(
-                        "max-w-[84%] px-4 py-3 text-sm animate-in fade-in slide-in-from-bottom-2",
+                        "min-w-0 max-w-[84%] px-4 py-3 text-sm animate-in fade-in slide-in-from-bottom-2",
                         isMe
                           ? "bg-primary text-primary-foreground rounded-2xl rounded-tr-sm"
                           : "bg-card border shadow-sm text-foreground rounded-2xl rounded-tl-sm",
