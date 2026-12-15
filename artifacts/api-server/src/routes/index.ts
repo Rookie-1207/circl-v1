@@ -1,3 +1,4 @@
+import signalsRouter from "./signals";
 import casesRouter from "./cases";
 import rateLimit from "express-rate-limit";
 import { Router, type IRouter } from "express";
@@ -29,6 +30,7 @@ router.use(
 );
 // Per-subject write budgets stay independent of reads on shared campus Wi-Fi.
 for (const [path, limit, identifier] of [
+  ["/signals", 8, "signals"],
   ["/connections", 15, "invitations"],
   ["/conversations/:id/messages", 90, "messages"],
   ["/activities", 12, "hosting"],
@@ -46,6 +48,7 @@ for (const [path, limit, identifier] of [
     }),
   );
 }
+router.use(signalsRouter);
 router.use(casesRouter);
 router.use(usersRouter);
 router.use(connectionsRouter);

@@ -1,3 +1,4 @@
+import { visible } from "./signals";
 import { restricted } from "../lib/restrictions";
 import { notify } from "../lib/notify";
 import { Router, type IRouter } from "express";
@@ -33,6 +34,9 @@ router.get("/connections", async (req, res): Promise<void> => {
 
   const { status } = params.data;
 
+  await db.execute(
+    sql`delete from connections c using signals s where c.signal_id=s.id and s.ends<=now() and (c.from_user_id=${currentUserId} or c.to_user_id=${currentUserId})`,
+  );
   const connections = await db
     .select()
     .from(connectionsTable)
@@ -116,6 +120,29 @@ router.post("/connections", async (req, res): Promise<void> => {
     await tx.execute(
       sql`select pg_advisory_xact_lock(${Math.min(currentUserId, toUserId)}::int, ${Math.max(currentUserId, toUserId)}::int)`,
     );
+    if (
+      (await areUsersBlocked(currentUserId, toUserId, tx)) ||
+      (await restricted([currentUserId, toUserId], tx))
+    )
+      return;
+    const signalId = req.body.signalId;
+    let context = "";
+    if (signalId !== undefined) {
+      if (
+        action !== "connect" ||
+        !Number.isInteger(signalId) ||
+        signalId < 1 ||
+        signalId > 2147483647
+      )
+        return;
+      const [signal] = (
+        await tx.execute(
+          sql`select s.category from signals s join users u on u.id=s.owner where s.id=${signalId} and s.owner=${toUserId} and ${visible(currentUserId)} for share of s`,
+        )
+      ).rows;
+      if (!signal) return;
+      context = " about your " + signal.category + " signal";
+    }
     if (action === "connect") {
       // A private skip is not a rejection or a block.
       await tx
@@ -156,6 +183,7 @@ router.post("/connections", async (req, res): Promise<void> => {
       .values({
         fromUserId: currentUserId,
         toUserId,
+        signalId,
         status,
       })
       .onConflictDoNothing({
@@ -182,7 +210,8 @@ router.post("/connections", async (req, res): Promise<void> => {
       await notify(tx, {
         userId: toUserId,
         type: "connection_request",
-        message: `${fromUser?.name ?? "Someone"} wants to connect with you`,
+        message:
+          `${fromUser?.name ?? "Someone"} wants to connect with you` + context,
         actorId: currentUserId,
       });
     }
@@ -244,10 +273,20 @@ router.patch("/connections/:id", async (req, res): Promise<void> => {
       (await restricted([currentUserId, request.fromUserId], tx))
     )
       return;
+    if (
+      request.signalId &&
+      bodyParsed.data.status === "accepted" &&
+      !(
+        await tx.execute(
+          sql`select 1 from signals s join users u on u.id=s.owner where s.id=${request.signalId} and ${visible(request.fromUserId)}`,
+        )
+      ).rows.length
+    )
+      return;
     // Only the recipient (toUserId) can accept/reject a connection
     const [connection] = await tx
       .update(connectionsTable)
-      .set({ status: bodyParsed.data.status })
+      .set({ signalId: null, status: bodyParsed.data.status })
       .where(
         and(
           eq(connectionsTable.status, "pending"),
@@ -328,3 +367,22 @@ router.patch("/connections/:id", async (req, res): Promise<void> => {
 });
 
 export default router;
+
+router.delete("/connections/:id", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
+    res.sendStatus(400);
+    return;
+  }
+  const removed = await db
+    .delete(connectionsTable)
+    .where(
+      and(
+        eq(connectionsTable.id, id),
+        eq(connectionsTable.fromUserId, req.auth.userId),
+        eq(connectionsTable.status, "pending"),
+      ),
+    )
+    .returning();
+  res.sendStatus(removed.length ? 204 : 409);
+});
