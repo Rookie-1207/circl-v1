@@ -384,5 +384,6 @@ router.delete("/connections/:id", async (req, res) => {
       ),
     )
     .returning();
-  res.sendStatus(removed.length ? 204 : 409);
+  if (removed.length) res.status(204).end();
+  else res.status(409).json({ error: "Pending invitation unavailable" });
 });

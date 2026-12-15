@@ -108,6 +108,17 @@ test(
     assert.equal((await find()).length, 0);
     assert.equal((await api(a, "/connections")).body.length, 0);
     assert.equal((await request(publicPost.id)).status, 409);
+    for (const category of ["sports", "build"]) {
+      const offer = await post({ category });
+      assert.equal((await find({ category })).length, 1);
+      const invitation = await request(offer.id);
+      assert.equal(invitation.status, 201);
+      const url = "/connections/" + invitation.body.id;
+      await api(a, url, "DELETE", null, 409);
+      await api(b, url, "DELETE", null, 204);
+      assert.equal((await api(a, "/connections")).body.length, 0);
+      await api(a, "/signals/" + offer.id, "DELETE", null, 204);
+    }
     const brief = await post({ ends: Date.now() + 1500 });
     const stale = await request(brief.id);
     assert.equal(stale.status, 201);
