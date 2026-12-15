@@ -11,7 +11,7 @@ ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
 RUN test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_ANON_KEY" && pnpm --filter @workspace/circl build
 
-RUN mkdir -p /release && if [ "$CIRCL_STAGE_BUILD" = true ]; then printf "%s" "$VITE_SUPABASE_URL" > /release/staging-origin; fi
+RUN mkdir -p /release && if [ "$CIRCL_STAGE_BUILD" = true ]; then printf "%s" "$VITE_SUPABASE_URL" > /release/staging-origin; cp supabase-stage-ca.crt /release/; fi
 
 FROM node:22-bookworm-slim
 WORKDIR /app

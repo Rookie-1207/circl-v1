@@ -73,7 +73,8 @@ server.listen(
 const REQUIRED_ENV_VARS = [
   "DATABASE_URL",
   "SUPABASE_URL",
-  "SUPABASE_JWT_SECRET",
+  // Staging accepts only asymmetric tokens verified against its Supabase JWKS.
+  ...(process.env.CIRCL_STAGING_REF ? [] : ["SUPABASE_JWT_SECRET"]),
 ] as const;
 
 const missingVars = REQUIRED_ENV_VARS.filter(

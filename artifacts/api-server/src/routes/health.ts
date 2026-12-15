@@ -25,6 +25,10 @@ router.get("/readyz", async (_req, res) => {
     await pool.query("select subject_id,priority from reports limit 0");
     await pool.query("select state from case_decisions limit 0");
     await pool.query("select activity_id from notifications limit 0");
+    await pool.query(
+      "select owner, starts, ends, audience from signals limit 0",
+    );
+    await pool.query("select signal_id from connections limit 0");
     res.json({ status: "ready" });
   } catch {
     res.status(503).json({ status: "unavailable" });

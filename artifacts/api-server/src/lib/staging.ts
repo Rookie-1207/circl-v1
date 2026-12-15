@@ -1,4 +1,4 @@
-// Use a direct staging database endpoint. Pooler aliases need independent verification.
+// Session pooling routes by username. Pin the provider host and the staging role.
 export function checkStaging(env: NodeJS.ProcessEnv, builtOrigin: string) {
   const ref = env.CIRCL_STAGING_REF;
   if (
@@ -13,8 +13,15 @@ export function checkStaging(env: NodeJS.ProcessEnv, builtOrigin: string) {
   const web = new URL(env.CORS_ORIGIN ?? "");
   if (db.protocol !== "postgresql:" && db.protocol !== "postgres:")
     throw Error("Expected PostgreSQL");
+  const direct = db.hostname === "db." + ref + ".supabase.co";
+  const session =
+    db.hostname === "aws-1-eu-west-1.pooler.supabase.com" &&
+    db.username === "circl_stage_api." + ref &&
+    db.port === "5432";
   if (
-    db.hostname !== "db." + ref + ".supabase.co" ||
+    (!direct && !session) ||
+    (db.port && db.port !== "5432") ||
+    !db.username ||
     db.pathname !== "/postgres" ||
     db.search !== "?sslmode=verify-full" ||
     db.hash ||
@@ -24,6 +31,7 @@ export function checkStaging(env: NodeJS.ProcessEnv, builtOrigin: string) {
   if (
     env.SUPABASE_URL !== origin ||
     builtOrigin !== origin ||
+    env.SUPABASE_JWT_SECRET ||
     env.SUPABASE_JWT_ISSUER ||
     env.SUPABASE_JWT_AUDIENCE ||
     env.NODE_ENV !== "production" ||
