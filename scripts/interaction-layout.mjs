@@ -116,7 +116,25 @@ try {
     await p.setViewportSize({ width: 390, height: 844 });
     console.log(engine, path, "9 widths");
   }
+  await p.goto(base + "/dashboard");
+  const intro = p.getByRole("button", { name: "Skip Circl introduction" });
+  await intro.waitFor();
+  await intro.tap();
+  await intro.waitFor({ state: "detached" });
   await screen("dashboard", ".kinds");
+  assert.equal(await intro.count(), 0);
+  const dock = p.locator(".dock a");
+  await dock.nth(1).tap();
+  await p.waitForURL("**/discover");
+  await dock.nth(2).tap();
+  await p.waitForURL("**/happening-now");
+  await p.goBack();
+  await p.waitForURL("**/discover");
+  await dock.first().tap();
+  await p.waitForURL("**/dashboard");
+  await p.waitForSelector("html[data-crossing]", { state: "detached" });
+  await p.locator(".kinds").waitFor();
+  await p.waitForTimeout(450);
   const more = p.locator(".kinds button[aria-expanded]");
   const box = await more.boundingBox();
   await p.mouse.move(box.x + 14, box.y + 18);
@@ -173,6 +191,10 @@ try {
   await p.getByText("View connections").tap();
   await p.waitForURL("**/matches");
   await screen("settings", ".materials");
+  await p.getByText("Replay opening").tap();
+  await intro.waitFor();
+  await p.keyboard.press("Escape");
+  await intro.waitFor({ state: "detached" });
   const intensity = p.getByRole("slider", { name: "Artwork intensity" });
   await intensity.press("ArrowLeft");
   assert.equal(await intensity.inputValue(), "64");
@@ -203,6 +225,10 @@ try {
     .getByText("Message sent", { exact: true })
     .waitFor({ state: "attached" });
   await p.getByText("See you at five", { exact: true }).waitFor();
+  await p.evaluate(() => sessionStorage.removeItem("circl:intro-seen"));
+  await p.goto(base + "/dashboard");
+  await p.locator(".kinds").waitFor();
+  assert.equal(await intro.count(), 0);
   assert.deepEqual(failures, []);
   console.log(engine, "passed");
 } finally {

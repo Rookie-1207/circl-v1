@@ -1,0 +1,298 @@
+/* Circl's two ellipses converge on the same proportions as favicon.svg. */
+.opening {
+  --duration: 2.28s;
+  --ease-out: cubic-bezier(0.18, 0.8, 0.22, 1);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: hsl(var(--primary-foreground));
+  border: 0;
+  border-radius: 0;
+  background: var(--accent-ink);
+  touch-action: pinch-zoom;
+  animation: open-aperture var(--duration) both;
+}
+[data-motion="Full"] .opening {
+  --duration: 2.75s;
+}
+.opening .sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: sky-in var(--duration) both;
+}
+.sky-orbit {
+  animation: sky-turn var(--duration) both;
+}
+.opening-lockup {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  font-size: clamp(60px, min(19vw, 10dvh), 106px);
+  line-height: 1;
+}
+.opening-mark {
+  width: 3em;
+  height: 2.15em;
+  overflow: visible;
+}
+.opening-wheel {
+  animation: converge 1.26s var(--ease-out) both;
+}
+.opening-line {
+  animation: thread 1.25s var(--ease-out) both;
+  stroke-width: 0.75;
+}
+.opening-ring {
+  animation: inscribe 0.84s 0.59s var(--ease-out) both;
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+}
+.wordmark {
+  display: flex;
+  font-family: Geist, system-ui;
+  font-weight: 600;
+  letter-spacing: -0.075em;
+  padding-right: 0.075em;
+  margin-top: 0.04em;
+}
+.wordmark span {
+  animation: letter-in 0.65s var(--ease-out) both;
+}
+.opening-linecopy {
+  font:
+    400 0.43em/1.3 Instrument,
+    Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  margin-top: 0.26em;
+  animation: letter-in 0.55s 1.01s var(--ease-out) both;
+}
+.opening-skip {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 24px);
+  font:
+    11px Plex,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  opacity: 0.8;
+}
+@keyframes converge {
+  0% {
+    transform: translateX(calc(var(--side) * 135px))
+      rotate(calc(var(--side) * -100deg)) scale(2.45);
+  }
+  60% {
+    transform: translateX(calc(var(--side) * 14px)) rotate(14deg) scale(1.08);
+  }
+  100% {
+    transform: translateX(calc(var(--side) * 17.5px)) rotate(30deg);
+  }
+}
+@keyframes thread {
+  0% {
+    opacity: 0.15;
+    transform: translateX(var(--depth)) rotate(var(--twist)) scale(0.66, 1.75);
+  }
+  32% {
+    opacity: 0.95;
+    transform: translateX(var(--depth)) rotate(var(--twist)) scale(0.8, 1.22);
+  }
+  85% {
+    opacity: 0.65;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+@keyframes inscribe {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em) rotate(6deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sky-turn {
+  from {
+    transform: rotate(-48deg);
+  }
+  to {
+    transform: rotate(24deg);
+  }
+}
+@keyframes sky-in {
+  from {
+    transform: scale(1.6) rotate(-14deg);
+  }
+  65% {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.2);
+  }
+}
+@keyframes open-aperture {
+  0%,
+  75% {
+    clip-path: circle(75vmax at 50% 50%);
+    opacity: 1;
+  }
+  90% {
+    clip-path: circle(23vmax at 50% 50%);
+    opacity: 1;
+  }
+  100% {
+    clip-path: circle(0 at 50% 50%);
+    opacity: 0;
+  }
+}
+[data-quiet] .opening {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-crossing] {
+    --cross-duration: 435ms;
+  }
+  html[data-crossing][data-motion="Full"] {
+    --cross-duration: 580ms;
+  }
+  html[data-crossing]::view-transition-image-pair(root) {
+    background: var(--accent-ink);
+  }
+  html[data-crossing]::view-transition-old(root) {
+    animation: leave-campus var(--cross-duration)
+      cubic-bezier(0.25, 0.68, 0.18, 1) both;
+    mask-image: radial-gradient(
+      circle at var(--departure),
+      transparent var(--front),
+      black calc(var(--front) + 2px) calc(var(--front) + 5px),
+      #0006 calc(var(--front) + 6px),
+      black calc(var(--front) + 7px) calc(var(--front) + 11px),
+      #000a calc(var(--front) + 12px),
+      black calc(var(--front) + 13px)
+    );
+  }
+  html[data-crossing]::view-transition-new(root) {
+    animation: cross-campus var(--cross-duration)
+      cubic-bezier(0.25, 0.68, 0.18, 1) both;
+  }
+  html[data-crossing]::view-transition {
+    pointer-events: none;
+  }
+  html[data-crossing] .stage {
+    animation: none;
+  }
+  .stage[data-route="dashboard"] .titleplate,
+  .stage[data-route="discover"] .people > div:first-child,
+  .stage[data-route="happening-now"] .activity-page > div:first-child,
+  .stage:is(
+      [data-route="matches"],
+      [data-route="profile"],
+      [data-route="settings"],
+      [data-route="notifications"],
+      [data-route="conversations"]
+    )
+    h1 {
+    animation: heading-in 440ms cubic-bezier(0.2, 0.78, 0.23, 1) backwards;
+  }
+  .kinds button {
+    animation: set-in 345ms var(--settle) backwards;
+  }
+  .kinds button:nth-child(3n + 2) {
+    animation-delay: 48ms;
+  }
+  .kinds button:nth-child(3n) {
+    animation-delay: 96ms;
+  }
+  .filter-strip,
+  .people input,
+  .home .break-card,
+  .stage [role="tablist"],
+  .gallery .proof {
+    animation: set-in 410ms 80ms var(--settle) backwards;
+  }
+  .welcome-art h1,
+  .welcome-screen > div {
+    animation: set-in 490ms cubic-bezier(0.16, 0.8, 0.24, 1) backwards;
+  }
+}
+@property --front {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes leave-campus {
+  from {
+    --front: 0px;
+  }
+  to {
+    --front: var(--reach);
+  }
+}
+@keyframes cross-campus {
+  from {
+    clip-path: circle(0 at var(--departure));
+  }
+  to {
+    clip-path: circle(var(--reach) at var(--departure));
+  }
+}
+@keyframes heading-in {
+  from {
+    opacity: 0.18;
+    transform: translateY(12px);
+  }
+}
+@keyframes set-in {
+  from {
+    opacity: 0.15;
+    translate: 0 12px;
+  }
+}
+.replay-opening {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+[data-quiet] .replay-opening {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .replay-opening {
+    display: none;
+  }
+}

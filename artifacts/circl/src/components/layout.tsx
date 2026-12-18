@@ -1,5 +1,5 @@
 import { useReturnFocus } from "@/hooks/use-return-focus";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   House,
@@ -85,8 +85,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-  useEffect(() => {
-    window.scrollTo(0, 0);
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [location]);
   function jump(url: string) {
     setOpen(false);

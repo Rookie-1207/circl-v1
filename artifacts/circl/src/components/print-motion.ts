@@ -1,3 +1,4 @@
+import { handleInterruptedReveal } from "./navigation-motion";
 import { useEffect, type RefObject } from "react";
 
 function quiet() {
@@ -119,5 +120,5 @@ export function revealPalette(button: HTMLButtonElement, apply: () => void) {
   const root = document.documentElement;
   root.style.setProperty("--wash-origin", x + "px " + y + "px");
   root.style.setProperty("--wash-radius", Math.ceil(radius) + "px");
-  document.startViewTransition(apply);
+  handleInterruptedReveal(document.startViewTransition(apply));
 }

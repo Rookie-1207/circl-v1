@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, Play } from "lucide-react";
 import { usePrintMotion, revealPalette } from "./print-motion";
 import { flushSync } from "react-dom";
 import { memo, useState, useEffect, useLayoutEffect, useRef } from "react";
@@ -247,6 +247,17 @@ export function Gallery() {
         <button onClick={() => update(prefs)}>Cancel</button>
         <button onClick={() => update(defaults)}>Restore defaults</button>
       </div>
+      {prefs.motion !== "Reduced" &&
+        prefs.quality !== "Lite" &&
+        !!prefs.intensity &&
+        !!draft.intensity && (
+          <button
+            className="replay-opening"
+            onClick={() => window.dispatchEvent(new Event("circl:replay"))}
+          >
+            <Play size={14} aria-hidden /> Replay opening
+          </button>
+        )}
       <p className="appearance-status" role="status">
         {message === "Appearance saved" && (
           <Check aria-hidden className="confirmation-mark size-4" />

@@ -2,7 +2,8 @@ import { useEffect } from "react";
 
 const control =
   "button,a[href],summary,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch]";
-const inactive = ":disabled,[aria-disabled=true],[aria-busy=true],[inert]";
+const inactive =
+  ".opening,:disabled,[aria-disabled=true],[aria-busy=true],[inert]";
 
 function hit(target: EventTarget | null) {
   if (!(target instanceof Element)) return;
@@ -139,7 +140,8 @@ export function useTouchFeedback() {
     document.addEventListener("pointercancel", clear, options);
     document.addEventListener("scroll", clear, options);
     document.addEventListener("visibilitychange", clear, options);
-    window.addEventListener("blur", clear, options);
+    // Focus moving between controls must not cancel a new press.
+    window.addEventListener("blur", clear, { signal: controller.signal });
     reduced.addEventListener("change", clear, options);
     document.addEventListener(
       "keydown",
