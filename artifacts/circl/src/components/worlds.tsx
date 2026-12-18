@@ -1,10 +1,16 @@
+import { usePrintMotion, revealPalette } from "./print-motion";
+import { flushSync } from "react-dom";
 import { memo, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { useTheme } from "./theme-provider";
 import { dark, options, defaults, paint, type Prefs } from "./world-config";
 export const Print = memo(function Print({
+  interactive = false,
+  cue,
   seed = 7,
   style,
 }: {
+  interactive?: boolean;
+  cue?: string;
   seed?: number;
   style?: Prefs;
 }) {
@@ -20,6 +26,15 @@ export const Print = memo(function Print({
     io.observe(el);
     return () => io.disconnect();
   }, [p.intensity === 0]);
+  usePrintMotion(
+    ref,
+    interactive &&
+      !!p.intensity &&
+      p.motion !== "Reduced" &&
+      p.quality !== "Lite",
+    p.graphic,
+    cue,
+  );
   if (!p.intensity) return null;
   const n = p.quality === "Lite" ? 10 : 22;
   const lines = Array.from({ length: n }, (_, i) => i);
@@ -27,6 +42,7 @@ export const Print = memo(function Print({
     <svg
       ref={ref}
       className="print-art"
+      data-responsive={interactive || undefined}
       viewBox="0 0 300 180"
       aria-hidden
       fill="none"
@@ -139,7 +155,7 @@ export function Gallery() {
   return (
     <section className="gallery">
       <div className="proof">
-        <Print style={draft} />
+        <Print interactive style={draft} />
         <b>{draft.graphic}</b>
       </div>
       <fieldset>
@@ -149,12 +165,16 @@ export function Gallery() {
             <button
               key={m}
               aria-pressed={draft.palette === m && !draft.system}
-              onClick={() =>
-                update({
-                  palette: m,
-                  system: false,
-                  [dark(m) ? "dark" : "light"]: m,
-                })
+              onClick={(event) =>
+                revealPalette(event.currentTarget, () =>
+                  flushSync(() =>
+                    update({
+                      palette: m,
+                      system: false,
+                      [dark(m) ? "dark" : "light"]: m,
+                    }),
+                  ),
+                )
               }
             >
               {m}

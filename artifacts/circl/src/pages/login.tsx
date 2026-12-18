@@ -201,7 +201,7 @@ export default function Login() {
   return (
     <main className="welcome-screen">
       <section className="welcome-art">
-        <Print />
+        <Print interactive cue={gap ? String(gap) : undefined} />
         <div className="relative">
           <div className="mb-6 flex items-center gap-3 font-display text-2xl font-bold">
             <img width="42" height="42" src="/favicon.svg" alt="" />
@@ -238,9 +238,7 @@ export default function Login() {
             <div role="status">
               {gap > 0 && (
                 <div className="bg-card text-card-foreground mt-3 p-3 rounded-xl text-sm leading-6">
-                  <b className="text-primary">
-                    {gap - 5} minutes + 5 to walk
-                  </b>
+                  <b className="text-primary">{gap - 5} minutes + 5 to walk</b>
                   <br />
                   {gap === 15
                     ? "Write down three ideas from your last lecture. Check your notes for one thing you missed."

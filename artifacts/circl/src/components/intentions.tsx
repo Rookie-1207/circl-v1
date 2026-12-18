@@ -172,7 +172,7 @@ export function Intentions({ plans }: { plans: Activity[] }) {
           </h1>
           <p>Find someone to go with.</p>
         </div>
-        <Print seed={category.length} />
+        <Print interactive cue={category} seed={category.length} />
       </div>
       <fieldset disabled={busy} onChange={() => show(null)}>
         <div className="kinds">

@@ -618,6 +618,7 @@ body {
   }
   .welcome-art .print-art {
     height: 105px;
+    z-index: 1;
     position: absolute;
     top: 0;
     right: 8px;
@@ -770,4 +771,29 @@ body {
 .home .paper .empty-day {
   background: hsl(var(--card));
   color: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-quiet]) .print-art[data-responsive] {
+    touch-action: pan-y pinch-zoom;
+    cursor: grab;
+  }
+  .print-art[data-responsive]:active { cursor: grabbing; }
+  html:not([data-quiet]) .kinds button:active,
+  html:not([data-quiet]) .welcome-art button:active {
+    scale: .96;
+    transition: scale 100ms ease-out;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(root) {
+    animation: palette-wash 480ms cubic-bezier(.22,.7,.25,1) both;
+  }
+}
+@keyframes palette-wash {
+  from { clip-path: circle(0 at var(--wash-origin)); }
+  to { clip-path: circle(var(--wash-radius) at var(--wash-origin)); }
 }
