@@ -1,3 +1,5 @@
+import { useFilterStrip } from "@/hooks/use-filter-strip";
+import { CampusPrint } from "@/components/campus-print";
 import { Print } from "@/components/worlds";
 import { useMemo, useState } from "react";
 import {
@@ -22,6 +24,7 @@ export default function Discover() {
   const { data: me } = useGetMyProfile();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
+  const scrollRef = useFilterStrip(category);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -124,7 +127,10 @@ export default function Discover() {
       </div>
 
       {categories.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+        <div
+          ref={scrollRef}
+          className="filter-strip flex gap-2 overflow-x-auto pb-2 scrollbar-hide"
+        >
           {categories.map((cat) => (
             <Button
               key={cat}
@@ -155,7 +161,7 @@ export default function Discover() {
           ))}
         </div>
       ) : isError ? (
-        <div className="flex flex-col items-center justify-center py-24 text-center">
+        <div className="flex flex-col items-center justify-center py-10 text-center">
           <div className="h-20 w-20 rounded-full bg-secondary flex items-center justify-center mb-6">
             <AlertCircle className="h-8 w-8 text-muted-foreground" />
           </div>
@@ -289,18 +295,25 @@ export default function Discover() {
           })}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          <div className="h-20 w-20 rounded-full bg-secondary flex items-center justify-center mb-6">
-            <Search className="h-8 w-8 text-muted-foreground" />
-          </div>
+        <div className="flex flex-col items-center justify-center py-10 text-center">
+          <CampusPrint scene="discover" />
           <h2 className="text-xl font-display font-bold">
-            No people to show here
+            {search || category !== "All"
+              ? "No matches found"
+              : "You’re caught up"}
           </h2>
           <p className="text-muted-foreground mt-2 max-w-sm">
             {search || category !== "All"
               ? "No one matches your current filters. Clear them to see more people."
-              : "Try a different page or check back later."}
+              : offset || results?.length === 30
+                ? "Try another page or explore campus plans."
+                : "Meet people through a shared plan while you wait for new profiles."}
           </p>
+          {!search && category === "All" && (
+            <Button asChild className="mt-5">
+              <Link href="/happening-now">Explore plans</Link>
+            </Button>
+          )}
           {(search || category !== "All") && (
             <Button
               variant="outline"
@@ -316,27 +329,30 @@ export default function Discover() {
           )}
         </div>
       )}
-      <div className="flex justify-between">
-        <Button
-          variant="outline"
-          disabled={!offset || isLoading}
-          onClick={() => setOffset(Math.max(0, offset - 30))}
-        >
-          Previous
-        </Button>
-        <Button
-          variant="outline"
-          disabled={results?.length !== 30 || isLoading}
-          onClick={() =>
-            setOffset(
-              offset +
-                (results?.filter((r) => !actedIds.has(r.user.id)).length ?? 0),
-            )
-          }
-        >
-          Next people
-        </Button>
-      </div>
+      {(offset > 0 || results?.length === 30) && (
+        <div className="flex justify-between">
+          <Button
+            variant="outline"
+            disabled={!offset || isLoading}
+            onClick={() => setOffset(Math.max(0, offset - 30))}
+          >
+            Previous
+          </Button>
+          <Button
+            variant="outline"
+            disabled={results?.length !== 30 || isLoading}
+            onClick={() =>
+              setOffset(
+                offset +
+                  (results?.filter((r) => !actedIds.has(r.user.id)).length ??
+                    0),
+              )
+            }
+          >
+            Next people
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

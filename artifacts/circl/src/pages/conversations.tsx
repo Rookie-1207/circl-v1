@@ -1,10 +1,11 @@
+import { CampusPrint } from "@/components/campus-print";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useListConversations } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { Link } from "wouter";
-import { AlertCircle, MessageSquare, ChevronRight } from "lucide-react";
+import { AlertCircle, ChevronRight } from "lucide-react";
 import { format, isToday } from "date-fns";
 import { Button } from "@/components/ui/button";
 
@@ -24,7 +25,9 @@ export default function Conversations() {
           Inbox
         </h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          <Link href="/notifications" className="text-primary">View alerts →</Link>
+          <Link href="/notifications" className="text-primary">
+            View alerts →
+          </Link>
         </p>
       </div>
 
@@ -50,7 +53,7 @@ export default function Conversations() {
             ))}
           </div>
         ) : isError ? (
-          <div className="flex flex-col items-center justify-center flex-1 py-20 text-center px-4">
+          <div className="flex flex-col items-center justify-center flex-1 py-10 text-center px-4">
             <div className="h-20 w-20 rounded-full bg-secondary flex items-center justify-center mb-6">
               <AlertCircle className="h-8 w-8 text-muted-foreground" />
             </div>
@@ -120,19 +123,15 @@ export default function Conversations() {
             ))}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center flex-1 py-20 text-center px-4">
-            <div className="h-20 w-20 rounded-full bg-secondary flex items-center justify-center mb-6">
-              <MessageSquare className="h-8 w-8 text-muted-foreground" />
-            </div>
+          <div className="flex flex-col items-center justify-center flex-1 py-10 text-center px-4">
+            <CampusPrint scene="inbox" />
             <h2 className="text-xl font-display font-bold">No messages yet</h2>
             <p className="text-muted-foreground mt-2 max-w-sm">
               When you connect with someone, you can start chatting here.
             </p>
-            <Link href="/matches">
-              <Button className="mt-6 rounded-full" variant="outline">
-                View connections
-              </Button>
-            </Link>
+            <Button asChild className="mt-5 rounded-full" variant="outline">
+              <Link href="/matches">View connections</Link>
+            </Button>
           </div>
         )}
       </div>

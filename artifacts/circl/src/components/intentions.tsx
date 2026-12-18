@@ -59,9 +59,10 @@ export function Intentions({ plans }: { plans: Activity[] }) {
     [audience, share] = useState("Campus"),
     [more, expand] = useState(false);
   const [results, show] = useState<Signal[] | null>(null),
-    [busy, wait] = useState(false),
+    [pending, wait] = useState(""),
     [message, tell] = useState(""),
     [clock, tick] = useState(Date.now);
+  const busy = Boolean(pending);
   const client = useQueryClient();
   const own = useQuery({
     queryKey: ["own-signal"],
@@ -94,7 +95,7 @@ export function Intentions({ plans }: { plans: Activity[] }) {
       Date.parse(a.scheduledAt) < window.ends,
   );
   async function run(action: string, s?: Signal) {
-    wait(true);
+    wait(action);
     tell("");
     try {
       const post = <T,>(route: string, data: unknown) =>
@@ -157,7 +158,7 @@ export function Intentions({ plans }: { plans: Activity[] }) {
       if (action === "search") show(null);
       if (action === "save") await own.refetch();
     } finally {
-      wait(false);
+      wait("");
     }
   }
   const visible = results?.filter((r) => Date.parse(r.ends) > clock);
@@ -192,7 +193,19 @@ export function Intentions({ plans }: { plans: Activity[] }) {
             ) : null,
           )}
           <button aria-expanded={more} onClick={() => expand(!more)}>
-            {more ? "Less" : "More +"}
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 12H20" />
+              {!more && <path d="M12 4V20" />}
+            </svg>
+            {more ? "Less" : "More"}
           </button>
         </div>
         <input
@@ -237,10 +250,17 @@ export function Intentions({ plans }: { plans: Activity[] }) {
         )}
         <button
           className="action w-full"
+          aria-busy={pending === "search"}
           disabled={!valid}
           onClick={() => run("search")}
         >
-          Find my people →
+          {pending === "search" ? (
+            "Finding people…"
+          ) : (
+            <>
+              Find my people <span aria-hidden="true">→</span>
+            </>
+          )}
         </button>
         <div className="intent-links">
           <button onClick={() => expandPanel()} aria-controls="publish">
@@ -309,15 +329,25 @@ export function Intentions({ plans }: { plans: Activity[] }) {
         role="status"
         className={message === "Signal published" ? "ripple" : ""}
       >
-        {busy ? "Working…" : message}
+        {pending === "search" ? null : busy ? "Working…" : message}
       </div>
       {visible && (
         <section className="intersections">
           <h2>Looking for company</h2>
           {!visible.length && (
-            <p>
-              No shared windows yet. Try flexible timing or post your Signal.
-            </p>
+            <>
+              <p>
+                No Signals match this time yet. Share your availability so
+                others can find you.
+              </p>
+              <button
+                disabled={busy}
+                aria-controls="publish"
+                onClick={() => expandPanel(true)}
+              >
+                {mine ? "Review your Signal" : "Preview a Signal →"}
+              </button>
+            </>
           )}
           {visible.map((s) => (
             <div key={s.id}>
@@ -351,11 +381,14 @@ export function Intentions({ plans }: { plans: Activity[] }) {
       )}
     </section>
   );
-  function expandPanel() {
+  function expandPanel(forceOpen = false) {
     const node = document.querySelector<HTMLDetailsElement>("#publish");
     if (node) {
-      node.open = !node.open;
-      if (node.open) node.scrollIntoView({ block: "nearest" });
+      node.open = forceOpen || !node.open;
+      if (node.open) {
+        node.querySelector("summary")?.focus({ preventScroll: true });
+        node.scrollIntoView({ block: "nearest" });
+      }
     }
   }
 }

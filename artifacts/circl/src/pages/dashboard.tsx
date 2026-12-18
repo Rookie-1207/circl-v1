@@ -174,7 +174,7 @@ export default function Dashboard() {
                 </button>
               </div>
             </div>
-            <div className="week">
+            <div className="week" key={offset}>
               {Array.from({ length: 7 }, (_, i) => {
                 const date = addDays(today, offset + i);
                 return (
@@ -194,33 +194,35 @@ export default function Dashboard() {
               })}
             </div>
             <div aria-live="polite">
-              {isLoading ? (
-                <div className="h-24 animate-pulse bg-muted rounded-xl" />
-              ) : isError ? (
-                <button onClick={() => refetch()}>
-                  Retry loading your plans
-                </button>
-              ) : list.length ? (
-                list.map((p) => <PlanRow key={p.id} plan={p} />)
-              ) : (
-                <div className="empty-day">
-                  <CalendarDays size={23} />
-                  <div>
-                    <strong>{format(selected, "EEEE")} is open</strong>
-                    <p className="text-xs text-muted-foreground">
-                      No confirmed plans for {format(selected, "d MMMM")}.
-                    </p>
+              <div className="day-plans" key={offset + day}>
+                {isLoading ? (
+                  <div className="h-24 animate-pulse bg-muted rounded-xl" />
+                ) : isError ? (
+                  <button onClick={() => refetch()}>
+                    Retry loading your plans
+                  </button>
+                ) : list.length ? (
+                  list.map((p) => <PlanRow key={p.id} plan={p} />)
+                ) : (
+                  <div className="empty-day">
+                    <CalendarDays size={23} />
+                    <div>
+                      <strong>{format(selected, "EEEE")} is open</strong>
+                      <p className="text-xs text-muted-foreground">
+                        No confirmed plans for {format(selected, "d MMMM")}.
+                      </p>
+                    </div>
+                    <Link
+                      href={
+                        "/happening-now?create=1&date=" +
+                        format(selected, "yyyy-MM-dd")
+                      }
+                    >
+                      Add plan
+                    </Link>
                   </div>
-                  <Link
-                    href={
-                      "/happening-now?create=1&date=" +
-                      format(selected, "yyyy-MM-dd")
-                    }
-                  >
-                    Add plan
-                  </Link>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </section>
           <section className="paper">

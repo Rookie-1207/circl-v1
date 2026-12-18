@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { getMessages } from "@workspace/api-client-react";
 import type { Message } from "@workspace/api-client-react";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useLayoutEffect } from "react";
 import { useParams, Link } from "wouter";
 import {
   getGetMessagesQueryKey,
@@ -16,7 +16,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
-import { AlertCircle, ArrowLeft, Send, Info, Flag } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowDown,
+  Send,
+  Info,
+  Flag,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import {
@@ -97,12 +104,31 @@ export default function Chat() {
   const [reportReason, setReportReason] = useState("");
   const [reportDescription, setReportDescription] = useState("");
 
-  // Scroll to bottom on new messages
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages?.at(-1)?.id]);
+  const followLatest = useRef(true);
+  const [unseen, setUnseen] = useState(false);
+  const latest = messages?.at(-1);
+  function jumpToLatest() {
+    const area = scrollRef.current;
+    if (!area) return;
+    followLatest.current = true;
+    area.scrollTop = area.scrollHeight;
+    setUnseen(false);
+  }
+  useLayoutEffect(() => {
+    if (!latest) return;
+    if (followLatest.current || latest.senderId === currentUser?.id)
+      jumpToLatest();
+    else setUnseen(true);
+  }, [latest?.id]);
+  useLayoutEffect(() => {
+    const area = scrollRef.current;
+    if (!area || !window.ResizeObserver) return;
+    const observer = new ResizeObserver(() => {
+      if (followLatest.current) area.scrollTop = area.scrollHeight;
+    });
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [isLoading, isError]);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,7 +138,7 @@ export default function Chat() {
       { id: conversationId, data: { content: content.trim() } },
       {
         onSuccess: () => {
-          setContent("");
+          setContent((draft) => (draft === content ? "" : draft));
           refetch();
         },
         onError: () =>
@@ -180,16 +206,16 @@ export default function Chat() {
     return (
       <div className="flex flex-col h-[calc(100dvh-163px)] lg:h-[calc(100dvh-122px)] bg-card rounded-2xl border shadow-sm overflow-hidden">
         <div className="flex items-center gap-4 p-4 border-b bg-card">
-          <Link href="/conversations">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0"
-              aria-label="Back to messages"
-            >
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="size-11 shrink-0 rounded-full"
+          >
+            <Link href="/conversations" aria-label="Back to messages">
               <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center text-center p-4">
           <div className="h-16 w-16 bg-secondary rounded-full flex items-center justify-center mb-4">
@@ -218,33 +244,33 @@ export default function Chat() {
       <div className="flex flex-col h-[calc(100dvh-163px)] lg:h-[calc(100dvh-122px)] bg-card rounded-2xl border shadow-sm overflow-hidden">
         {/* Chat Header */}
         <div className="flex items-center justify-between p-3 sm:p-4 border-b bg-card/80 backdrop-blur z-10">
-          <div className="flex items-center gap-3">
-            <Link href="/conversations">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 shrink-0"
-                aria-label="Back to messages"
-              >
+          <div className="flex min-w-0 items-center gap-2">
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="size-11 shrink-0 rounded-full"
+            >
+              <Link href="/conversations" aria-label="Back to messages">
                 <ArrowLeft className="h-4 w-4" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
 
             {otherUser ? (
               <Link
                 href={`/profile/${otherUser.id}`}
-                className="flex items-center gap-3 hover:opacity-80 transition-opacity cursor-pointer"
+                className="flex min-w-0 items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer"
               >
                 <UserAvatar
                   user={otherUser}
                   className="h-10 w-10"
                   showOnlineStatus
                 />
-                <div>
-                  <h2 className="font-display font-bold text-sm sm:text-base leading-tight">
+                <div className="min-w-0">
+                  <h2 className="truncate font-display font-bold text-sm sm:text-base leading-tight">
                     {otherUser.name}
                   </h2>
-                  <p className="text-[10px] sm:text-xs text-muted-foreground font-medium">
+                  <p className="truncate text-[10px] sm:text-xs text-muted-foreground font-medium">
                     {otherUser.university}
                   </p>
                 </div>
@@ -255,16 +281,19 @@ export default function Chat() {
           </div>
 
           {otherUser && (
-            <Link href={`/profile/${otherUser.id}`}>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 rounded-full text-muted-foreground"
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="size-11 shrink-0 rounded-full"
+            >
+              <Link
+                href={`/profile/${otherUser.id}`}
                 aria-label={`View ${otherUser.name}'s profile`}
               >
                 <Info className="h-4 w-4" />
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           )}
         </div>
 
@@ -272,6 +301,11 @@ export default function Chat() {
         <div
           className="flex-1 overflow-y-auto p-4 space-y-4 chat-wall"
           ref={scrollRef}
+          onScroll={({ currentTarget: area }) => {
+            followLatest.current =
+              area.scrollHeight - area.scrollTop - area.clientHeight < 48;
+            if (followLatest.current) setUnseen(false);
+          }}
         >
           {hasNextPage && (
             <Button
@@ -355,6 +389,11 @@ export default function Chat() {
           )}
         </div>
 
+        {unseen && (
+          <button type="button" onClick={jumpToLatest} className="new-messages">
+            <ArrowDown size={16} aria-hidden /> New messages
+          </button>
+        )}
         <div className="suggest">
           <button aria-expanded={proposal} onClick={() => propose(!proposal)}>
             Suggest a plan
@@ -408,7 +447,7 @@ export default function Chat() {
           <Button
             type="submit"
             size="icon"
-            className="rounded-full shrink-0 h-10 w-10"
+            className="rounded-full shrink-0 size-11"
             disabled={!content.trim() || sendMessage.isPending}
           >
             <Send className="h-4 w-4" />

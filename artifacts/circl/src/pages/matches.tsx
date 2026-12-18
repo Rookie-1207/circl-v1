@@ -1,3 +1,4 @@
+import { CampusPrint } from "@/components/campus-print";
 import { customFetch } from "@workspace/api-client-react";
 import { useState } from "react";
 import {
@@ -13,14 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
-import {
-  AlertCircle,
-  MessageCircle,
-  Check,
-  X,
-  MapPin,
-  Users,
-} from "lucide-react";
+import { AlertCircle, MessageCircle, Check, X, MapPin } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
@@ -150,7 +144,7 @@ export default function Matches() {
               ))}
             </div>
           ) : isError ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="flex flex-col items-center justify-center py-10 text-center">
               <div className="h-20 w-20 rounded-full bg-secondary flex items-center justify-center mb-6">
                 <AlertCircle className="h-8 w-8 text-muted-foreground" />
               </div>
@@ -234,19 +228,17 @@ export default function Matches() {
               })}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="h-20 w-20 rounded-full bg-secondary flex items-center justify-center mb-6">
-                <Users className="h-8 w-8 text-muted-foreground" />
-              </div>
+            <div className="flex flex-col items-center justify-center py-10 text-center">
+              <CampusPrint scene="circle" />
               <h2 className="text-xl font-display font-bold">
                 No connections yet
               </h2>
               <p className="text-muted-foreground mt-2 max-w-sm">
                 Head over to Discover to find people with similar interests.
               </p>
-              <Link href="/discover">
-                <Button className="mt-6 rounded-full">Go to Discover</Button>
-              </Link>
+              <Button asChild className="mt-5 rounded-full">
+                <Link href="/discover">Go to Discover</Link>
+              </Button>
             </div>
           )}
         </TabsContent>
@@ -317,7 +309,7 @@ export default function Matches() {
               ))}
             </div>
           ) : pendingError || profileError ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center text-muted-foreground">
+            <div className="flex flex-col items-center justify-center py-10 text-center text-muted-foreground">
               <AlertCircle className="h-10 w-10 mb-4 opacity-20" />
               <p>Couldn't load pending requests.</p>
               <Button
@@ -387,7 +379,7 @@ export default function Matches() {
               })}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center py-20 text-center text-muted-foreground">
+            <div className="flex flex-col items-center justify-center py-10 text-center text-muted-foreground">
               <Check className="h-10 w-10 mb-4 opacity-20" />
               <p className="font-medium">All caught up</p>
               <p className="text-sm mt-1">No pending requests right now.</p>

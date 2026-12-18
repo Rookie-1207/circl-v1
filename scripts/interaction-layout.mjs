@@ -1,0 +1,161 @@
+// Run against a loopback production build configured with placeholder.supabase.co.
+// All private data lives in this test browser. No real sign-in or network writes.
+import { chromium, webkit } from "playwright-core";
+import assert from "node:assert/strict";
+const [url, engine = "chrome"] = process.argv.slice(2);
+const base = new URL(url).origin;
+assert.equal(new URL(base).hostname, "127.0.0.1");
+const b = await (engine === "webkit"
+  ? webkit.launch()
+  : chromium.launch({ channel: "chrome" }));
+try {
+  const p = await b.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
+  p.setDefaultTimeout(15000);
+  const failures = [];
+  p.on("pageerror", (e) => failures.push(e.message));
+  const me = {
+    id: 1,
+    name: "Test student",
+    university: "University of Design and Technology",
+    interests: [],
+    lookingFor: [],
+    availability: [],
+    goals: [],
+  };
+  const other = { ...me, id: 2, name: "Alexandra A Very Long Example Name" };
+  const history = Array.from({ length: 30 }, (_, i) => ({
+    id: i + 1,
+    content: "Meeting near the library at five? " + i,
+    senderId: 2,
+    createdAt: new Date().toISOString(),
+  }));
+  let chat = false;
+  await p.route("**/*", (route) => {
+    const req = route.request(),
+      u = new URL(req.url());
+    if (u.origin !== base) return route.abort();
+    if (!u.pathname.startsWith("/api/"))
+      return req.method() === "GET" ? route.continue() : route.abort();
+    const data = {
+      "/api/users/me": me,
+      "/api/users/2": other,
+      "/api/dashboard/stats": {
+        recentMatches: [],
+        upcomingPlans: 0,
+        totalMatches: 0,
+        newMessages: 0,
+      },
+      "/api/conversations": chat
+        ? [
+            {
+              id: 1,
+              otherUser: other,
+              lastMessage: history.at(-1),
+              updatedAt: new Date().toISOString(),
+              unreadCount: 0,
+            },
+          ]
+        : [],
+      "/api/conversations/1/messages": history,
+    };
+    return route.fulfill({ json: data[u.pathname] ?? [] });
+  });
+  await p.addInitScript(() =>
+    localStorage.setItem(
+      "sb-placeholder-auth-token",
+      JSON.stringify({
+        access_token: "fixture",
+        refresh_token: "fixture",
+        expires_at: Date.now() / 1000 + 3600,
+        user: { id: "test", user_metadata: {} },
+      }),
+    ),
+  );
+  async function screen(path, selector) {
+    await p.goto(base + "/" + path);
+    await p.locator(selector).first().waitFor();
+    await p.evaluate(() => document.fonts.ready);
+    for (let width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]) {
+      await p.setViewportSize({ width, height: 844 });
+      await p.evaluate(
+        () =>
+          new Promise((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => r())),
+          ),
+      );
+      assert.deepEqual(
+        await p.evaluate(() => [
+          document.documentElement.scrollWidth,
+          ...Array.from(document.querySelectorAll("button,.way,.chat-wall"))
+            .filter(
+              (e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 2,
+            )
+            .map((e) => e.innerText.slice(0, 32)),
+        ]),
+        [width],
+        path + " " + width,
+      );
+    }
+    await p.setViewportSize({ width: 390, height: 844 });
+    console.log(engine, path, "9 widths");
+  }
+  await screen("dashboard", ".kinds");
+  await p.locator(".kinds button[aria-expanded]").tap();
+  await p.locator(".kinds button[aria-pressed]").last().tap();
+  await p.getByRole("button", { name: "Find my people" }).tap();
+  await p.locator(".intersections").waitFor();
+  await p.getByRole("button", { name: /Preview a Signal/ }).tap();
+  await p.locator("#publish[open]").waitFor();
+  await p.locator("#publish summary").tap();
+  await p.locator(".week button").nth(3).tap();
+  assert.equal(
+    await p.locator(".week button").nth(3).getAttribute("aria-pressed"),
+    "true",
+  );
+  await screen("discover", ".campus-print");
+  assert.equal(await p.getByText("Next people").count(), 0);
+  await p.getByText("Explore plans", { exact: true }).tap();
+  await p.getByText("Start a plan", { exact: true }).tap();
+  await p.getByRole("dialog").waitFor();
+  await p.keyboard.press("Escape");
+  await screen("happening-now", ".campus-print");
+  await p.getByText("My plans", { exact: true }).tap();
+  await p.getByText("Explore plans", { exact: true }).tap();
+  await p.locator(".filter-strip button").last().click();
+  await p.getByText("Show all activities").click();
+  await p.waitForFunction(
+    () => document.querySelector(".filter-strip")?.scrollLeft < 2,
+  );
+  await screen("matches", ".campus-print");
+  await screen("conversations", ".campus-print");
+  await p.getByText("View connections").tap();
+  await p.waitForURL("**/matches");
+  await screen("settings", ".materials");
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.locator(".materials button").nth(2).tap();
+  assert.equal(await p.locator("html").getAttribute("data-material"), "Cobalt");
+  await p.getByLabel("Graphic language").selectOption("Topographical");
+  await p.getByText("Apply and save", { exact: true }).tap();
+  chat = true;
+  await screen("conversations/1", ".chat-wall");
+  const wall = p.locator(".chat-wall");
+  await wall.evaluate((el) => (el.scrollTop = 90));
+  await p.waitForTimeout(180);
+  history.push({ ...history[0], id: 31, content: "hey" });
+  await p.getByText("New messages", { exact: true }).waitFor();
+  assert(Math.abs((await wall.evaluate((el) => el.scrollTop)) - 90) < 3);
+  await p.getByText("New messages", { exact: true }).tap();
+  assert(
+    await wall.evaluate(
+      (el) => el.scrollHeight - el.clientHeight - el.scrollTop < 3,
+    ),
+  );
+  assert.deepEqual(failures, []);
+  console.log(engine, "passed");
+} finally {
+  await b.close();
+}

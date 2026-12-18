@@ -1,4 +1,9 @@
 const symbols: Record<string, string> = {
+  out: "M3 21h18M5 21V8l7-5 7 5v13M9 21v-9h6v9M12 8h.01",
+  hang: "M3 4h14v10H9l-5 4v-4H3zM20 8h2v10h-3v3l-5-3h-3",
+  shopping: "M4 8h16l1 13H3L4 8ZM8 10V6a4 4 0 0 1 8 0v4",
+  events: "M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15l3 3 5-5",
+  custom: "M4 20l1-5L17 3l4 4L9 19zM14 6l4 4",
   all: "M12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9Z",
   study: "M12 7Q8 3 2 5V18Q8 16 12 20Q16 16 22 18V5Q16 3 12 7V20",
   coffee:

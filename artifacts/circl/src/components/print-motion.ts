@@ -16,7 +16,7 @@ export function usePrintMotion(
 ) {
   useEffect(() => {
     const svg = ref.current;
-    if (!enabled || !svg || quiet()) return;
+    if (!enabled || !svg) return;
     const layers = Array.from(
       svg.querySelectorAll<SVGGraphicsElement>("ellipse, circle, path, rect"),
     );
@@ -66,6 +66,7 @@ export function usePrintMotion(
       if (!frame) frame = requestAnimationFrame(draw);
     }
     function follow(e: PointerEvent) {
+      if (quiet() || !e.isPrimary) return;
       const r = svg!.getBoundingClientRect();
       if (!r.width || !r.height) return;
       tx = ((e.clientX - r.left) / r.width - 0.5) * 30;
@@ -82,15 +83,18 @@ export function usePrintMotion(
     }
     svg.addEventListener("pointerdown", follow);
     svg.addEventListener("pointermove", follow);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    reduce.addEventListener("change", reset);
     const end = ["pointerleave", "pointercancel", "pointerup"];
     end.forEach((name) => svg.addEventListener(name, release));
-    if (cue) {
+    if (cue && !quiet()) {
       vx = 5;
       vy = -2;
       wake();
     }
     return () => {
       reset();
+      reduce.removeEventListener("change", reset);
       svg.removeEventListener("pointerdown", follow);
       svg.removeEventListener("pointermove", follow);
       end.forEach((name) => svg.removeEventListener(name, release));

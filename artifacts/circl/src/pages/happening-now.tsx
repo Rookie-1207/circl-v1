@@ -1,3 +1,5 @@
+import { useFilterStrip } from "@/hooks/use-filter-strip";
+import { CampusPrint } from "@/components/campus-print";
 import { useReturnFocus } from "@/hooks/use-return-focus";
 import { deviceConflict } from "@/lib/windows";
 import { useOutcome } from "@/components/outcomes";
@@ -6,7 +8,7 @@ import { format, addMinutes } from "date-fns";
 import { useLocation, useSearch, Link } from "wouter";
 import { PlanIcon, Glyph } from "@/components/plan-icon";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import {
@@ -554,22 +556,29 @@ function ActivityCard({
   );
 }
 
-function EmptyState({ category }: { category: string }) {
+function EmptyState({
+  mine,
+  create,
+  explore,
+}: {
+  mine: boolean;
+  create: () => void;
+  explore: () => void;
+}) {
   return (
-    <div className="flex flex-col items-center justify-center py-20 text-center">
-      <div className="text-5xl mb-4">
-        <div className="empty-orbit">
-          <Glyph category={category} />
-        </div>
-      </div>
-      <h2 className="text-lg font-semibold text-foreground mb-1">
-        Nothing happening yet
+    <div className="flex flex-col items-center justify-center py-10 text-center">
+      <CampusPrint scene="plans" />
+      <h2 className="text-xl font-display font-bold">
+        {mine ? "No plans on your calendar" : "No campus plans yet"}
       </h2>
-      <p className="text-sm text-muted-foreground max-w-xs">
-        {category === "all"
-          ? "Be the first to create an activity and invite others to join you."
-          : `No ${category} activities right now. Start one!`}
+      <p className="text-sm text-muted-foreground max-w-xs mt-2">
+        {mine
+          ? "Find something to join or invite people to a plan of your own."
+          : "Pick a time and a place so others can join you."}
       </p>
+      <button className="action mt-5" onClick={mine ? explore : create}>
+        {mine ? "Explore plans" : "Start a plan"}
+      </button>
     </div>
   );
 }
@@ -927,7 +936,7 @@ export default function HappeningNow() {
     null,
   );
   const [createOpen, setCreateOpen] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useFilterStrip(selectedCategory);
   const { toast } = useToast();
 
   const {
@@ -1129,7 +1138,7 @@ export default function HappeningNow() {
           {/* Category scroll */}
           <div
             ref={scrollRef}
-            className="flex gap-2 overflow-x-auto pb-1 scrollbar-none"
+            className="filter-strip flex gap-2 overflow-x-auto pb-1 scrollbar-none"
             style={{ scrollbarWidth: "none" }}
           >
             {CATEGORIES.map((cat) => (
@@ -1175,10 +1184,12 @@ export default function HappeningNow() {
               Show all activities
             </button>
           </div>
-        ) : mine ? (
-          <p>No plans here yet. Explore activities or start your own.</p>
         ) : (
-          <EmptyState category={selectedCategory} />
+          <EmptyState
+            mine={mine}
+            create={() => setCreateOpen(true)}
+            explore={reset}
+          />
         )
       ) : (
         <div
