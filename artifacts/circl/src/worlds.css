@@ -952,3 +952,180 @@ body {
   font-weight: 600;
   animation: unfold var(--tempo) ease-out;
 }
+
+/* Contact is painted inside each control's existing border radius. */
+@property --touch-radius {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 6px;
+}
+@property --touch-weight {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+[data-contact] {
+  -webkit-tap-highlight-color: transparent;
+
+  --touch-pigment: color-mix(
+    in srgb,
+    currentColor calc(100% * var(--touch-weight)),
+    transparent
+  );
+  background-image: radial-gradient(
+    circle var(--touch-radius) at var(--touch-x, 50%) var(--touch-y, 50%),
+    var(--touch-pigment) 42%,
+    transparent 100%
+  ) !important;
+}
+[data-contact="choice"] {
+  background-image:
+    radial-gradient(
+      circle var(--touch-radius) at var(--touch-x, 50%) var(--touch-y, 50%),
+      transparent 70%,
+      var(--touch-pigment) 72% 74%,
+      transparent 76%
+    ),
+    radial-gradient(
+      circle var(--touch-radius) at var(--touch-x, 50%) var(--touch-y, 50%),
+      var(--touch-pigment) 40%,
+      transparent 98%
+    ) !important;
+}
+[data-contact="action"] {
+  background-image:
+    radial-gradient(
+      circle var(--touch-radius) at calc(var(--touch-x, 50%) + 7px)
+        var(--touch-y, 50%),
+      transparent 75%,
+      var(--touch-pigment) 76% 77%,
+      transparent 79%
+    ),
+    radial-gradient(
+      circle var(--touch-radius) at calc(var(--touch-x, 50%) - 7px)
+        var(--touch-y, 50%),
+      transparent 75%,
+      var(--touch-pigment) 76% 77%,
+      transparent 79%
+    ),
+    radial-gradient(
+      circle var(--touch-radius) at var(--touch-x, 50%) var(--touch-y, 50%),
+      var(--touch-pigment),
+      transparent 85%
+    ) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-quiet]) {
+    &
+      :is(.tool, .finder, .rail .way, .action, button:not([aria-pressed]))
+      > svg {
+      transition:
+        scale 200ms cubic-bezier(0.15, 0.85, 0.3, 1.35),
+        translate 210ms ease-out,
+        rotate 210ms ease-out;
+    }
+    &
+      :is(
+        .tool,
+        .finder,
+        .rail .way,
+        .action,
+        button:not([aria-pressed])
+      )[data-contact]
+      > svg {
+      scale: 0.88;
+      transition-duration: 85ms;
+    }
+    & [role="switch"] > span {
+      transition:
+        translate 240ms cubic-bezier(0.2, 0.82, 0.29, 1.18),
+        scale 160ms ease-out;
+    }
+    & [role="switch"][data-contact] > span {
+      scale: 1.12 0.9;
+    }
+    & .welcome-screen input:not([type="checkbox"]),
+    &
+      .stage
+      :is(input:not([type="range"], [type="checkbox"]), textarea, select) {
+      transition:
+        box-shadow 160ms ease-out,
+        border-color 160ms ease-out,
+        background-color 160ms ease-out;
+    }
+  }
+}
+[data-quiet] [data-contact] {
+  background-image: none !important;
+  filter: brightness(0.91);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-contact] {
+    background-image: none !important;
+    filter: brightness(0.91);
+  }
+}
+:where(.welcome-screen, .stage, [role="dialog"])
+  :is(
+    input:not([type="range"], [type="checkbox"], [type="radio"]),
+    textarea,
+    select
+  ):focus {
+  border-color: var(--accent-ink);
+  box-shadow: 0 0 0 4px hsl(var(--primary) / 0.09);
+}
+
+.appearance-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 1.5em;
+  color: var(--accent-ink);
+  font-size: 0.875rem;
+}
+.confirmation-mark path {
+  stroke-dasharray: 24;
+  animation: confirm-stroke 300ms ease-out;
+}
+@keyframes confirm-stroke {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (forced-colors: none) {
+  .gallery input.intensity-control {
+    appearance: none;
+    padding: 0;
+    height: 44px;
+    cursor: pointer;
+    background: linear-gradient(
+        to right,
+        var(--accent-ink) var(--level),
+        var(--line) var(--level)
+      )
+      center/100% 4px no-repeat;
+    border: none;
+    box-shadow: none;
+  }
+  .intensity-control::-webkit-slider-thumb {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent-ink);
+    border: 3px solid hsl(var(--card));
+    box-shadow: 0 0 0 1px var(--accent-ink);
+    transition:
+      box-shadow 150ms ease,
+      scale 150ms ease;
+  }
+  .intensity-control:active::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 1px var(--accent-ink),
+      0 0 0 8px hsl(var(--primary) / 0.13);
+    scale: 1.1;
+  }
+}

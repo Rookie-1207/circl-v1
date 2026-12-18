@@ -21,6 +21,8 @@ import {
   ArrowLeft,
   ArrowDown,
   Send,
+  Check,
+  Loader2,
   Info,
   Flag,
 } from "lucide-react";
@@ -450,9 +452,22 @@ export default function Chat() {
             className="rounded-full shrink-0 size-11"
             disabled={!content.trim() || sendMessage.isPending}
           >
-            <Send className="h-4 w-4" />
+            {sendMessage.isPending ? (
+              <Loader2 aria-hidden className="size-4 animate-spin" />
+            ) : sendMessage.isSuccess && !content ? (
+              <Check aria-hidden className="confirmation-mark size-4" />
+            ) : (
+              <Send aria-hidden className="size-4" />
+            )}
             <span className="sr-only">Send</span>
           </Button>
+          <span className="sr-only" role="status">
+            {sendMessage.isPending
+              ? "Sending…"
+              : sendMessage.isSuccess
+                ? "Message sent"
+                : ""}
+          </span>
         </form>
       </div>
 

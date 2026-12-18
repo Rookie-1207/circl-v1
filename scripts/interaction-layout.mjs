@@ -40,6 +40,19 @@ try {
     if (u.origin !== base) return route.abort();
     if (!u.pathname.startsWith("/api/"))
       return req.method() === "GET" ? route.continue() : route.abort();
+    if (
+      u.pathname === "/api/conversations/1/messages" &&
+      req.method() === "POST"
+    ) {
+      const sent = {
+        ...history[0],
+        id: 32,
+        content: req.postDataJSON().content,
+        senderId: me.id,
+      };
+      history.push(sent);
+      return route.fulfill({ json: sent });
+    }
     const data = {
       "/api/users/me": me,
       "/api/users/2": other,
@@ -104,7 +117,32 @@ try {
     console.log(engine, path, "9 widths");
   }
   await screen("dashboard", ".kinds");
-  await p.locator(".kinds button[aria-expanded]").tap();
+  const more = p.locator(".kinds button[aria-expanded]");
+  const box = await more.boundingBox();
+  await p.mouse.move(box.x + 14, box.y + 18);
+  await p.mouse.down();
+  assert.equal(await more.getAttribute("data-contact"), "plain");
+  assert.match(
+    await more.evaluate((el) => getComputedStyle(el).backgroundImage),
+    /radial-gradient/,
+  );
+  await p.mouse.move(1, 1);
+  await p.mouse.up();
+  assert.equal(await p.locator("[data-contact]").count(), 0);
+  assert.equal(await more.getAttribute("aria-expanded"), "false");
+  await more.focus();
+  await p.keyboard.down("Space");
+  assert.equal(await more.getAttribute("data-contact"), "plain");
+  await p.keyboard.up("Space");
+  await p.waitForSelector(".kinds button[aria-expanded=true]");
+  await p.waitForSelector("[data-contact]", { state: "detached" });
+  await more.dispatchEvent("pointerdown", {
+    isPrimary: true,
+    pointerId: 19,
+    button: 0,
+  });
+  await more.dispatchEvent("pointercancel", { pointerId: 19 });
+  assert.equal(await p.locator("[data-contact]").count(), 0);
   await p.locator(".kinds button[aria-pressed]").last().tap();
   await p.getByRole("button", { name: "Find my people" }).tap();
   await p.locator(".intersections").waitFor();
@@ -135,11 +173,16 @@ try {
   await p.getByText("View connections").tap();
   await p.waitForURL("**/matches");
   await screen("settings", ".materials");
+  const intensity = p.getByRole("slider", { name: "Artwork intensity" });
+  await intensity.press("ArrowLeft");
+  assert.equal(await intensity.inputValue(), "64");
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.locator(".materials button").nth(2).tap();
   assert.equal(await p.locator("html").getAttribute("data-material"), "Cobalt");
   await p.getByLabel("Graphic language").selectOption("Topographical");
   await p.getByText("Apply and save", { exact: true }).tap();
+  await p.getByText("Appearance saved").waitFor();
+  assert.equal(await p.locator("[data-contact]").count(), 0);
   chat = true;
   await screen("conversations/1", ".chat-wall");
   const wall = p.locator(".chat-wall");
@@ -154,6 +197,12 @@ try {
       (el) => el.scrollHeight - el.clientHeight - el.scrollTop < 3,
     ),
   );
+  await p.getByLabel("Message", { exact: true }).fill("See you at five");
+  await p.getByRole("button", { name: "Send", exact: true }).tap();
+  await p
+    .getByText("Message sent", { exact: true })
+    .waitFor({ state: "attached" });
+  await p.getByText("See you at five", { exact: true }).waitFor();
   assert.deepEqual(failures, []);
   console.log(engine, "passed");
 } finally {

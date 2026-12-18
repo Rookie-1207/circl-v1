@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { usePrintMotion, revealPalette } from "./print-motion";
 import { flushSync } from "react-dom";
 import { memo, useState, useEffect, useLayoutEffect, useRef } from "react";
@@ -220,6 +221,10 @@ export function Gallery() {
         Intensity {draft.intensity}%
         <input
           type="range"
+          className="intensity-control"
+          aria-label="Artwork intensity"
+          aria-valuetext={draft.intensity + "%"}
+          style={{ "--level": draft.intensity + "%" } as React.CSSProperties}
           min="0"
           max="100"
           value={draft.intensity}
@@ -242,7 +247,12 @@ export function Gallery() {
         <button onClick={() => update(prefs)}>Cancel</button>
         <button onClick={() => update(defaults)}>Restore defaults</button>
       </div>
-      <p role="status">{message}</p>
+      <p className="appearance-status" role="status">
+        {message === "Appearance saved" && (
+          <Check aria-hidden className="confirmation-mark size-4" />
+        )}
+        {message}
+      </p>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { useTouchFeedback } from "./touch-feedback";
 import { createContext, useContext, useLayoutEffect, useState } from "react";
 import { useAuth } from "./auth-provider";
 import { defaults, options, paint, dark, type Prefs } from "./world-config";
@@ -22,6 +23,7 @@ const ctx = createContext<{ prefs: Prefs; save: (p: Prefs) => boolean } | null>(
   null,
 );
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  useTouchFeedback();
   const { user } = useAuth();
   const id = "circl-appearance:" + (user?.id ?? "guest");
   return (
