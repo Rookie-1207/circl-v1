@@ -296,3 +296,156 @@
     display: none;
   }
 }
+
+.shade-toggle .lucide-sun,
+.dark .shade-toggle .lucide-moon {
+  display: none;
+}
+.dark .shade-toggle .lucide-sun {
+  display: block;
+}
+@media (max-width: 365px) {
+  .mast .shade-toggle {
+    display: none;
+  }
+}
+.count-reel {
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+}
+.count-reel i {
+  overflow: hidden;
+  font-style: normal;
+}
+.count-reel b {
+  display: block;
+  font-weight: inherit;
+}
+.day-marks,
+.day-key,
+.day-key span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.day-marks {
+  height: 6px;
+}
+.day-key {
+  gap: 16px;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.day-key span {
+  gap: 6px;
+}
+.day-key i,
+.day-key em,
+.day-marks em {
+  width: 6px;
+  height: 6px;
+  border-radius: 10px;
+  background: currentColor;
+}
+.day-key em,
+.day-marks em {
+  width: 15px;
+  height: 4px;
+  background: hsl(var(--primary));
+}
+.week [aria-pressed="true"] em {
+  background: currentColor;
+}
+.agenda .panel-heading {
+  flex-wrap: wrap;
+}
+.agenda .panel-heading button,
+.panel-heading .all-dates {
+  min-height: 44px;
+  min-width: 40px;
+}
+.panel-heading .all-dates {
+  font-size: 14px;
+  font-weight: 600;
+  color: hsl(var(--primary));
+}
+.selection-date {
+  font-size: 14px;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+}
+.thread-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.thread-tools button,
+.pin-chat {
+  min-height: 44px;
+  border-radius: 22px;
+  color: hsl(var(--muted-foreground));
+}
+.thread-tools button {
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  background: hsl(var(--card));
+}
+.thread-tools button[aria-pressed="true"] {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.thread-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+}
+.thread-row[data-pinned="true"] {
+  background: hsl(var(--primary) / 0.05);
+}
+.pin-chat {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  flex: none;
+}
+.pin-chat[aria-pressed="true"] {
+  color: hsl(var(--primary));
+}
+.pin-chat[aria-pressed="true"] svg {
+  fill: currentColor;
+  transform: rotate(35deg);
+}
+@media (hover: hover) {
+  .pin-chat:hover,
+  .thread-row:hover {
+    background: hsl(var(--primary) / 0.08);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-quiet]) .count-reel b {
+    animation: roll-digit 0.34s var(--settle) both;
+  }
+  html:not([data-quiet]) .pin-chat svg {
+    transition: transform 0.24s var(--settle);
+  }
+  html:not([data-quiet]) .day-marks em {
+    transition: width 0.24s var(--settle);
+  }
+}
+@keyframes roll-digit {
+  from {
+    transform: translateY(105%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-quiet]) .print-pair,
+  html:not([data-quiet]) .print-variation {
+    transition: transform 460ms cubic-bezier(0.2, 0.84, 0.26, 1);
+  }
+}

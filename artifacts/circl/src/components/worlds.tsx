@@ -8,11 +8,13 @@ export const Print = memo(function Print({
   interactive = false,
   cue,
   seed = 7,
+  pose,
   style,
 }: {
   interactive?: boolean;
   cue?: string;
   seed?: number;
+  pose?: [number, number, number];
   style?: Prefs;
 }) {
   const { prefs } = useTheme(),
@@ -39,6 +41,7 @@ export const Print = memo(function Print({
   if (!p.intensity) return null;
   const n = p.quality === "Lite" ? 10 : 22;
   const lines = Array.from({ length: n }, (_, i) => i);
+  const [angle, spread, lift] = pose ?? [38, 35, 0];
   return (
     <svg
       ref={ref}
@@ -51,92 +54,101 @@ export const Print = memo(function Print({
       strokeWidth="1.2"
     >
       <g key={p.graphic}>
-        {p.graphic === "Intersections" &&
-          [0, 1].map((k) => (
-            <g
-              key={k}
-              transform={
-                "translate(" +
-                (115 + k * 70) +
-                " 90) rotate(" +
-                (k ? 38 : -38) +
-                ")"
-              }
-              stroke={k ? "currentColor" : "var(--ink)"}
-            >
-              {lines.map((i) => (
-                <ellipse
-                  key={i}
-                  rx={45 + (i * 28) / n}
-                  ry={16 + (70 * i) / n}
-                />
-              ))}
-            </g>
-          ))}
-        {p.graphic === "Orbit" &&
-          lines.map((i) => (
-            <g key={i} transform={"rotate(" + (i * 180) / n + " 150 90)"}>
-              <ellipse cx="150" cy="90" rx="82" ry="40" />
-              {i % 4 === 0 && (
-                <circle cx="232" cy="90" r="5" fill="currentColor" />
-              )}
-            </g>
-          ))}
-        {p.graphic === "Flow" &&
-          lines.map((i) => (
-            <path
-              key={i}
-              d={
-                "M0 " +
-                (30 + i * 5) +
-                " C100 " +
-                (260 - i * 9) +
-                " 180 " +
-                (-140 + i * 12) +
-                " 300 " +
-                (80 + i * 3)
-              }
-            />
-          ))}
-        {p.graphic === "Topology" &&
-          lines.map((i) => (
-            <rect
-              key={i}
-              x={86 + (47 * i) / n}
-              y={26 + (47 * i) / n}
-              width={128 - (94 * i) / n}
-              height={128 - (94 * i) / n}
-              transform={"rotate(" + (i * 90) / n + " 150 90)"}
-            />
-          ))}
-        {p.graphic === "Topographical" &&
-          [0, 1].map((k) =>
-            lines.map((i) => {
-              const r = 5 + (i * (k ? 50 : 69)) / n;
-              const points = Array.from({ length: 96 }, (_, j) => {
-                const t = (j * Math.PI) / 48,
-                  a =
-                    r *
-                    (1 +
-                      0.14 * Math.sin(3 * t + seed + k + r * 0.012) +
-                      0.09 * Math.cos(5 * t + k) +
-                      0.035 * Math.sin(9 * t + seed));
+        <g
+          className={pose && "print-variation"}
+          style={
+            pose && p.graphic !== "Intersections"
+              ? {
+                  transformOrigin: "150px 90px",
+                  transform: `rotate(${(angle - 38) * 0.12}deg) scale(${0.89 + spread / 400},${0.93 + lift / 250})`,
+                }
+              : undefined
+          }
+        >
+          {p.graphic === "Intersections" &&
+            [0, 1].map((k) => (
+              <g
+                key={k}
+                className={pose && "print-pair"}
+                style={{
+                  transform: `translate(${150 + (k ? spread : -spread)}px,${90 + (k ? lift : -lift)}px) rotate(${k ? angle : -angle}deg)`,
+                }}
+                stroke={k ? "currentColor" : "var(--ink)"}
+              >
+                {lines.map((i) => (
+                  <ellipse
+                    key={i}
+                    rx={45 + (i * 28) / n}
+                    ry={16 + (70 * i) / n}
+                  />
+                ))}
+              </g>
+            ))}
+          {p.graphic === "Orbit" &&
+            lines.map((i) => (
+              <g key={i} transform={"rotate(" + (i * 180) / n + " 150 90)"}>
+                <ellipse cx="150" cy="90" rx="82" ry="40" />
+                {i % 4 === 0 && (
+                  <circle cx="232" cy="90" r="5" fill="currentColor" />
+                )}
+              </g>
+            ))}
+          {p.graphic === "Flow" &&
+            lines.map((i) => (
+              <path
+                key={i}
+                d={
+                  "M0 " +
+                  (30 + i * 5) +
+                  " C100 " +
+                  (260 - i * 9) +
+                  " 180 " +
+                  (-140 + i * 12) +
+                  " 300 " +
+                  (80 + i * 3)
+                }
+              />
+            ))}
+          {p.graphic === "Topology" &&
+            lines.map((i) => (
+              <rect
+                key={i}
+                x={86 + (47 * i) / n}
+                y={26 + (47 * i) / n}
+                width={128 - (94 * i) / n}
+                height={128 - (94 * i) / n}
+                transform={"rotate(" + (i * 90) / n + " 150 90)"}
+              />
+            ))}
+          {p.graphic === "Topographical" &&
+            [0, 1].map((k) =>
+              lines.map((i) => {
+                const r = 5 + (i * (k ? 50 : 69)) / n;
+                const points = Array.from({ length: 96 }, (_, j) => {
+                  const t = (j * Math.PI) / 48,
+                    a =
+                      r *
+                      (1 +
+                        0.14 * Math.sin(3 * t + seed + k + r * 0.012) +
+                        0.09 * Math.cos(5 * t + k) +
+                        0.035 * Math.sin(9 * t + seed));
+                  return (
+                    (96 + 133 * k + a * Math.cos(t)).toFixed(1) +
+                    "," +
+                    (88 + 14 * k + a * Math.sin(t)).toFixed(1)
+                  );
+                });
                 return (
-                  (96 + 133 * k + a * Math.cos(t)).toFixed(1) +
-                  "," +
-                  (88 + 14 * k + a * Math.sin(t)).toFixed(1)
+                  <path
+                    key={i}
+                    strokeWidth={i % 5 === 0 ? 2 : 0.8}
+                    stroke={i % 5 ? "var(--ink)" : "currentColor"}
+                    d={"M" + points.join("L") + "Z"}
+                  />
                 );
-              });
-              return (
-                <path
-                  key={i}
-                  strokeWidth={i % 5 === 0 ? 2 : 0.8}
-                  stroke={i % 5 ? "var(--ink)" : "currentColor"}
-                  d={"M" + points.join("L") + "Z"}
-                />
-              );
-            }),
-          )}
+              }),
+            )}
+        </g>
       </g>
     </svg>
   );

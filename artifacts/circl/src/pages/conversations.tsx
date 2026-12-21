@@ -1,11 +1,12 @@
 import { CampusPrint } from "@/components/campus-print";
+import { useAuth } from "@/components/auth-provider";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useListConversations } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { Link } from "wouter";
-import { AlertCircle, ChevronRight } from "lucide-react";
+import { AlertCircle, Pin } from "lucide-react";
 import { format, isToday } from "date-fns";
 import { Button } from "@/components/ui/button";
 
@@ -13,11 +14,38 @@ export default function Conversations() {
   const [term, setTerm] = useState("");
   const { data: threads, isLoading, isError, refetch } = useListConversations();
 
-  const conversations = threads?.filter((c) =>
-    (c.otherUser.name + " " + (c.lastMessage ?? ""))
-      .toLowerCase()
-      .includes(term.toLowerCase().trim()),
-  );
+  const { user } = useAuth();
+  const key = "circl-pins:" + user?.id;
+  const [pins, setPins] = useState<number[]>(() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem(key) ?? "[]");
+      if (Array.isArray(ids)) return ids.filter(Number.isSafeInteger);
+    } catch {}
+    return [];
+  });
+  const [notice, announce] = useState("");
+  const [unread, filter] = useState(false);
+  function toggle(id: number, name: string) {
+    const pinned = pins.includes(id);
+    const next = pinned ? pins.filter((i) => i !== id) : [id, ...pins];
+    setPins(next);
+    const result = name + (pinned ? " unpinned" : " pinned");
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      announce(result + " on this device.");
+    } catch {
+      announce(result + " until you leave the inbox. Storage unavailable.");
+    }
+  }
+  const conversations = threads
+    ?.filter(
+      (c) =>
+        (!unread || c.unreadCount > 0) &&
+        (c.otherUser.name + " " + (c.lastMessage ?? ""))
+          .toLowerCase()
+          .includes(term.toLowerCase().trim()),
+    )
+    .sort((a, b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id)));
   return (
     <div className="space-y-6 h-full flex flex-col">
       <div>
@@ -31,14 +59,27 @@ export default function Conversations() {
         </p>
       </div>
 
-      <Input
-        aria-label="Search conversations"
-        type="search"
-        placeholder="Search names or recent messages"
-        className="bg-card"
-        value={term}
-        onChange={(e) => setTerm(e.target.value)}
-      />
+      <div className="thread-tools">
+        <Input
+          aria-label="Search conversations"
+          type="search"
+          placeholder="Search chats"
+          className="bg-card"
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+        />
+        <button aria-pressed={unread} onClick={() => filter(!unread)}>
+          Unread
+        </button>
+        <p
+          role="status"
+          className={
+            notice.includes("unavailable") ? "text-sm col-span-full" : "sr-only"
+          }
+        >
+          {notice}
+        </p>
+      </div>
       <div className="flex-1 bg-card rounded-2xl border shadow-sm overflow-hidden flex flex-col">
         {isLoading ? (
           <div className="divide-y">
@@ -71,55 +112,81 @@ export default function Conversations() {
               Retry
             </Button>
           </div>
-        ) : term && !conversations?.length ? (
+        ) : (term || unread) && !conversations?.length ? (
           <p className="p-8 text-center">
-            No conversations found.{" "}
-            <button className="text-primary" onClick={() => setTerm("")}>
-              Clear search
+            {unread && !term
+              ? "You’re all caught up."
+              : "No conversations found."}{" "}
+            <button
+              className="text-primary"
+              onClick={() => {
+                setTerm("");
+                filter(false);
+              }}
+            >
+              Show all chats
             </button>
           </p>
         ) : conversations && conversations.length > 0 ? (
           <div className="divide-y overflow-y-auto">
             {conversations.map((conv) => (
-              <Link key={conv.id} href={`/conversations/${conv.id}`}>
-                <div className="p-3 sm:p-4 flex items-center gap-3 sm:gap-4 hover:bg-secondary/50 transition-colors cursor-pointer group">
-                  <div className="relative shrink-0">
-                    <UserAvatar
-                      user={conv.otherUser}
-                      className="h-14 w-14"
-                      showOnlineStatus
-                    />
-                    {conv.unreadCount > 0 && (
-                      <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground font-bold border-2 border-card">
-                        {conv.unreadCount}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between items-baseline mb-1">
-                      <h2 className="font-display font-bold truncate pr-2">
-                        {conv.otherUser.name}
-                      </h2>
-                      <span className="text-xs text-muted-foreground whitespace-nowrap font-medium">
-                        {format(
-                          new Date(conv.updatedAt),
-                          isToday(new Date(conv.updatedAt))
-                            ? "h:mm a"
-                            : "d MMM",
-                        )}
-                      </span>
+              <div
+                key={conv.id}
+                className="thread-row"
+                data-pinned={pins.includes(conv.id)}
+              >
+                <Link
+                  className="min-w-0 flex-1"
+                  href={`/conversations/${conv.id}`}
+                >
+                  <div className="py-3 pl-3 sm:py-4 sm:pl-4 flex items-center gap-3 sm:gap-4 hover:bg-secondary/50 transition-colors cursor-pointer group">
+                    <div className="relative shrink-0">
+                      <UserAvatar
+                        user={conv.otherUser}
+                        className="size-11 sm:size-14"
+                        showOnlineStatus
+                      />
+                      {conv.unreadCount > 0 && (
+                        <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] text-primary-foreground font-bold border-2 border-card">
+                          {conv.unreadCount}
+                        </span>
+                      )}
                     </div>
-                    <p
-                      className={`text-sm truncate ${conv.unreadCount > 0 ? "text-foreground font-medium" : "text-muted-foreground"}`}
-                    >
-                      {conv.lastMessage || "Tap to say hello"}
-                    </p>
-                  </div>
 
-                  <ChevronRight className="hidden sm:block h-5 w-5 text-muted-foreground/50 group-hover:text-primary transition-colors shrink-0" />
-                </div>
-              </Link>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex justify-between items-baseline mb-1">
+                        <h2 className="font-display font-bold truncate pr-2">
+                          {conv.otherUser.name}
+                        </h2>
+                        <span className="text-xs text-muted-foreground whitespace-nowrap font-medium">
+                          {format(
+                            new Date(conv.updatedAt),
+                            isToday(new Date(conv.updatedAt))
+                              ? "h:mm a"
+                              : "d MMM",
+                          )}
+                        </span>
+                      </div>
+                      <p
+                        className={`text-sm truncate ${conv.unreadCount > 0 ? "text-foreground font-medium" : "text-muted-foreground"}`}
+                      >
+                        {conv.lastMessage || "Tap to say hello"}
+                      </p>
+                    </div>
+                  </div>
+                </Link>
+                <button
+                  className="pin-chat"
+                  title={
+                    pins.includes(conv.id) ? "Unpin chat" : "Pin on this device"
+                  }
+                  aria-label={"Pin chat with " + conv.otherUser.name}
+                  aria-pressed={pins.includes(conv.id)}
+                  onClick={() => toggle(conv.id, conv.otherUser.name)}
+                >
+                  <Pin size={17} />
+                </button>
+              </div>
             ))}
           </div>
         ) : (

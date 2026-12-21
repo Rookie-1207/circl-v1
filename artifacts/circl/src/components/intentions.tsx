@@ -20,6 +20,36 @@ const kinds = {
   custom: "Something else",
 };
 type Kind = keyof typeof kinds;
+// Each activity bends the same pair of contours differently.
+// Angle, separation from centre, opposing vertical offset.
+const poses: Record<Kind, [number, number, number]> = {
+  coffee: [38, 35, 0],
+  movies: [90, 53, 0],
+  sports: [0, 28, 0],
+  travel: [58, 48, -18],
+  study: [-22, 51, 2],
+  build: [45, 49, 13],
+  out: [72, 30, -15],
+  gym: [-60, 60, 0],
+  hang: [18, 26, 4],
+  shopping: [-10, 54, -4],
+  events: [-44, 39, -10],
+  custom: [-72, 29, 12],
+};
+const examples: Record<Kind, string> = {
+  coffee: "Tea between classes?",
+  movies: "Catch a late show?",
+  sports: "A quick game?",
+  travel: "Share a ride?",
+  study: "Review notes together?",
+  build: "Hackathon team?",
+  out: "Explore a new café?",
+  gym: "Running partner?",
+  hang: "Walk around campus?",
+  shopping: "Split a grocery run?",
+  events: "Open mic night?",
+  custom: "Your idea?",
+};
 type Signal = {
   id: number;
   owner: number;
@@ -173,7 +203,12 @@ export function Intentions({ plans }: { plans: Activity[] }) {
           </h1>
           <p>Find someone to go with.</p>
         </div>
-        <Print interactive cue={category} seed={category.length} />
+        <Print
+          interactive
+          cue={category}
+          pose={poses[category]}
+          seed={Object.keys(kinds).indexOf(category) + 6}
+        />
       </div>
       <fieldset disabled={busy} onChange={() => show(null)}>
         <div className="kinds">
@@ -214,7 +249,7 @@ export function Intentions({ plans }: { plans: Activity[] }) {
           value={note}
           maxLength={140}
           onChange={(e) => describe(e.target.value)}
-          placeholder={"What did you have in mind? (optional)"}
+          placeholder={examples[category] + " (optional)"}
         />
         <div className="pair">
           <label>

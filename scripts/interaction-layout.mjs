@@ -33,7 +33,23 @@ try {
     senderId: 2,
     createdAt: new Date().toISOString(),
   }));
-  let chat = false;
+  let chat = false,
+    activities = false;
+  const plan = (id, day, title) => {
+    const at = new Date();
+    at.setDate(at.getDate() + day);
+    at.setHours(16, 30, 0, 0);
+    return {
+      id,
+      title,
+      scheduledAt: at.toISOString(),
+      category: "study",
+      location: "Library courtyard",
+      status: "open",
+      participantCount: 2,
+      maxParticipants: 5,
+    };
+  };
   await p.route("**/*", (route) => {
     const req = route.request(),
       u = new URL(req.url());
@@ -55,6 +71,9 @@ try {
     }
     const data = {
       "/api/users/me": me,
+      "/api/activities": activities
+        ? [plan(1, 1, "Sketch club"), plan(2, 3, "Design study group")]
+        : [],
       "/api/users/2": other,
       "/api/dashboard/stats": {
         recentMatches: [],
@@ -67,9 +86,16 @@ try {
             {
               id: 1,
               otherUser: other,
-              lastMessage: history.at(-1),
+              lastMessage: history.at(-1).content,
               updatedAt: new Date().toISOString(),
               unreadCount: 0,
+            },
+            {
+              id: 2,
+              otherUser: { ...other, id: 3, name: "Mira" },
+              lastMessage: "See you at the library!",
+              updatedAt: new Date().toISOString(),
+              unreadCount: 2,
             },
           ]
         : [],
@@ -135,6 +161,14 @@ try {
   await p.waitForSelector("html[data-crossing]", { state: "detached" });
   await p.locator(".kinds").waitFor();
   await p.waitForTimeout(450);
+  const pair = p.locator(".print-pair").first();
+  const start = await pair.getAttribute("style");
+  await p.getByRole("button", { name: "Study", exact: true }).tap();
+  assert.notEqual(await pair.getAttribute("style"), start);
+  assert.match(
+    await p.getByLabel("Specific intention").getAttribute("placeholder"),
+    /Review notes/,
+  );
   const more = p.locator(".kinds button[aria-expanded]");
   const box = await more.boundingBox();
   await p.mouse.move(box.x + 14, box.y + 18);
@@ -172,6 +206,22 @@ try {
     await p.locator(".week button").nth(3).getAttribute("aria-pressed"),
     "true",
   );
+  activities = true;
+  await p.reload();
+  await p.getByText("Sketch club", { exact: true }).first().waitFor();
+  await p.locator(".week button").nth(3).tap();
+  await p.locator(".selection-date").filter({ hasText: "1 open" }).waitFor();
+  assert.equal(
+    await p.locator(".home-grid").getByText("Sketch club").count(),
+    0,
+  );
+  await p.locator(".all-dates").tap();
+  await p.locator(".home-grid").getByText("Sketch club").waitFor();
+  await p.locator(".shade-toggle").tap();
+  await p.waitForSelector("html.dark");
+  await p.locator(".shade-toggle").tap();
+  await p.waitForSelector("html:not(.dark)");
+  activities = false;
   await screen("discover", ".campus-print");
   assert.equal(await p.getByText("Next people").count(), 0);
   await p.getByText("Explore plans", { exact: true }).tap();
@@ -206,6 +256,20 @@ try {
   await p.getByText("Appearance saved").waitFor();
   assert.equal(await p.locator("[data-contact]").count(), 0);
   chat = true;
+  await screen("conversations", ".pin-chat");
+  const names = p.locator(".thread-row h2");
+  await p.getByLabel("Pin chat with Mira").tap();
+  assert.equal(await names.first().textContent(), "Mira");
+  await p.reload();
+  await p.locator(".pin-chat[aria-pressed=true]").waitFor();
+  assert.equal(await names.first().textContent(), "Mira");
+  await p.getByRole("button", { name: "Unread", exact: true }).tap();
+  assert.equal(await names.count(), 1);
+  await p.getByLabel("Search conversations").fill("missing");
+  await p.getByText("Show all chats").tap();
+  assert.equal(await names.count(), 2);
+  await p.getByLabel("Pin chat with Mira").press("Enter");
+  assert.equal(await names.first().textContent(), other.name);
   await screen("conversations/1", ".chat-wall");
   const wall = p.locator(".chat-wall");
   await wall.evaluate((el) => (el.scrollTop = 90));

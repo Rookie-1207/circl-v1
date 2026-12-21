@@ -1,3 +1,5 @@
+import { revealPalette } from "./print-motion";
+import { flushSync } from "react-dom";
 import { useReturnFocus } from "@/hooks/use-return-focus";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -154,21 +156,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <span>Search Circl</span>
             <kbd>⌘ K</kbd>
           </button>
-          <button
-            className="tool hidden sm:grid"
-            aria-label="Toggle dark mode"
-            onClick={() =>
-              save({
-                ...prefs,
-                system: false,
-                palette: document.documentElement.classList.contains("dark")
-                  ? prefs.light
-                  : prefs.dark,
-              })
-            }
-          >
-            <Moon size={18} />
-          </button>
+          {location !== "/settings" && (
+            <button
+              className="tool grid shade-toggle"
+              aria-label="Toggle dark mode"
+              onClick={(event) =>
+                revealPalette(event.currentTarget, () =>
+                  flushSync(() => {
+                    save({
+                      ...prefs,
+                      system: false,
+                      palette: document.documentElement.classList.contains(
+                        "dark",
+                      )
+                        ? prefs.light
+                        : prefs.dark,
+                    });
+                  }),
+                )
+              }
+            >
+              <Moon size={18} />
+              <Sun size={18} />
+            </button>
+          )}
           <Link
             className="tool grid lg:hidden"
             aria-label="Settings"

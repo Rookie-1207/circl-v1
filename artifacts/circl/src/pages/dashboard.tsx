@@ -53,8 +53,27 @@ function PlanRow({ plan }: { plan: Activity }) {
     </Link>
   );
 }
+function Count({ value }: { value?: number }) {
+  if (value == null) return <strong>–</strong>;
+  const digits = String(value);
+  return (
+    <strong className="count-reel" aria-label={digits}>
+      {Array.from(digits, (digit, i) => (
+        <i aria-hidden="true" key={digits.length - i}>
+          <b
+            key={digit}
+            style={{ animationDelay: (digits.length - i - 1) * 35 + "ms" }}
+          >
+            {digit}
+          </b>
+        </i>
+      ))}
+    </strong>
+  );
+}
 export default function Dashboard() {
   const [now, setNow] = useState(() => new Date());
+  const [byDate, filterDate] = useState(false);
   const [offset, setOffset] = useState(0);
   const [day, setDay] = useState(0);
   useEffect(() => {
@@ -98,6 +117,11 @@ export default function Dashboard() {
   const onDay = (date: Date) =>
     mine.filter((a) => isSameDay(date, new Date(a.scheduledAt)));
   const list = onDay(selected);
+  const openOn = (date: Date) =>
+    nearby.filter((p) => isSameDay(date, new Date(p.scheduledAt)));
+  const suggestions = byDate ? openOn(selected) : nearby;
+  const createLink =
+    "/happening-now?create=1&date=" + format(selected, "yyyy-MM-dd");
   const hour = now.getHours();
   const numbers = [
     {
@@ -131,7 +155,7 @@ export default function Dashboard() {
               <n.icon size={20} />
             </span>
             <div>
-              <strong>{n.count ?? "–"}</strong>
+              <Count value={n.count} />
               <small>{n.title}</small>
             </div>
             <ArrowUpRight size={16} />
@@ -153,7 +177,10 @@ export default function Dashboard() {
                 <button
                   disabled={!offset}
                   aria-label="Previous week"
-                  onClick={() => setOffset(offset - 7)}
+                  onClick={() => {
+                    filterDate(true);
+                    setOffset(offset - 7);
+                  }}
                 >
                   <ChevronLeft size={17} />
                 </button>
@@ -162,13 +189,17 @@ export default function Dashboard() {
                   onClick={() => {
                     setOffset(0);
                     setDay(0);
+                    filterDate(true);
                   }}
                 >
                   {offset || day ? "Today" : format(selected, "MMM yyyy")}
                 </button>
                 <button
                   aria-label="Next week"
-                  onClick={() => setOffset(offset + 7)}
+                  onClick={() => {
+                    filterDate(true);
+                    setOffset(offset + 7);
+                  }}
                 >
                   <ChevronRight size={17} />
                 </button>
@@ -177,22 +208,44 @@ export default function Dashboard() {
             <div className="week" key={offset}>
               {Array.from({ length: 7 }, (_, i) => {
                 const date = addDays(today, offset + i);
+                const open = openOn(date).length;
+                const booked = onDay(date).length;
                 return (
                   <button
                     key={i}
                     aria-pressed={i === day}
-                    onClick={() => setDay(i)}
+                    onClick={() => {
+                      setDay(i);
+                      filterDate(true);
+                    }}
                   >
                     <small>{format(date, "EEE")}</small>
                     <b>{format(date, "d")}</b>
                     <span className="sr-only">
-                      {format(date, "MMMM")}, {onDay(date).length} plans
+                      {format(date, "MMMM")}, {booked} confirmed, {open} open
                     </span>
-                    <i className={onDay(date).length ? "" : "invisible"} />
+                    <div className="day-marks" aria-hidden="true">
+                      {booked > 0 && <i />}
+                      {open > 0 && (
+                        <em style={{ width: Math.min(4, open) * 2 + 9 }} />
+                      )}
+                    </div>
                   </button>
                 );
               })}
             </div>
+            {!isError && !isLoading && (
+              <div className="day-key">
+                <span>
+                  <i />
+                  Confirmed
+                </span>
+                <span>
+                  <em />
+                  Open to join
+                </span>
+              </div>
+            )}
             <div aria-live="polite">
               <div className="day-plans" key={offset + day}>
                 {isLoading ? (
@@ -212,14 +265,7 @@ export default function Dashboard() {
                         No confirmed plans for {format(selected, "d MMMM")}.
                       </p>
                     </div>
-                    <Link
-                      href={
-                        "/happening-now?create=1&date=" +
-                        format(selected, "yyyy-MM-dd")
-                      }
-                    >
-                      Add plan
-                    </Link>
+                    <Link href={createLink}>Add plan</Link>
                   </div>
                 )}
               </div>
@@ -228,19 +274,43 @@ export default function Dashboard() {
           <section className="paper">
             <div className="panel-heading">
               <h2>Open to join</h2>
-              <Link href="/happening-now">
-                See all <ArrowRight size={14} />
-              </Link>
+              {!byDate && (
+                <Link href="/happening-now">
+                  See all <ArrowRight size={14} />
+                </Link>
+              )}
+              {byDate && (
+                <button className="all-dates" onClick={() => filterDate(false)}>
+                  All dates
+                </button>
+              )}
             </div>
-            {nearby.slice(0, 3).map((p) => (
-              <PlanRow key={p.id} plan={p} />
-            ))}
-            {!nearby.length && !isLoading && !isError && (
-              <Link className="empty-day" href="/happening-now?create=1">
-                <Plus size={20} />
-                Start a new campus activity
-              </Link>
-            )}
+            <div aria-live="polite">
+              {byDate && (
+                <p className="selection-date">
+                  {format(selected, "EEEE, d MMMM")} ·{" "}
+                  {isError
+                    ? "Unavailable"
+                    : isLoading
+                      ? "Loading…"
+                      : suggestions.length + " open"}
+                </p>
+              )}
+              {suggestions.slice(0, byDate ? undefined : 3).map((p) => (
+                <PlanRow key={p.id} plan={p} />
+              ))}
+              {!suggestions.length && !isLoading && !isError && (
+                <Link
+                  className="empty-day"
+                  href={byDate ? createLink : "/happening-now?create=1"}
+                >
+                  <Plus size={20} />
+                  {byDate
+                    ? "Start a plan for " + format(selected, "d MMM")
+                    : "Start a new campus activity"}
+                </Link>
+              )}
+            </div>
           </section>
         </div>
         <aside className="space-y-5 min-w-0">
