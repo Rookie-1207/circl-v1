@@ -1,3 +1,6 @@
+import { useVisit, useRemember } from "@/hooks/visit";
+import { useChatInput, useReplySwipe } from "@/hooks/use-chat-input";
+import { Reply } from "lucide-react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { getMessages } from "@workspace/api-client-react";
 import type { Message } from "@workspace/api-client-react";
@@ -13,7 +16,7 @@ import {
   useCreateReport,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import {
@@ -58,8 +61,13 @@ const REPORT_REASONS = [
 export default function Chat() {
   const { id } = useParams<{ id: string }>();
   const conversationId = Number(id);
-  const [proposal, propose] = useState(false);
-  const [content, setContent] = useState("");
+  const [proposal, propose] = useState(() =>
+    new URLSearchParams(location.search).has("suggest"),
+  );
+  const visit = useVisit();
+  const key = "chat.draft." + conversationId;
+  const [content, setContent] = useRemember(key, "");
+  const swipe = useReplySwipe();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -96,7 +104,36 @@ export default function Chat() {
     },
   });
 
-  const sendMessage = useSendMessage();
+  const composer = useChatInput(
+    content,
+    !isLoading && !isError && !!conversation,
+  );
+  function reply(text: string) {
+    const chars = Array.from(text.trim().replace(/\s+/g, " "));
+    const quote =
+      "› " +
+      chars.slice(0, 92).join("") +
+      (chars.length > 92 ? "…" : "") +
+      "\n";
+    if (quote.length + content.length > 4000) {
+      toast({ title: "Shorten your draft before quoting." });
+      return;
+    }
+    setContent(quote + content);
+    composer.current?.focus();
+  }
+  const sendMessage = useSendMessage({
+    mutation: {
+      onSuccess: (_, variables) => {
+        const saved = visit.get(key);
+        if (
+          typeof saved === "string" &&
+          saved.trim() === variables.data.content
+        )
+          visit.delete(key);
+      },
+    },
+  });
   const createReport = useCreateReport();
 
   // Report message state
@@ -134,7 +171,8 @@ export default function Chat() {
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!content.trim() || sendMessage.isPending) return;
+    if (!content.trim() || content.length > 4000 || sendMessage.isPending)
+      return;
 
     sendMessage.mutate(
       { id: conversationId, data: { content: content.trim() } },
@@ -243,7 +281,7 @@ export default function Chat() {
 
   return (
     <>
-      <div className="flex flex-col h-[calc(100dvh-163px)] lg:h-[calc(100dvh-122px)] bg-card rounded-2xl border shadow-sm overflow-hidden">
+      <div className="chat-frame flex flex-col h-[calc(100dvh-163px)] lg:h-[calc(100dvh-122px)] bg-card rounded-2xl border shadow-sm overflow-hidden">
         {/* Chat Header */}
         <div className="flex items-center justify-between p-3 sm:p-4 border-b bg-card/80 backdrop-blur z-10">
           <div className="flex min-w-0 items-center gap-2">
@@ -361,7 +399,9 @@ export default function Chat() {
                     )}
                   >
                     <div
+                      {...(!isMe ? swipe(() => reply(msg.content)) : {})}
                       className={cn(
+                        !isMe && "reply-bubble",
                         "min-w-0 max-w-[84%] px-4 py-3 text-sm animate-in fade-in slide-in-from-bottom-2",
                         isMe
                           ? "bg-primary text-primary-foreground rounded-2xl rounded-tr-sm"
@@ -372,14 +412,22 @@ export default function Chat() {
                         {msg.content}
                       </p>
                     </div>
-                    {/* Report button: always rendered, visible on hover on desktop,
-                        always visible on touch/mobile via the sm:opacity-0 trick */}
+                    {!isMe && (
+                      <button
+                        aria-label="Quote message"
+                        title="Quote message"
+                        className="shrink-0 text-muted-foreground size-8 grid place-items-center"
+                        onClick={() => reply(msg.content)}
+                      >
+                        <Reply size={15} />
+                      </button>
+                    )}
                     {!isMe && (
                       <button
                         type="button"
                         aria-label="Report message"
                         onClick={() => setReportingMessageId(msg.id)}
-                        className="opacity-100 transition-opacity h-7 w-7 flex items-center justify-center rounded-full text-muted-foreground hover:text-muted-foreground hover:bg-secondary shrink-0 touch-manipulation"
+                        className="opacity-100 transition-opacity h-8 w-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-muted-foreground hover:bg-secondary shrink-0 touch-manipulation"
                       >
                         <Flag className="h-3.5 w-3.5" />
                       </button>
@@ -406,6 +454,10 @@ export default function Chat() {
               onSubmit={(e) => {
                 e.preventDefault();
                 const data = new FormData(e.currentTarget);
+                if (Date.parse(String(data.get("time"))) <= Date.now()) {
+                  toast({ title: "Choose a future time." });
+                  return;
+                }
                 setContent(
                   (old) =>
                     old +
@@ -435,14 +487,31 @@ export default function Chat() {
             </form>
           )}
         </div>
-        {/* Input Area */}
+        {content.length > 3900 && (
+          <p role="status" className="text-xs px-3 text-muted-foreground">
+            {content.length} / 4000 characters
+          </p>
+        )}
         <form onSubmit={handleSend} className="p-3 bg-card border-t flex gap-2">
-          <Input
+          <textarea
+            ref={composer}
+            rows={1}
+            maxLength={4000}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing &&
+                matchMedia("(pointer:fine)").matches
+              ) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
             placeholder="Type a message…"
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="flex-1 rounded-full bg-secondary/50 border-transparent focus-visible:ring-1 focus-visible:ring-primary focus-visible:bg-background"
-            autoFocus
+            className="chat-compose min-w-0 flex-1 resize-none rounded-[22px] border px-4 py-2.5 bg-secondary/50 border-transparent focus-visible:ring-1 focus-visible:ring-primary focus-visible:bg-background"
             autoComplete="off"
             aria-label="Message"
           />
@@ -450,7 +519,9 @@ export default function Chat() {
             type="submit"
             size="icon"
             className="rounded-full shrink-0 size-11"
-            disabled={!content.trim() || sendMessage.isPending}
+            disabled={
+              !content.trim() || content.length > 4000 || sendMessage.isPending
+            }
           >
             {sendMessage.isPending ? (
               <Loader2 aria-hidden className="size-4 animate-spin" />

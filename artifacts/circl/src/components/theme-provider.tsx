@@ -19,9 +19,11 @@ function read(key: string) {
   } catch {}
   return p;
 }
-const ctx = createContext<{ prefs: Prefs; save: (p: Prefs) => boolean } | null>(
-  null,
-);
+const ctx = createContext<{
+  prefs: Prefs;
+  previous?: Prefs;
+  save: (p: Prefs) => boolean;
+} | null>(null);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useTouchFeedback();
   const { user } = useAuth();
@@ -40,6 +42,13 @@ function Appearance({
   id: string;
 }) {
   const [prefs, set] = useState(() => read(id));
+  const priorKey = id + ":previous";
+  const [previous, remember] = useState<Prefs | undefined>(() => {
+    try {
+      if (localStorage.getItem(priorKey)) return read(priorKey);
+    } catch {}
+    return undefined;
+  });
   useLayoutEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => paint(prefs);
@@ -55,15 +64,24 @@ function Appearance({
     };
   }, [prefs]);
   function save(p: Prefs) {
+    const changed = JSON.stringify(p) !== JSON.stringify(prefs);
+    if (changed) remember(prefs);
     set(p);
     try {
       localStorage.setItem(id, JSON.stringify(p));
+      if (changed) {
+        try {
+          localStorage.setItem(priorKey, JSON.stringify(prefs));
+        } catch {}
+      }
       return true;
     } catch {
       return false;
     }
   }
-  return <ctx.Provider value={{ prefs, save }}>{children}</ctx.Provider>;
+  return (
+    <ctx.Provider value={{ prefs, previous, save }}>{children}</ctx.Provider>
+  );
 }
 export function useTheme() {
   return useContext(ctx)!;

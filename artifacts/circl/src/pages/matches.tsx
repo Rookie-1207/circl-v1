@@ -1,3 +1,5 @@
+import { useRemember } from "@/hooks/visit";
+import { commonGround } from "@/lib/common-ground";
 import { CampusPrint } from "@/components/campus-print";
 import { customFetch } from "@workspace/api-client-react";
 import { useState } from "react";
@@ -22,8 +24,9 @@ import { useGetMyProfile } from "@workspace/api-client-react";
 
 export default function Matches() {
   const [connected, mark] = useState(0);
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useRemember("circle.search", "");
   const search = useSearch();
+  const [tab, setTab] = useRemember("circle.tab", "matches");
   const [, setLocation] = useLocation();
   const {
     data: profile,
@@ -120,7 +123,8 @@ export default function Matches() {
       )}
       <Tabs
         key={search}
-        defaultValue={search.includes("requests") ? "pending" : "matches"}
+        defaultValue={search.includes("requests") ? "pending" : tab}
+        onValueChange={setTab}
         className="w-full"
       >
         <TabsList className="grid w-full rounded-2xl grid-cols-3 [&>button]:rounded-xl [&>button]:px-1">
@@ -184,6 +188,7 @@ export default function Matches() {
                 if (!user) return null;
 
                 const convId = conversationByUserId.get(user.id);
+                const shared = commonGround(profile, user).interests;
 
                 return (
                   <Card
@@ -205,8 +210,14 @@ export default function Matches() {
                           </h2>
                         </Link>
                         <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5 truncate">
-                          <MapPin className="h-3 w-3 shrink-0" />
-                          <span className="truncate">{user.university}</span>
+                          {!shared.length && (
+                            <MapPin className="h-3 w-3 shrink-0" />
+                          )}
+                          <span className="truncate">
+                            {shared.length
+                              ? "Both enjoy " + shared.slice(0, 2).join(" · ")
+                              : user.university}
+                          </span>
                         </div>
                       </div>
                       <Button

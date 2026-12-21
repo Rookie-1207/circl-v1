@@ -154,7 +154,7 @@ export const Print = memo(function Print({
   );
 });
 export function Gallery() {
-  const { prefs, save } = useTheme(),
+  const { prefs, previous, save } = useTheme(),
     [draft, set] = useState(prefs),
     [message, tell] = useState("");
   useLayoutEffect(() => {
@@ -257,6 +257,16 @@ export function Gallery() {
           Apply and save
         </button>
         <button onClick={() => update(prefs)}>Cancel</button>
+        {previous && (
+          <button
+            onClick={() => {
+              update(previous);
+              tell("Previous look previewed. Apply to keep it.");
+            }}
+          >
+            Previous look
+          </button>
+        )}
         <button onClick={() => update(defaults)}>Restore defaults</button>
       </div>
       {prefs.motion !== "Reduced" &&

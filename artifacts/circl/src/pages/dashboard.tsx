@@ -1,3 +1,5 @@
+import { useRemember } from "@/hooks/visit";
+import { commonGround } from "@/lib/common-ground";
 import { Outcomes } from "@/components/outcomes";
 import { SoloBreak } from "@/components/solo-break";
 import { BreakFinder } from "@/components/break-finder";
@@ -73,12 +75,19 @@ function Count({ value }: { value?: number }) {
 }
 export default function Dashboard() {
   const [now, setNow] = useState(() => new Date());
-  const [byDate, filterDate] = useState(false);
-  const [offset, setOffset] = useState(0);
-  const [day, setDay] = useState(0);
+  const [byDate, filterDate] = useRemember("home.date", false);
+  const [offset, setOffset] = useRemember("home.offset", 0);
+  const [day, setDay] = useRemember("home.day", 0);
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30000);
-    return () => clearInterval(timer);
+    const refresh = () => {
+      if (!document.hidden) setNow(new Date());
+    };
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
   const { data: me } = useGetMyProfile();
   const { data: stats } = useGetDashboardStats();
@@ -122,7 +131,7 @@ export default function Dashboard() {
   const suggestions = byDate ? openOn(selected) : nearby;
   const createLink =
     "/happening-now?create=1&date=" + format(selected, "yyyy-MM-dd");
-  const hour = now.getHours();
+
   const numbers = [
     {
       icon: CalendarDays,
@@ -337,7 +346,9 @@ export default function Dashboard() {
                     <div className="min-w-0">
                       <strong className="block truncate">{user.name}</strong>
                       <small className="block truncate text-muted-foreground">
-                        {user.university}
+                        {commonGround(me, user)
+                          .interests.slice(0, 2)
+                          .join(" · ") || user.university}
                       </small>
                     </div>
                   </Link>

@@ -1,3 +1,5 @@
+import { Print } from "@/components/worlds";
+import { signature } from "@/lib/common-ground";
 import {
   useGetMyProfile,
   useUpdateMyProfile,
@@ -339,8 +341,11 @@ export default function Profile() {
         </p>
       </div>
 
-      <div className="profile-header flex flex-col sm:flex-row items-center sm:items-start gap-6 bg-card p-6 rounded-2xl border shadow-sm">
+      <div className="profile-header relative flex flex-col sm:flex-row items-center sm:items-start gap-6 bg-card p-6 rounded-2xl border shadow-sm">
         <div className="flex flex-col items-center gap-3">
+          <div className="signature-art" aria-hidden>
+            <Print {...signature(interests)} />
+          </div>
           <UserAvatar user={profile} className="h-24 w-24 text-2xl" />
           {import.meta.env.VITE_ALLOW_PHOTOS === "true" && (
             <>
@@ -368,9 +373,11 @@ export default function Profile() {
         <div className="text-center sm:text-left">
           <h2 className="text-2xl font-display font-bold">{profile.name}</h2>
           <p className="text-muted-foreground">{profile.university}</p>
-          <div className="mt-2 text-xs font-mono bg-secondary px-2 py-1 rounded inline-block">
-            Member since {new Date(profile.createdAt).getFullYear()}
-          </div>
+          {Number.isFinite(Date.parse(profile.createdAt)) && (
+            <div className="mt-2 text-xs font-mono bg-secondary px-2 py-1 rounded inline-block">
+              Member since {new Date(profile.createdAt).getFullYear()}
+            </div>
+          )}
         </div>
       </div>
 

@@ -1,4 +1,5 @@
-import { Print } from "@/components/worlds";
+import { LivingIntersection } from "@/components/living-intersection";
+import { useVisit } from "@/hooks/visit";
 import { useState } from "react";
 import { useParams, Link } from "wouter";
 import {
@@ -78,6 +79,7 @@ const REPORT_REASONS = [
 export default function ViewProfile() {
   const { id } = useParams<{ id: string }>();
   const userId = Number(id);
+  const visit = useVisit();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
 
@@ -147,6 +149,7 @@ export default function ViewProfile() {
       {
         onSuccess: () => {
           toast({ title: `${user?.name ?? "User"} has been blocked.` });
+          if (thread) visit.delete("chat.draft." + thread.id);
           setBlockDialogOpen(false);
           queryClient.invalidateQueries({
             predicate: (q) =>
@@ -265,8 +268,8 @@ export default function ViewProfile() {
       </div>
 
       <div className="bg-card rounded-2xl border shadow-md overflow-hidden animate-in fade-in slide-in-from-bottom-8">
-        <div className="profile-cover">
-          <Print />
+        <div className="profile-cover intersection-cover">
+          <LivingIntersection person={user} thread={thread?.id} />
         </div>
 
         <div className="px-8 pb-8">

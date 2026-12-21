@@ -1,3 +1,4 @@
+import { VisitProvider } from "./hooks/visit";
 import { useEffect } from "react";
 import { Route, Switch, useLocation } from "wouter";
 import { Layout } from "@/components/layout";
@@ -24,21 +25,23 @@ function RedirectToDashboard() {
 // suspend the shared navigation shell or wait on a new JavaScript chunk.
 export default function ProtectedRoutes() {
   return (
-    <Layout>
-      <Switch>
-        <Route path="/" component={RedirectToDashboard} />
-        <Route path="/dashboard" component={Dashboard} />
-        <Route path="/discover" component={Discover} />
-        <Route path="/happening-now" component={HappeningNow} />
-        <Route path="/matches" component={Matches} />
-        <Route path="/conversations" component={Conversations} />
-        <Route path="/conversations/:id" component={Chat} />
-        <Route path="/profile" component={Profile} />
-        <Route path="/profile/:id" component={ViewProfile} />
-        <Route path="/notifications" component={Notifications} />
-        <Route path="/settings" component={Settings} />
-        <Route component={NotFound} />
-      </Switch>
-    </Layout>
+    <VisitProvider>
+      <Layout>
+        <Switch>
+          <Route path="/" component={RedirectToDashboard} />
+          <Route path="/dashboard" component={Dashboard} />
+          <Route path="/discover" component={Discover} />
+          <Route path="/happening-now" component={HappeningNow} />
+          <Route path="/matches" component={Matches} />
+          <Route path="/conversations" component={Conversations} />
+          <Route path="/conversations/:id" component={Chat} />
+          <Route path="/profile" component={Profile} />
+          <Route path="/profile/:id" component={ViewProfile} />
+          <Route path="/notifications" component={Notifications} />
+          <Route path="/settings" component={Settings} />
+          <Route component={NotFound} />
+        </Switch>
+      </Layout>
+    </VisitProvider>
   );
 }

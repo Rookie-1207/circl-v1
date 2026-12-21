@@ -1,3 +1,5 @@
+import { useRemember } from "@/hooks/visit";
+import { X } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogTrigger,
@@ -110,7 +112,10 @@ export default function Notifications() {
   };
 
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const displayed = notifications?.filter((n) => !unreadOnly || !n.isRead);
+  const [hidden, hide] = useRemember<number[]>("alerts.hidden", []);
+  const displayed = notifications?.filter(
+    (n) => !n.isRead || (!unreadOnly && !hidden.includes(n.id)),
+  );
   const hasUnread = notifications?.some((n) => !n.isRead);
 
   return (
@@ -174,6 +179,20 @@ export default function Notifications() {
           </AlertDialog>
         )}
       </div>
+      {!unreadOnly && notifications?.some((n) => hidden.includes(n.id)) && (
+        <div
+          role="status"
+          className="flex items-center justify-between text-sm"
+        >
+          <span>Hidden for this visit</span>
+          <button
+            className="text-primary min-h-11 px-3"
+            onClick={() => hide([])}
+          >
+            Undo
+          </button>
+        </div>
+      )}
       <div className="bg-card rounded-2xl border shadow-sm overflow-hidden">
         {isLoading ? (
           <div className="divide-y">
@@ -219,65 +238,78 @@ export default function Notifications() {
                       : getLink(notif.type, notif.actorId);
 
               return (
-                <Link
-                  href={link}
-                  key={notif.id}
-                  className={cn(
-                    "p-4 flex gap-4 transition-colors hover:bg-secondary/50 cursor-pointer",
-                    !notif.isRead ? "bg-primary/5" : "",
-                  )}
-                  onClick={() =>
-                    handleNotificationClick(notif.id, notif.isRead)
-                  }
-                >
-                  <div className="shrink-0 pt-1">
-                    {notif.actor ? (
-                      <div className="relative">
-                        <UserAvatar user={notif.actor} className="h-10 w-10" />
+                <div key={notif.id} className="flex items-center alert-row">
+                  <Link
+                    href={link}
+                    className={cn(
+                      "flex-1 min-w-0 p-4 flex gap-4 transition-colors hover:bg-secondary/50 cursor-pointer",
+                      !notif.isRead ? "bg-primary/5" : "",
+                    )}
+                    onClick={() =>
+                      handleNotificationClick(notif.id, notif.isRead)
+                    }
+                  >
+                    <div className="shrink-0 pt-1">
+                      {notif.actor ? (
+                        <div className="relative">
+                          <UserAvatar
+                            user={notif.actor}
+                            className="h-10 w-10"
+                          />
+                          <div
+                            className={cn(
+                              "absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-2 border-card flex items-center justify-center",
+                              getBgColor(notif.type),
+                            )}
+                          >
+                            {getIcon(notif.type)}
+                          </div>
+                        </div>
+                      ) : (
                         <div
                           className={cn(
-                            "absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-2 border-card flex items-center justify-center",
+                            "h-10 w-10 rounded-full flex items-center justify-center",
                             getBgColor(notif.type),
                           )}
                         >
                           {getIcon(notif.type)}
                         </div>
-                      </div>
-                    ) : (
-                      <div
+                      )}
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <p
                         className={cn(
-                          "h-10 w-10 rounded-full flex items-center justify-center",
-                          getBgColor(notif.type),
+                          "text-sm break-words",
+                          !notif.isRead && "font-medium text-foreground",
                         )}
                       >
-                        {getIcon(notif.type)}
+                        {notif.message}
+                      </p>
+
+                      <p className="text-xs text-muted-foreground mt-1 font-medium">
+                        {formatDistanceToNow(new Date(notif.createdAt), {
+                          addSuffix: true,
+                        })}
+                      </p>
+                    </div>
+
+                    {!notif.isRead && (
+                      <div className="shrink-0 flex items-center justify-center pt-2">
+                        <div className="h-2 w-2 rounded-full bg-primary" />
                       </div>
                     )}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <p
-                      className={cn(
-                        "text-sm break-words",
-                        !notif.isRead && "font-medium text-foreground",
-                      )}
+                  </Link>
+                  {notif.isRead && (
+                    <button
+                      aria-label="Hide read alert for this visit"
+                      onClick={() => hide((prev) => [...prev, notif.id])}
+                      className="size-11 shrink-0 grid place-items-center text-muted-foreground"
                     >
-                      {notif.message}
-                    </p>
-
-                    <p className="text-xs text-muted-foreground mt-1 font-medium">
-                      {formatDistanceToNow(new Date(notif.createdAt), {
-                        addSuffix: true,
-                      })}
-                    </p>
-                  </div>
-
-                  {!notif.isRead && (
-                    <div className="shrink-0 flex items-center justify-center pt-2">
-                      <div className="h-2 w-2 rounded-full bg-primary" />
-                    </div>
+                      <X size={16} />
+                    </button>
                   )}
-                </Link>
+                </div>
               );
             })}
           </div>

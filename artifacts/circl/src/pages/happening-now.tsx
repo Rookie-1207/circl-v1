@@ -1,3 +1,6 @@
+import { useRemember, useVisit } from "@/hooks/visit";
+import { useClasses } from "@/components/timetable";
+import { classFit } from "@/lib/windows";
 import { useFilterStrip } from "@/hooks/use-filter-strip";
 import { CampusPrint } from "@/components/campus-print";
 import { useReturnFocus } from "@/hooks/use-return-focus";
@@ -419,6 +422,7 @@ function ActivityRoster({
 }
 
 function ActivityCard({
+  fit,
   activity,
   onJoin,
   index,
@@ -428,6 +432,7 @@ function ActivityCard({
   onJoin: (id: number) => Promise<void>;
   index: number;
   openRoster: () => void;
+  fit: string;
 }) {
   const { toast } = useToast();
   const spotsLeft = activity.maxParticipants - activity.participantCount;
@@ -509,6 +514,9 @@ function ActivityCard({
           {activity.durationMinutes &&
             " · " + activity.durationMinutes + " min"}
         </div>
+        {fit && (
+          <p className="text-xs text-primary font-semibold pl-5">{fit}</p>
+        )}
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <MapPin className="h-3.5 w-3.5 shrink-0" />
           {activity.location}
@@ -653,6 +661,19 @@ function CreateActivitySheet({
   const [privatePlan, setPrivatePlan] = useState(false);
   const { user: creator } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!open || !form.scheduledAt) return;
+    const wait = Date.parse(form.scheduledAt) - Date.now();
+    if (wait > 0 && wait < 2147483647) {
+      const timer = setTimeout(() => setNow(Date.now()), wait + 50);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [form.scheduledAt, open]);
+  const past =
+    !!form.scheduledAt &&
+    Date.parse(form.scheduledAt) <= Math.max(now, Date.now());
   const { toast } = useToast();
 
   function set(key: keyof CreateForm, value: string) {
@@ -662,6 +683,10 @@ function CreateActivitySheet({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (isSubmitting) return;
+    if (Date.parse(form.scheduledAt) <= Date.now()) {
+      setNow(Date.now());
+      return;
+    }
     if (
       deviceConflict(creator?.id, form.scheduledAt, Number(duration)) &&
       !confirm("This overlaps your private timetable. Host anyway?")
@@ -770,12 +795,23 @@ function CreateActivitySheet({
             <Label htmlFor="act-time">When</Label>
             <Input
               id="act-time"
+              aria-invalid={past}
+              aria-describedby={past ? "time-warning" : undefined}
               type="datetime-local"
               className="rounded-xl"
               value={form.scheduledAt}
               onChange={(e) => set("scheduledAt", e.target.value)}
               required
             />
+            {past && (
+              <p
+                role="status"
+                id="time-warning"
+                className="text-sm text-destructive"
+              >
+                Choose a start time in the future.
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -888,7 +924,11 @@ function CreateActivitySheet({
             type="submit"
             className="w-full rounded-xl h-12 font-semibold text-base"
             disabled={
-              isSubmitting || !form.category || !form.title || !form.location
+              isSubmitting ||
+              past ||
+              !form.category ||
+              form.title.trim().length < 2 ||
+              !form.location.trim()
             }
           >
             {isSubmitting ? (
@@ -910,10 +950,15 @@ export default function HappeningNow() {
   const params = new URLSearchParams(search);
   const [, navigate] = useLocation();
   const client = useQueryClient();
-  const [mine, setMine] = useState(params.has("mine"));
-  const [filter, setFilter] = useState("");
-  const [expanded, setExpanded] = useState(false);
-  const [spots, setSpots] = useState(false);
+  const visit = useVisit();
+  const { items } = useClasses();
+  const reserve = visit.get("walk.enabled")
+    ? Number(visit.get("walk.minutes") ?? 10)
+    : 0;
+  const [mine, setMine] = useRemember("plans.mine", params.has("mine"));
+  const [filter, setFilter] = useRemember("plans.filter", "");
+  const [expanded, setExpanded] = useRemember("plans.expanded", false);
+  const [spots, setSpots] = useRemember("plans.spots", false);
   const focus = params.get("plan");
   useEffect(() => {
     const q = new URLSearchParams(search);
@@ -930,8 +975,14 @@ export default function HappeningNow() {
   function clearRoute() {
     if (search) navigate("/happening-now", { replace: true });
   }
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const [selectedDate, setSelectedDate] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useRemember(
+    "plans.selectedCategory",
+    "all",
+  );
+  const [selectedDate, setSelectedDate] = useRemember(
+    "plans.selectedDate",
+    "all",
+  );
   const [selectedActivity, setSelectedActivity] = useState<Activity | null>(
     null,
   );
@@ -1199,6 +1250,12 @@ export default function HappeningNow() {
           {activities.map((activity, i) => (
             <ActivityCard
               key={activity.id}
+              fit={classFit(
+                items,
+                activity.scheduledAt,
+                activity.durationMinutes,
+                reserve,
+              )}
               activity={activity}
               onJoin={handleJoin}
               index={i}

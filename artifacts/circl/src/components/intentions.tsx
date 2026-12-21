@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useRemember } from "@/hooks/visit";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { customFetch, type Activity } from "@workspace/api-client-react";
 import { Link } from "wouter";
@@ -81,13 +82,13 @@ function period(when: string, date: string) {
   return { starts, ends };
 }
 export function Intentions({ plans }: { plans: Activity[] }) {
-  const [category, choose] = useState<Kind>("coffee"),
-    [party, size] = useState("Either"),
-    [when, time] = useState("Today"),
-    [date, pick] = useState(""),
-    [note, describe] = useState(""),
-    [audience, share] = useState("Campus"),
-    [more, expand] = useState(false);
+  const [category, choose] = useRemember<Kind>("home.kind", "coffee"),
+    [party, size] = useRemember("home.party", "Either"),
+    [when, time] = useRemember("home.when", "Today"),
+    [date, pick] = useRemember("home.time", ""),
+    [note, describe] = useRemember("home.note", ""),
+    [audience, share] = useRemember("home.audience", "Campus"),
+    [more, expand] = useRemember("home.more", false);
   const [results, show] = useState<Signal[] | null>(null),
     [pending, wait] = useState(""),
     [message, tell] = useState(""),
@@ -115,7 +116,10 @@ export function Intentions({ plans }: { plans: Activity[] }) {
     return () => clearTimeout(t);
   }, [results]);
   const window = period(when, date);
-  const valid = window.starts < window.ends && window.ends > clock;
+  const valid =
+    window.starts < window.ends &&
+    window.ends > clock &&
+    (when !== "Pick a time" || window.starts > clock);
   const common = { category, party, ...window };
   const matches = plans.filter(
     (a) =>
@@ -191,6 +195,15 @@ export function Intentions({ plans }: { plans: Activity[] }) {
       wait("");
     }
   }
+  const hour = new Date(clock).getHours();
+  const pose = useMemo<[number, number, number]>(
+    () => [
+      poses[category][0] + Math.round(5 * Math.sin((hour * Math.PI) / 12)),
+      poses[category][1],
+      poses[category][2],
+    ],
+    [category, hour],
+  );
   const visible = results?.filter((r) => Date.parse(r.ends) > clock);
   return (
     <section className="intent">
@@ -201,12 +214,20 @@ export function Intentions({ plans }: { plans: Activity[] }) {
             <br />
             <em>plan?</em>
           </h1>
-          <p>Find someone to go with.</p>
+          <p>
+            {when !== "Today"
+              ? "Find someone to go with."
+              : hour < 12
+                ? "Who’s free this morning?"
+                : hour < 17
+                  ? "Who’s free this afternoon?"
+                  : "Who’s free tonight?"}
+          </p>
         </div>
         <Print
           interactive
           cue={category}
-          pose={poses[category]}
+          pose={pose}
           seed={Object.keys(kinds).indexOf(category) + 6}
         />
       </div>
@@ -282,6 +303,11 @@ export function Intentions({ plans }: { plans: Activity[] }) {
             value={date}
             onChange={(e) => pick(e.target.value)}
           />
+        )}
+        {!valid && (
+          <p className="text-sm text-muted-foreground" role="status">
+            Choose a future time to find people.
+          </p>
         )}
         <button
           className="action w-full"

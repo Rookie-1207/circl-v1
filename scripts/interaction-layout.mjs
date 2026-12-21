@@ -21,19 +21,25 @@ try {
     id: 1,
     name: "Test student",
     university: "University of Design and Technology",
-    interests: [],
+    interests: ["Photography", "Coffee"],
     lookingFor: [],
-    availability: [],
+    availability: ["Thursday evenings"],
     goals: [],
   };
-  const other = { ...me, id: 2, name: "Alexandra A Very Long Example Name" };
+  const other = {
+    ...me,
+    interests: ["photography", "Art"],
+    id: 2,
+    name: "Alexandra A Very Long Example Name",
+  };
   const history = Array.from({ length: 30 }, (_, i) => ({
     id: i + 1,
     content: "Meeting near the library at five? " + i,
     senderId: 2,
     createdAt: new Date().toISOString(),
   }));
-  let chat = false,
+  let people = false,
+    chat = false,
     activities = false;
   const plan = (id, day, title) => {
     const at = new Date();
@@ -71,6 +77,23 @@ try {
     }
     const data = {
       "/api/users/me": me,
+      "/api/users": people ? [{ user: other }] : [],
+      "/api/users/3": {
+        ...other,
+        id: 3,
+        name: "Mira",
+        interests: ["Poetry"],
+        availability: [],
+      },
+      "/api/notifications": [
+        {
+          id: 1,
+          isRead: true,
+          createdAt: new Date().toISOString(),
+          type: "match",
+          message: "Read alert",
+        },
+      ],
       "/api/activities": activities
         ? [plan(1, 1, "Sketch club"), plan(2, 3, "Design study group")]
         : [],
@@ -150,6 +173,10 @@ try {
   await screen("dashboard", ".kinds");
   assert.equal(await intro.count(), 0);
   const dock = p.locator(".dock a");
+  await p.locator(".kinds").getByText("Travel", { exact: true }).tap();
+  await p.evaluate(() => scrollTo(0, 340));
+  await p.waitForTimeout(120);
+  const top = await p.evaluate(() => scrollY);
   await dock.nth(1).tap();
   await p.waitForURL("**/discover");
   await dock.nth(2).tap();
@@ -161,6 +188,17 @@ try {
   await p.waitForSelector("html[data-crossing]", { state: "detached" });
   await p.locator(".kinds").waitFor();
   await p.waitForTimeout(450);
+  assert.ok(
+    top > 100 && Math.abs((await p.evaluate(() => scrollY)) - top) < 5,
+    "restore dashboard scroll position",
+  );
+  assert.equal(
+    await p
+      .locator(".kinds")
+      .getByText("Travel", { exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
   const pair = p.locator(".print-pair").first();
   const start = await pair.getAttribute("style");
   await p.getByRole("button", { name: "Study", exact: true }).tap();
@@ -222,6 +260,14 @@ try {
   await p.locator(".shade-toggle").tap();
   await p.waitForSelector("html:not(.dark)");
   activities = false;
+  people = true;
+  await screen("discover", ".profile-cover");
+  await p.getByLabel("Skip " + other.name).tap();
+  await p.getByText("Undo last").tap();
+  await p.getByText(/In common ·/).tap();
+  await p.getByRole("dialog").getByText("Living Intersection").waitFor();
+  await p.keyboard.press("Escape");
+  people = false;
   await screen("discover", ".campus-print");
   assert.equal(await p.getByText("Next people").count(), 0);
   await p.getByText("Explore plans", { exact: true }).tap();
@@ -240,6 +286,11 @@ try {
   await screen("conversations", ".campus-print");
   await p.getByText("View connections").tap();
   await p.waitForURL("**/matches");
+  await screen("notifications", ".alert-row");
+  await p.getByLabel("Hide read alert for this visit").tap();
+  assert.equal(await p.locator(".alert-row").count(), 0);
+  await p.getByText("Undo", { exact: true }).tap();
+  await p.getByText("Read alert", { exact: true }).waitFor();
   await screen("settings", ".materials");
   await p.getByText("Replay opening").tap();
   await intro.waitFor();
@@ -255,7 +306,52 @@ try {
   await p.getByText("Apply and save", { exact: true }).tap();
   await p.getByText("Appearance saved").waitFor();
   assert.equal(await p.locator("[data-contact]").count(), 0);
+  await p.getByText("Previous look", { exact: true }).tap();
+  assert.notEqual(
+    await p.locator("html").getAttribute("data-material"),
+    "Cobalt",
+  );
+  await p.getByText("Cancel", { exact: true }).first().tap();
+  assert.equal(await p.locator("html").getAttribute("data-material"), "Cobalt");
+  await p.goto(base + "/profile/3");
+  await p.locator(".intersection-trigger").tap();
+  await p.getByText(/No shared profile tags/).waitFor();
   chat = true;
+  await screen("profile/2", ".intersection-trigger");
+  await p.locator(".intersection-trigger").tap();
+  await p.getByRole("dialog").getByText("Thursday evenings").waitFor();
+  assert.equal(await p.getByRole("dialog").getByText("Coffee").count(), 0);
+  await p
+    .getByRole("dialog")
+    .getByText("Suggest a plan", { exact: false })
+    .tap();
+  await p.getByLabel("Proposed time").waitFor();
+  await p.getByRole("button", { name: "Suggest a plan", exact: true }).tap();
+  await p.getByLabel("Quote message").last().tap();
+  const draft = p.getByLabel("Message", { exact: true });
+  assert.match(await draft.inputValue(), /library/);
+  await draft.fill("");
+  const bubble = p.locator(".reply-bubble").last();
+  for (const [event, clientX] of [
+    ["pointerdown", 75],
+    ["pointermove", 110],
+    ["pointerup", 140],
+  ]) {
+    await bubble.dispatchEvent(event, {
+      pointerId: 12,
+      pointerType: "touch",
+      isPrimary: true,
+      clientX,
+      clientY: 300,
+    });
+  }
+  assert.match(await draft.inputValue(), /library/);
+  await draft.fill("Unsent\n🙂");
+  await p.getByLabel("Back to messages").tap();
+  await p.getByText("Unsent draft").tap();
+  await draft.waitFor();
+  assert.equal(await draft.inputValue(), "Unsent\n🙂");
+  assert.equal(history.length, 30);
   await screen("conversations", ".pin-chat");
   const names = p.locator(".thread-row h2");
   await p.getByLabel("Pin chat with Mira").tap();

@@ -4,7 +4,7 @@ import { agenda, localDay, type Commitment } from "../lib/windows";
 import { format, addDays } from "date-fns";
 import { CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
-export function useTimetable(now: Date) {
+export function useClasses() {
   const { user } = useAuth();
   const key = "circl:classes:" + user?.id;
   const [items, set] = useState<Commitment[]>(() => {
@@ -15,6 +15,10 @@ export function useTimetable(now: Date) {
       return [];
     }
   });
+  return { items, set, key };
+}
+export function useTimetable(now: Date) {
+  const { items, set, key } = useClasses();
   const [notice, tell] = useState("");
   function save(data: Commitment[], message: string) {
     try {

@@ -1,7 +1,8 @@
+import { useScrollMemory } from "@/hooks/visit";
 import { revealPalette } from "./print-motion";
 import { flushSync } from "react-dom";
 import { useReturnFocus } from "@/hooks/use-return-focus";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   House,
@@ -87,9 +88,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-  useLayoutEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  }, [location]);
+  useScrollMemory(location);
   function jump(url: string) {
     setOpen(false);
     go(url);

@@ -1,3 +1,5 @@
+import { useRemember } from "@/hooks/visit";
+import { commonGround, signature } from "@/lib/common-ground";
 import { useFilterStrip } from "@/hooks/use-filter-strip";
 import { CampusPrint } from "@/components/campus-print";
 import { Print } from "@/components/worlds";
@@ -22,8 +24,8 @@ import { Link } from "wouter";
 
 export default function Discover() {
   const { data: me } = useGetMyProfile();
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
+  const [search, setSearch] = useRemember("discover.search", "");
+  const [category, setCategory] = useRemember("discover.category", "All");
   const scrollRef = useFilterStrip(category);
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -33,8 +35,8 @@ export default function Discover() {
   // Track acted-on users so they're hidden immediately (optimistic)
   const [actedIds, setActedIds] = useState<Set<number>>(new Set());
 
-  const [skipped, setSkipped] = useState<number[]>([]);
-  const [offset, setOffset] = useState(0);
+  const [skipped, setSkipped] = useRemember<number[]>("discover.skips", []);
+  const [offset, setOffset] = useRemember("discover.page", 0);
   const queryParams = {
     offset,
     ...(search ? { search } : {}),
@@ -98,9 +100,7 @@ export default function Discover() {
   };
 
   // A skip lasts only for this visit and never creates a relationship.
-  const visibleResults = results?.filter(
-    (r) => !actedIds.has(r.user.id) && !skipped.includes(r.user.id),
-  );
+  const visibleResults = results?.filter((r) => !skipped.includes(r.user.id));
 
   return (
     <div className="people space-y-3 sm:space-y-6">
@@ -147,17 +147,33 @@ export default function Discover() {
       )}
 
       {!!skipped.length && (
-        <div className="flex items-center justify-between text-sm bg-card rounded-xl px-3">
-          <span>{skipped.length} skipped this visit</span>
-          <Button variant="ghost" onClick={() => setSkipped([])}>
-            Show again
+        <div className="flex flex-wrap items-center justify-between text-sm bg-card rounded-xl px-3">
+          <span>{skipped.length} skipped</span>
+          <Button
+            variant="ghost"
+            onClick={() => setSkipped((ids) => ids.slice(0, -1))}
+          >
+            Undo last
           </Button>
+          {skipped.length > 1 && (
+            <Button variant="ghost" onClick={() => setSkipped([])}>
+              Show all
+            </Button>
+          )}
         </div>
       )}
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-[380px] rounded-2xl" />
+            <div key={i} className="rounded-2xl overflow-hidden bg-card">
+              <Skeleton className="h-24" />
+              <div className="px-5 pb-5 space-y-3">
+                <Skeleton className="-mt-10 size-20 rounded-full" />
+                <Skeleton className="h-6 w-2/3" />
+                <Skeleton className="h-4 w-4/5" />
+                <Skeleton className="h-11" />
+              </div>
+            </div>
           ))}
         </div>
       ) : isError ? (
@@ -182,22 +198,14 @@ export default function Discover() {
       ) : visibleResults && visibleResults.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visibleResults.map((result, index) => {
-            const shared = me
-              ? Array.from(
-                  new Set(
-                    (
-                      ["interests", "lookingFor", "availability"] as const
-                    ).flatMap((field) =>
-                      result.user[field].filter((tag) =>
-                        me[field].some(
-                          (t) => t.toLowerCase() === tag.toLowerCase(),
-                        ),
-                      ),
-                    ),
-                  ),
-                )
-              : [];
+            const ground = commonGround(me, result.user);
+            const shared = [
+              ...ground.interests,
+              ...ground.activities,
+              ...ground.availability,
+            ];
             const isPending = pendingIds.has(result.user.id);
+            const requested = actedIds.has(result.user.id);
             return (
               <Card
                 key={result.user.id}
@@ -205,7 +213,7 @@ export default function Discover() {
                 style={{ animationDelay: `${Math.min(index, 4) * 60}ms` }}
               >
                 <div className="profile-cover">
-                  <Print seed={result.user.id} />
+                  <Print {...signature(result.user.interests)} />
                 </div>
                 <CardContent className="px-6 pb-4 pt-0 relative">
                   <div className="flex justify-between items-end mb-4">
@@ -229,9 +237,12 @@ export default function Discover() {
                   </div>
 
                   {shared.length > 0 && (
-                    <p className="mt-3 text-sm font-medium text-primary">
-                      In common · {shared.slice(0, 3).join(" · ")}
-                    </p>
+                    <Link
+                      href={`/profile/${result.user.id}?intersection=1`}
+                      className="flex items-center min-h-11 text-sm font-medium text-primary [overflow-wrap:anywhere]"
+                    >
+                      In common · {shared.slice(0, 3).join(" · ")} ↗
+                    </Link>
                   )}
                   {result.user.bio && (
                     <p className="mt-4 text-sm line-clamp-2 text-foreground/80">
@@ -259,7 +270,7 @@ export default function Discover() {
                     )}
                   </div>
                 </CardContent>
-                <CardFooter className="px-4 sm:px-6 py-3 bg-secondary/30 flex gap-3">
+                <CardFooter className="person-actions px-4 sm:px-6 py-3 bg-secondary/30 flex gap-3">
                   <Button
                     variant="outline"
                     className="w-full rounded-xl hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
@@ -279,15 +290,26 @@ export default function Discover() {
                   <Button
                     className="w-full rounded-xl"
                     onClick={() => handleConnect(result.user.id)}
-                    disabled={isPending}
-                    aria-label={`Connect with ${result.user.name}`}
+                    disabled={isPending || requested}
+                    aria-label={
+                      requested
+                        ? "Requested"
+                        : `Connect with ${result.user.name}`
+                    }
                   >
                     {isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
                     ) : (
-                      <Check className="h-4 w-4 mr-2" />
+                      <Check
+                        key={String(requested)}
+                        className={
+                          requested
+                            ? "confirmation-mark h-4 w-4 mr-2"
+                            : "h-4 w-4 mr-2"
+                        }
+                      />
                     )}
-                    Connect
+                    {requested ? "Requested" : "Connect"}
                   </Button>
                 </CardFooter>
               </Card>

@@ -1,3 +1,4 @@
+import { useRemember } from "@/hooks/visit";
 import { TimeOrbit } from "./time-orbit";
 import { useTimetable } from "./timetable";
 import { useOutcome } from "./outcomes";
@@ -23,15 +24,16 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
   }, []);
   const instantLink = new URLSearchParams(useSearch()).get("instant") === "1";
   const [instant, setInstant] = useState(instantLink);
-  const [slot, setSlot] = useState<{
+  const [slot, setSlot] = useRemember<{
     minutes: number;
     deadline: number;
   } | null>(
+    instantLink ? "instant.slot" : "break.slot",
     instantLink ? { minutes: 30, deadline: Date.now() + 1800000 } : null,
   );
   const calendar = useTimetable(now);
-  const [reserve, setReserve] = useState(10);
-  const [walk, setWalk] = useState(false);
+  const [reserve, setReserve] = useRemember("walk.minutes", 10);
+  const [walk, setWalk] = useRemember("walk.enabled", false);
   const minutes =
     !calendar.busy && slot && slot.deadline > +now ? slot.minutes : null;
   const end = new Date(
@@ -43,7 +45,7 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
   );
   const finishBy = +end - (walk ? reserve * 60000 : 0);
   const available = Math.floor((finishBy - +now) / 60000);
-  const [intent, setIntent] = useState("");
+  const [intent, setIntent] = useRemember("break.intent", "");
   const finish = new Date(finishBy).toISOString();
   const search = useListActivities(
     {
@@ -65,7 +67,7 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
   const fits = (search.data ?? []).filter(
     (p) => Date.parse(p.scheduledAt) > +now && available > 0,
   );
-  const [clock, setClock] = useState("");
+  const [clock, setClock] = useRemember("break.clock", "");
   const { record } = useOutcome();
   const results = useRef<HTMLDivElement>(null);
   const first = fits[0]?.id;
@@ -100,7 +102,11 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
             Circl Now
           </h2>
           <p className="text-sm text-muted-foreground">
-            {minutes ? "Free until " + until : "How long are you free?"}
+            {minutes
+              ? "Free until " + until
+              : calendar.busy
+                ? "Class in progress"
+                : "How long are you free?"}
           </p>
         </div>
         {minutes && (
@@ -125,8 +131,14 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
         calendar.next && (
           <p className="mt-3 text-sm text-primary font-medium break-words">
             {calendar.next.name} · {format(calendar.next.start, "EEE h:mm a")} ·{" "}
-            {calendar.next.start - +now < 3600000
-              ? Math.floor((calendar.next.start - +now) / 60000) + " min away"
+            {calendar.next.start - +now <= 7200000
+              ? Math.max(
+                  0,
+                  Math.floor((calendar.next.start - +now) / 60000) -
+                    (walk ? reserve : 0),
+                ) +
+                " min before " +
+                (walk ? "leaving" : "class")
               : "up next"}
           </p>
         )
@@ -169,7 +181,7 @@ export function BreakFinder({ now, next }: { now: Date; next?: Activity }) {
               <input
                 type="time"
                 className="rounded-xl bg-background border p-2 min-h-11"
-                value={clock}
+                value={minutes === -1 ? clock : ""}
                 onChange={(e) => {
                   const value = e.target.value;
                   setClock(value);

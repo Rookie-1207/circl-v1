@@ -1,3 +1,4 @@
+import { useRemember, useVisit } from "@/hooks/visit";
 import { CampusPrint } from "@/components/campus-print";
 import { useAuth } from "@/components/auth-provider";
 import { useState } from "react";
@@ -11,7 +12,8 @@ import { format, isToday } from "date-fns";
 import { Button } from "@/components/ui/button";
 
 export default function Conversations() {
-  const [term, setTerm] = useState("");
+  const visit = useVisit();
+  const [term, setTerm] = useRemember("inbox.search", "");
   const { data: threads, isLoading, isError, refetch } = useListConversations();
 
   const { user } = useAuth();
@@ -24,7 +26,7 @@ export default function Conversations() {
     return [];
   });
   const [notice, announce] = useState("");
-  const [unread, filter] = useState(false);
+  const [unread, filter] = useRemember("inbox.unread", false);
   function toggle(id: number, name: string) {
     const pinned = pins.includes(id);
     const next = pinned ? pins.filter((i) => i !== id) : [id, ...pins];
@@ -170,7 +172,11 @@ export default function Conversations() {
                       <p
                         className={`text-sm truncate ${conv.unreadCount > 0 ? "text-foreground font-medium" : "text-muted-foreground"}`}
                       >
-                        {conv.lastMessage || "Tap to say hello"}
+                        {visit.get("chat.draft." + conv.id) ? (
+                          <em className="text-primary">Unsent draft</em>
+                        ) : (
+                          conv.lastMessage || "Tap to say hello"
+                        )}
                       </p>
                     </div>
                   </div>

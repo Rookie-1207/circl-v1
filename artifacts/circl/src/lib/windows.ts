@@ -64,3 +64,28 @@ export function deviceConflict(
     return false;
   }
 }
+
+// A local timetable can only tell us about classes recorded on this device.
+export function classFit(
+  items: Commitment[],
+  start: string,
+  length: number | null | undefined,
+  buffer: number,
+) {
+  if (!items.length || !length || !Number.isFinite(Date.parse(start)))
+    return "";
+  const at = Date.parse(start),
+    end = at + length * 60000;
+  const near = agenda(items, new Date(at - buffer * 60000)).rows;
+  if (near.some((r) => r.start < end && r.end > at)) return "Overlaps a class";
+  if (
+    buffer &&
+    near.some(
+      (r) => r.start < end + buffer * 60000 && r.end > at - buffer * 60000,
+    )
+  )
+    return "Less than " + buffer + " min to walk";
+  return buffer
+    ? "Fits your classes · " + buffer + " min walk allowed"
+    : "Fits your classes";
+}
