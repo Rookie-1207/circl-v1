@@ -181,7 +181,7 @@ export default function Discover() {
         </div>
       ) : visibleResults && visibleResults.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {visibleResults.map((result) => {
+          {visibleResults.map((result, index) => {
             const shared = me
               ? Array.from(
                   new Set(
@@ -201,7 +201,8 @@ export default function Discover() {
             return (
               <Card
                 key={result.user.id}
-                className="overflow-hidden border-none shadow-sm hover-elevate"
+                className="overflow-hidden border-none shadow-sm hover-elevate transition-all animate-in fade-in slide-in-from-bottom-8"
+                style={{ animationDelay: `${Math.min(index, 4) * 60}ms` }}
               >
                 <div className="profile-cover">
                   <Print seed={result.user.id} />
@@ -238,7 +239,25 @@ export default function Discover() {
                     </p>
                   )}
 
-                  <Interests items={result.user.interests} />
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {result.user.interests.slice(0, 3).map((interest) => (
+                      <Badge
+                        key={interest}
+                        variant="secondary"
+                        className="text-xs font-medium px-2 py-0"
+                      >
+                        {interest}
+                      </Badge>
+                    ))}
+                    {result.user.interests.length > 3 && (
+                      <Badge
+                        variant="secondary"
+                        className="text-xs font-medium px-2 py-0"
+                      >
+                        +{result.user.interests.length - 3}
+                      </Badge>
+                    )}
+                  </div>
                 </CardContent>
                 <CardFooter className="px-4 sm:px-6 py-3 bg-secondary/30 flex gap-3">
                   <Button
@@ -333,33 +352,6 @@ export default function Discover() {
             Next people
           </Button>
         </div>
-      )}
-    </div>
-  );
-}
-
-function Interests({ items }: { items: string[] }) {
-  const [all, expand] = useState(false);
-  if (!items.length) return null;
-  return (
-    <div className="interest-list mt-4 flex items-center flex-wrap gap-1.5">
-      {items.slice(0, all ? undefined : 3).map((interest) => (
-        <Badge
-          key={interest}
-          variant="secondary"
-          className="text-xs font-medium px-2 py-0"
-        >
-          {interest}
-        </Badge>
-      ))}
-      {items.length > 3 && (
-        <button
-          className="text-primary text-sm font-semibold min-h-11 min-w-11"
-          aria-expanded={all}
-          onClick={() => expand(!all)}
-        >
-          {all ? "Show less" : "+" + (items.length - 3) + " more"}
-        </button>
       )}
     </div>
   );

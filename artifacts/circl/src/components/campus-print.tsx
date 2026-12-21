@@ -42,14 +42,12 @@ export function CampusPrint({
               opacity=".5"
               fill="none"
             />
-            <g className="map-marker">
-              <path
-                fill="var(--accent-ink)"
-                stroke="var(--accent-ink)"
-                d="M114 66c-5-7-16-18-16-29a16 16 0 1 1 32 0c0 11-11 22-16 29Z"
-              />
-              <circle cx="114" cy="37" r="6" stroke="none" />
-            </g>
+            <path
+              fill="var(--accent-ink)"
+              stroke="var(--accent-ink)"
+              d="M114 66c-5-7-16-18-16-29a16 16 0 1 1 32 0c0 11-11 22-16 29Z"
+            />
+            <circle cx="114" cy="37" r="6" stroke="none" />
           </>
         )}
         {scene === "circle" &&
@@ -61,7 +59,6 @@ export function CampusPrint({
               <path d="M56 68H45c-14 0-9 17 14 17M53 61h49c0 22-8 32-25 32S53 83 53 61Z" />
               <path d="M45 93h65l-8 4H53zM56 70h43M58 74h40" />
               <path
-                className="cup-steam"
                 d="M74 54c-14-15 15-18 0-34m10 34c-8-9 8-14 5-23"
                 stroke="var(--accent-ink)"
                 fill="none"
@@ -71,10 +68,7 @@ export function CampusPrint({
         {scene === "inbox" && (
           <>
             <path d="M62 57l46-35 46 35v40H62z" />
-            <path
-              className="note-paper"
-              d="M77 76V38h62v38M88 48h40M88 55h32M88 62h20"
-            />
+            <path d="M77 76V38h62v38M88 48h40M88 55h32M88 62h20" />
             <path d="M62 57l46 25 46-25v40H62zM62 97l37-20m55 20-37-20" />
             <circle
               cx="108"
@@ -88,19 +82,17 @@ export function CampusPrint({
         {scene === "discover" && (
           <>
             <path d="M99 68L74 97m25-29 21 29M99 68v29" />
-            <g className="scope">
-              <g transform="rotate(-24 99 61)">
-                <path d="M52 57h26v9H52zM74 52l80-7v33l-80-7z" />
-                <path d="M83 52v19m4-20v21m50-25v29M48 54h5v15h-5z" />
-                <rect
-                  x="148"
-                  y="42"
-                  width="9"
-                  height="39"
-                  rx="2"
-                  fill="var(--accent-ink)"
-                />
-              </g>
+            <g transform="rotate(-24 99 61)">
+              <path d="M52 57h26v9H52zM74 52l80-7v33l-80-7z" />
+              <path d="M83 52v19m4-20v21m50-25v29M48 54h5v15h-5z" />
+              <rect
+                x="148"
+                y="42"
+                width="9"
+                height="39"
+                rx="2"
+                fill="var(--accent-ink)"
+              />
             </g>
             <circle cx="99" cy="68" r="6" />
           </>

@@ -1078,8 +1078,7 @@ export default function HappeningNow() {
             <Button
               size="sm"
               variant="outline"
-              className="sm:hidden filter-handle"
-              aria-controls="plan-options"
+              className="sm:hidden"
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
             >
@@ -1087,62 +1086,53 @@ export default function HappeningNow() {
               {filter || spots || selectedDate !== "all" ? " •" : ""}
             </Button>
           </div>
-          <div
-            id="plan-options"
-            className="plan-options"
-            data-expanded={expanded}
-          >
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <Input
-                  className="flex-1 min-w-44 bg-card"
-                  type="search"
-                  placeholder="Search activities…"
-                  aria-label="Search activities"
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value)}
-                />
-                <Button
-                  variant={spots ? "default" : "outline"}
-                  aria-pressed={spots}
-                  onClick={() => setSpots(!spots)}
+          <div className={cn("space-y-3 sm:block", !expanded && "hidden")}>
+            <div className="flex flex-wrap items-center gap-3">
+              <Input
+                className="flex-1 min-w-44 bg-card"
+                type="search"
+                placeholder="Search activities…"
+                aria-label="Search activities"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+              <Button
+                variant={spots ? "default" : "outline"}
+                aria-pressed={spots}
+                onClick={() => setSpots(!spots)}
+              >
+                Open spots
+              </Button>
+            </div>
+            {(origin ||
+              feed.some((a) => a.latitude != null && a.longitude != null)) && (
+              <Button
+                variant="outline"
+                aria-pressed={!!origin}
+                onClick={locate}
+              >
+                {origin
+                  ? "Stop using location"
+                  : "Sort by distance on this device"}
+              </Button>
+            )}
+            {/* Date filter */}
+            <div className="flex gap-2 flex-wrap">
+              {DATE_FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => setSelectedDate(f.id)}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium border transition-all duration-200",
+                    selectedDate === f.id
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+                  )}
                 >
-                  Open spots
-                </Button>
-              </div>
-              {(origin ||
-                feed.some(
-                  (a) => a.latitude != null && a.longitude != null,
-                )) && (
-                <Button
-                  variant="outline"
-                  aria-pressed={!!origin}
-                  onClick={locate}
-                >
-                  {origin
-                    ? "Stop using location"
-                    : "Sort by distance on this device"}
-                </Button>
-              )}
-              {/* Date filter */}
-              <div className="flex gap-2 flex-wrap">
-                {DATE_FILTERS.map((f) => (
-                  <button
-                    key={f.id}
-                    aria-pressed={selectedDate === f.id}
-                    onClick={() => setSelectedDate(f.id)}
-                    className={cn(
-                      "flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium border transition-all duration-200",
-                      selectedDate === f.id
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground",
-                    )}
-                  >
-                    <Calendar className="hidden sm:block h-3 w-3" />
-                    {f.label}
-                  </button>
-                ))}
-              </div>
+                  <Calendar className="hidden sm:block h-3 w-3" />
+                  {f.label}
+                </button>
+              ))}
             </div>
           </div>
           {/* Category scroll */}

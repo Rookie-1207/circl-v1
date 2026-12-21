@@ -207,11 +207,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <main
           className="stage"
           data-route={location.split("/")[1]}
-          data-tab={
-            active >= 0 && active < 5 && location === nav[active].href
-              ? nav[active].href.slice(1)
-              : undefined
-          }
           key={location}
         >
           {children}

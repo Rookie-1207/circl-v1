@@ -1,6 +1,6 @@
 import { CampusPrint } from "@/components/campus-print";
 import { useAuth } from "@/components/auth-provider";
-import { useRef, useLayoutEffect, useState } from "react";
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useListConversations } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,38 +25,9 @@ export default function Conversations() {
   });
   const [notice, announce] = useState("");
   const [unread, filter] = useState(false);
-  const list = useRef<HTMLDivElement>(null);
-  const previous = useRef(new Map<Element, number>());
-  useLayoutEffect(() => {
-    const positions = previous.current;
-    if (!positions.size) return;
-    const moves = Array.from(positions, ([row, top]) => ({
-      row,
-      dy: top - row.getBoundingClientRect().top,
-    }));
-    positions.clear();
-    for (const { row, dy } of moves) {
-      if (!dy || !row.isConnected || Math.abs(dy) > innerHeight) continue;
-      row.animate(
-        [{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }],
-        { duration: 250, easing: "cubic-bezier(.22,.8,.25,1)" },
-      );
-    }
-  }, [pins]);
   function toggle(id: number, name: string) {
     const pinned = pins.includes(id);
     const next = pinned ? pins.filter((i) => i !== id) : [id, ...pins];
-    if (
-      list.current &&
-      !document.documentElement.hasAttribute("data-quiet") &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      for (const row of list.current.children) {
-        const box = row.getBoundingClientRect();
-        if (box.bottom > 0 && box.top < innerHeight)
-          previous.current.set(row, box.top);
-      }
-    }
     setPins(next);
     const result = name + (pinned ? " unpinned" : " pinned");
     try {
@@ -157,7 +128,7 @@ export default function Conversations() {
             </button>
           </p>
         ) : conversations && conversations.length > 0 ? (
-          <div ref={list} className="divide-y overflow-y-auto">
+          <div className="divide-y overflow-y-auto">
             {conversations.map((conv) => (
               <div
                 key={conv.id}

@@ -206,13 +206,6 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="week" key={offset}>
-              <div
-                aria-hidden
-                className="date-marker"
-                style={{
-                  transform: `translateX(calc(${day * 100}% + ${day} * var(--day-gap)))`,
-                }}
-              />
               {Array.from({ length: 7 }, (_, i) => {
                 const date = addDays(today, offset + i);
                 const open = openOn(date).length;

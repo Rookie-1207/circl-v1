@@ -33,8 +33,7 @@ try {
     senderId: 2,
     createdAt: new Date().toISOString(),
   }));
-  let people = false,
-    chat = false,
+  let chat = false,
     activities = false;
   const plan = (id, day, title) => {
     const at = new Date();
@@ -71,16 +70,6 @@ try {
       return route.fulfill({ json: sent });
     }
     const data = {
-      "/api/users": people
-        ? [
-            {
-              user: {
-                ...other,
-                interests: ["Climbing", "Coffee", "Art", "Design", "Sketching"],
-              },
-            },
-          ]
-        : [],
       "/api/users/me": me,
       "/api/activities": activities
         ? [plan(1, 1, "Sketch club"), plan(2, 3, "Design study group")]
@@ -161,16 +150,6 @@ try {
   await screen("dashboard", ".kinds");
   assert.equal(await intro.count(), 0);
   const dock = p.locator(".dock a");
-  for (const index of [1, 2, 3, 4, 0, 3, 2, 0]) {
-    await dock.nth(index).tap();
-    await p.waitForFunction(
-      (i) =>
-        document.querySelectorAll(".dock a")[i].getAttribute("aria-current") ===
-        "page",
-      index,
-    );
-    assert.equal(await p.locator("html[data-crossing]").count(), 0);
-  }
   await dock.nth(1).tap();
   await p.waitForURL("**/discover");
   await dock.nth(2).tap();
@@ -243,13 +222,6 @@ try {
   await p.locator(".shade-toggle").tap();
   await p.waitForSelector("html:not(.dark)");
   activities = false;
-  people = true;
-  await screen("discover", ".interest-list");
-  await p.locator(".interest-list button").tap();
-  await p.getByText("Sketching", { exact: true }).waitFor();
-  await p.getByText("Show less", { exact: true }).tap();
-  assert.equal(await p.getByText("Sketching", { exact: true }).count(), 0);
-  people = false;
   await screen("discover", ".campus-print");
   assert.equal(await p.getByText("Next people").count(), 0);
   await p.getByText("Explore plans", { exact: true }).tap();
@@ -257,11 +229,6 @@ try {
   await p.getByRole("dialog").waitFor();
   await p.keyboard.press("Escape");
   await screen("happening-now", ".campus-print");
-  await p.locator(".filter-handle").tap();
-  await p.getByLabel("Search activities", { exact: true }).waitFor();
-  await p.locator("#plan-options button").last().tap();
-  await p.locator(".filter-handle").tap();
-  await p.locator("#plan-options").waitFor({ state: "hidden" });
   await p.getByText("My plans", { exact: true }).tap();
   await p.getByText("Explore plans", { exact: true }).tap();
   await p.locator(".filter-strip button").last().click();
@@ -270,11 +237,6 @@ try {
     () => document.querySelector(".filter-strip")?.scrollLeft < 2,
   );
   await screen("matches", ".campus-print");
-  for (const name of ["Requests", "Sent", "Friends"]) {
-    const tab = p.getByRole("tab", { name });
-    await tab.tap();
-    assert.equal(await tab.getAttribute("aria-selected"), "true");
-  }
   await screen("conversations", ".campus-print");
   await p.getByText("View connections").tap();
   await p.waitForURL("**/matches");
@@ -295,12 +257,6 @@ try {
   assert.equal(await p.locator("[data-contact]").count(), 0);
   chat = true;
   await screen("conversations", ".pin-chat");
-  assert.equal(
-    await p
-      .locator(".stage")
-      .evaluate((el) => getComputedStyle(el).animationName),
-    "none",
-  );
   const names = p.locator(".thread-row h2");
   await p.getByLabel("Pin chat with Mira").tap();
   assert.equal(await names.first().textContent(), "Mira");
@@ -312,10 +268,8 @@ try {
   await p.getByLabel("Search conversations").fill("missing");
   await p.getByText("Show all chats").tap();
   assert.equal(await names.count(), 2);
-  await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.getByLabel("Pin chat with Mira").press("Enter");
   assert.equal(await names.first().textContent(), other.name);
-  await p.emulateMedia({ reducedMotion: "reduce" });
   await screen("conversations/1", ".chat-wall");
   const wall = p.locator(".chat-wall");
   await wall.evaluate((el) => (el.scrollTop = 90));
