@@ -21,6 +21,9 @@ export const navigateWithMotion: NonNullable<RouterProps["aroundNav"]> = (
   const path = to.split(/[?#]/)[0];
   const root = document.documentElement;
   if (
+    // Keep the dock live during tab changes. Each destination animates
+    // its own content without a full-screen snapshot or deferred navigation.
+    /^\/(dashboard|discover|happening-now|matches|conversations)$/.test(path) ||
     !document.startViewTransition ||
     document.hidden ||
     root.hasAttribute("data-quiet") ||

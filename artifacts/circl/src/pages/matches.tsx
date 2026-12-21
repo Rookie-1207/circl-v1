@@ -123,7 +123,7 @@ export default function Matches() {
         defaultValue={search.includes("requests") ? "pending" : "matches"}
         className="w-full"
       >
-        <TabsList className="grid w-full rounded-2xl grid-cols-3 [&>button]:rounded-xl [&>button]:px-1">
+        <TabsList className="circle-switch grid w-full rounded-2xl grid-cols-3 [&>button]:rounded-xl [&>button]:px-1">
           <TabsTrigger value="matches">Friends</TabsTrigger>
           <TabsTrigger value="pending">
             Requests
